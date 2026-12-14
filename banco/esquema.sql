@@ -33,7 +33,6 @@ CREATE TABLE IF NOT EXISTS codigos_email (
 
 CREATE TABLE IF NOT EXISTS repetidoras (
   id               INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
-  codigo           VARCHAR(20)  NOT NULL COMMENT 'id usado no app (ex.: PP7SOF-000)',
   indicativo       VARCHAR(12)  NOT NULL,
   rx_estacao       DECIMAL(9,5) NOT NULL COMMENT 'MHz; o radioamador TRANSMITE aqui',
   tx_estacao       DECIMAL(9,5) NOT NULL COMMENT 'MHz; o radioamador ESCUTA aqui',
@@ -57,7 +56,8 @@ CREATE TABLE IF NOT EXISTS repetidoras (
   criado_em        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   atualizado_em    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   removida         TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'remoção lógica, para o app apagar na sincronização',
-  UNIQUE KEY uk_estacao (codigo, tx_estacao, rx_estacao),
+  -- Um indicativo pode ter várias estações (outras bandas, ou a mesma frequência em outra cidade).
+  UNIQUE KEY uk_estacao (indicativo, tx_estacao, rx_estacao, uf, cidade),
   KEY ix_atualizado (atualizado_em),
   KEY ix_uf (uf),
   KEY ix_posicao (lat, lon),
