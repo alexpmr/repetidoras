@@ -116,7 +116,7 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
                         Linha("Verificada no ar", formatarData(it) + (r.verificadaPor?.let { p -> " por $p" } ?: ""))
                     }
                     r.obs?.let { Linha("Observação", it) }
-                    Linha("Indicativo da estação", r.id)
+                    Linha("Indicativo da estação", r.indicativo)
                     Linha("Ligação via satélite", if (r.satelite) "Sim" else "Não")
                     r.potenciaW?.let { Linha("Potência", "${it.roundToInt()} W") }
                     r.alturaM?.let { Linha("Altura da antena", "${it.roundToInt()} m") }
