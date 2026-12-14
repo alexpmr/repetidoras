@@ -34,4 +34,4 @@ kHz e avisa e corrige latitude/longitude trocadas ou hemisfério errado.
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-O GitHub Actions gera o APK de depuração a cada push e pull request (artefato `PT2VHF-Repetidoras-debug`).
+O GitHub Actions roda os testes e compila o código a cada push e pull request (ainda sem gerar APK).

@@ -1,7 +1,7 @@
 # CLAUDE.md
 
 App Android (Kotlin + Jetpack Compose, osmdroid) do PT2VHF Repetidoras: consulta de repetidoras de radioamador do
-Brasil por proximidade, com filtros. Textos, commits e documentação em português (BR). Mesmo padrão do
+Brasil por proximidade, com filtros. Textos, commits e documentação em português (BR). Repositório `alexpmr/repetidoras`. Mesmo padrão do
 `alexpmr/PT2VHF-APRS-Android`.
 
 - Base de dados: `data/repetidoras.xlsx` (formato Anatel) → `python3 scripts/planilha_para_json.py` →
