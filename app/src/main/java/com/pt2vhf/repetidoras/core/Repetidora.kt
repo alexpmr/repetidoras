@@ -20,6 +20,12 @@ data class Repetidora(
     val lon: Double,
     val cidade: String,
     val uf: String,
+    /** Tom CTCSS de acesso, em Hz, quando conhecido. */
+    val tomHz: Double? = null,
+    /** Modo (FM, DMR…), quando conhecido. */
+    val modo: String? = null,
+    /** De onde veio o complemento (tom, modo ou a própria repetidora), quando não é só da planilha da Anatel. */
+    val fonte: String? = null,
 ) {
     /** Chave única: o mesmo indicativo pode ter mais de uma estação ou frequência. */
     val chave: String get() = "$id|$txEstacao|$rxEstacao"
@@ -65,6 +71,8 @@ fun formatarShift(mhz: Double): String {
     else sinal + String.format(java.util.Locale.ROOT, "%.3f", v).trimEnd('0').trimEnd('.') + " MHz"
 }
 
+fun formatarTom(hz: Double): String = String.format(java.util.Locale("pt", "BR"), "%.1f Hz", hz)
+
 object BaseRepetidoras {
     fun ler(json: String): List<Repetidora> {
         val lista = JSONObject(json).getJSONArray("repetidoras")
@@ -84,6 +92,9 @@ object BaseRepetidoras {
                 lon = o.getDouble("lon"),
                 cidade = o.optString("cidade"),
                 uf = o.optString("uf"),
+                tomHz = num("tom"),
+                modo = if (o.isNull("modo")) null else o.optString("modo").ifBlank { null },
+                fonte = if (o.isNull("fonte")) null else o.optString("fonte").ifBlank { null },
             )
         }
     }

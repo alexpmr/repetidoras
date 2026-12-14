@@ -66,5 +66,11 @@ class CoreTest {
         val base = BaseRepetidoras.ler(arq.readText())
         assertTrue(base.size > 1000)
         assertTrue(base.all { it.lat in -35.0..6.0 && it.lon in -75.0..-28.0 })
+        // Complemento do CHIRP: tom de PT2AAT (146.95) e sem repetir a repetidora
+        val aat = base.filter { it.indicativo == "PT2AAT" && it.escuta == 146.95 }
+        assertEquals(1, aat.size)
+        assertEquals(88.5, aat[0].tomHz!!, 1e-9)
+        // A lista usa a chave como identificador: não pode repetir
+        assertEquals(base.size, base.map { it.chave }.toSet().size)
     }
 }

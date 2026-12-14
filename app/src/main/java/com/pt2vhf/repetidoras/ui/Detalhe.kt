@@ -41,6 +41,7 @@ import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.core.formatarShift
+import com.pt2vhf.repetidoras.core.formatarTom
 import java.util.Locale
 import kotlin.math.roundToInt
 
@@ -50,7 +51,8 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
     val contexto = LocalContext.current
     val area = LocalClipboardManager.current
     val resumo = "${r.indicativo} ${r.cidade}-${r.uf}: escuta ${formatarMhz(r.escuta)} MHz, " +
-        "transmite ${formatarMhz(r.transmite)} MHz (${formatarShift(r.shift)}). PT2VHF Repetidoras – www.pt2vhf.com/repetidoras"
+        "transmite ${formatarMhz(r.transmite)} MHz (${formatarShift(r.shift)})" +
+        (r.tomHz?.let { ", tom ${formatarTom(it)}" } ?: "") + ". PT2VHF Repetidoras – www.pt2vhf.com/repetidoras"
 
     Scaffold(
         topBar = {
@@ -93,6 +95,10 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
                         fontFamily = FontFamily.Monospace,
                     )
                     Text("Shift ${formatarShift(r.shift)}  ·  Banda ${r.banda.nome}", Modifier.padding(top = 4.dp))
+                    Text(
+                        "Tom (CTCSS): " + (r.tomHz?.let { formatarTom(it) } ?: "não informado") +
+                            (r.modo?.let { "  ·  Modo $it" } ?: ""),
+                    )
                 }
             }
 
@@ -130,7 +136,8 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
             }
 
             Text(
-                "Dados da base de repetidoras licenciadas (Anatel). Modo, tom (CTCSS) e funcionamento ainda não constam da base.",
+                "Dados da base de repetidoras licenciadas (Anatel)" + (r.fonte?.let { ", com complemento de: $it" } ?: "") +
+                    ". O funcionamento ainda não consta da base.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

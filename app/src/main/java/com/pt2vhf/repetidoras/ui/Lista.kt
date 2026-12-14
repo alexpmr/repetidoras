@@ -53,6 +53,7 @@ import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.Resultado
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.core.formatarShift
+import com.pt2vhf.repetidoras.core.formatarTom
 
 private val RAIOS = listOf(null, 10, 25, 50, 100, 200, 500)
 
@@ -198,7 +199,8 @@ private fun ItemRepetidora(r: Resultado, onAbrir: (Repetidora) -> Unit) {
                     }
                 }
                 Text(
-                    "${formatarMhz(rep.escuta)} MHz  ${formatarShift(rep.shift)}",
+                    "${formatarMhz(rep.escuta)} MHz  ${formatarShift(rep.shift)}" +
+                        (rep.tomHz?.let { "  Tom ${formatarTom(it)}" } ?: ""),
                     fontFamily = FontFamily.Monospace,
                     color = Amarelo,
                     style = MaterialTheme.typography.titleMedium,
