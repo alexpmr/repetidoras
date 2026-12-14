@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Gera banco/carga_inicial.sql a partir de app/src/main/assets/repetidoras.json.
 
-A carga usa INSERT ... ON DUPLICATE KEY UPDATE pela chave (codigo, tx, rx): pode ser rodada de novo
+A carga usa INSERT ... ON DUPLICATE KEY UPDATE pela chave (indicativo, tx, rx, uf, cidade): pode ser rodada de novo
 sem duplicar, e só atualiza campos vindos da planilha/CHIRP (não mexe em situação nem verificações).
 Linhas de carga anterior que não estão mais no JSON (ex.: duplicatas juntadas) ficam com removida = 1.
 Uso: python3 scripts/json_para_sql.py [entrada.json] [saida.sql]
@@ -14,7 +14,7 @@ RAIZ = Path(__file__).resolve().parent.parent
 ENTRADA = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "app" / "src" / "main" / "assets" / "repetidoras.json"
 SAIDA = Path(sys.argv[2]) if len(sys.argv) > 2 else RAIZ / "banco" / "carga_inicial.sql"
 
-COLUNAS = ["codigo", "indicativo", "rx_estacao", "tx_estacao", "satelite", "potencia_w", "altura_m",
+COLUNAS = ["indicativo", "rx_estacao", "tx_estacao", "satelite", "potencia_w", "altura_m",
            "altitude_m", "lat", "lon", "cidade", "uf", "modo", "tom_tx", "observacao", "situacao", "verificada_em"]
 
 
@@ -42,7 +42,7 @@ def main():
     reps = json.loads(ENTRADA.read_text(encoding="utf-8"))["repetidoras"]
     linhas = []
     for r in reps:
-        valores = [r["id"], r["indicativo"], r["rx"], r["tx"], r.get("satelite", False), r.get("potencia"),
+        valores = [r["indicativo"], r["rx"], r["tx"], r.get("satelite", False), r.get("potencia"),
                    r.get("altura"), r.get("altitude"), r["lat"], r["lon"], r.get("cidade", ""), r.get("uf", ""),
                    r.get("modo"), r.get("tom"), observacao(r),
                    "no_ar" if r.get("verificada_em") else "desconhecida", r.get("verificada_em")]
@@ -58,15 +58,15 @@ def main():
         if c == "verificada_em":
             return "verificada_em=GREATEST(COALESCE(VALUES(verificada_em),verificada_em),COALESCE(verificada_em,VALUES(verificada_em)))"
         return f"{c}=VALUES({c})"
-    atualiza = ",".join(regra(c) for c in COLUNAS if c not in ("codigo", "rx_estacao", "tx_estacao"))
+    atualiza = ",".join(regra(c) for c in COLUNAS if c not in ("indicativo", "rx_estacao", "tx_estacao", "uf", "cidade"))
     partes = ["-- Gerado por scripts/json_para_sql.py; não editar à mão.", "SET NAMES utf8mb4;", "START TRANSACTION;"]
     for i in range(0, len(linhas), 200):
         partes.append(f"INSERT INTO repetidoras ({','.join(COLUNAS)}) VALUES\n" + ",\n".join(linhas[i:i + 200])
                       + f"\nON DUPLICATE KEY UPDATE {atualiza};")
     # Linhas vindas de carga (criado_por NULL) que saíram da base, como duplicatas juntadas pelo
     # planilha_para_json.py, são marcadas como removidas (o app recebe a remoção na sincronização).
-    chaves = ",".join(f"({sql(r['id'])},{sql(r['tx'])},{sql(r['rx'])})" for r in reps)
-    fora = (f"r.removida = 0 AND r.criado_por IS NULL AND (r.codigo, r.tx_estacao, r.rx_estacao) NOT IN ({chaves})")
+    chaves = ",".join(f"({sql(r['indicativo'])},{sql(r['tx'])},{sql(r['rx'])},{sql(r.get('uf', ''))},{sql(r.get('cidade', ''))})" for r in reps)
+    fora = (f"r.removida = 0 AND r.criado_por IS NULL AND (r.indicativo, r.tx_estacao, r.rx_estacao, r.uf, r.cidade) NOT IN ({chaves})")
     partes.append("INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'remocao', "
                   f"'fora da base importada (duplicata ou removida da fonte)' FROM repetidoras r WHERE {fora};")
     partes.append(f"UPDATE repetidoras r SET r.removida = 1 WHERE {fora};")
