@@ -1,0 +1,147 @@
+package com.pt2vhf.repetidoras.ui
+
+import android.content.ActivityNotFoundException
+import android.content.Intent
+import android.net.Uri
+import android.widget.Toast
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import com.pt2vhf.repetidoras.core.Geo
+import com.pt2vhf.repetidoras.core.Posicao
+import com.pt2vhf.repetidoras.core.Repetidora
+import com.pt2vhf.repetidoras.core.formatarMhz
+import com.pt2vhf.repetidoras.core.formatarShift
+import java.util.Locale
+import kotlin.math.roundToInt
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
+    val contexto = LocalContext.current
+    val area = LocalClipboardManager.current
+    val resumo = "${r.indicativo} ${r.cidade}-${r.uf}: escuta ${formatarMhz(r.escuta)} MHz, " +
+        "transmite ${formatarMhz(r.transmite)} MHz (${formatarShift(r.shift)}). PT2VHF Repetidoras – www.pt2vhf.com/repetidoras"
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(r.indicativo, fontWeight = FontWeight.Bold) },
+                navigationIcon = {
+                    IconButton(onClick = onVoltar) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
+                },
+                actions = {
+                    IconButton(onClick = {
+                        val envio = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, resumo)
+                        contexto.startActivity(Intent.createChooser(envio, "Compartilhar repetidora"))
+                    }) { Icon(Icons.Filled.Share, "Compartilhar") }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Barra),
+            )
+        },
+        containerColor = Fundo,
+    ) { margens ->
+        Column(
+            Modifier.padding(margens).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("${r.cidade} – ${r.uf}", style = MaterialTheme.typography.titleMedium)
+
+            Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp)) {
+                    Text("Escuta (saída da repetidora)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "${formatarMhz(r.escuta)} MHz",
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontFamily = FontFamily.Monospace,
+                        color = Amarelo,
+                        fontWeight = FontWeight.Bold,
+                    )
+                    Text("Transmite (entrada)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(
+                        "${formatarMhz(r.transmite)} MHz",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontFamily = FontFamily.Monospace,
+                    )
+                    Text("Shift ${formatarShift(r.shift)}  ·  Banda ${r.banda.nome}", Modifier.padding(top = 4.dp))
+                }
+            }
+
+            Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    if (posicao != null) {
+                        val km = Geo.distanciaKm(posicao.lat, posicao.lon, r.lat, r.lon)
+                        val rumo = Geo.rumoGraus(posicao.lat, posicao.lon, r.lat, r.lon)
+                        Linha("Distância", "${Geo.formatarDistancia(km)} · ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}")
+                        HorizontalDivider()
+                    }
+                    Linha("Indicativo da estação", r.id)
+                    Linha("Ligação via satélite", if (r.satelite) "Sim" else "Não")
+                    r.potenciaW?.let { Linha("Potência", "${it.roundToInt()} W") }
+                    r.alturaM?.let { Linha("Altura da antena", "${it.roundToInt()} m") }
+                    r.altitudeM?.let { Linha("Altitude do local", "${it.roundToInt()} m") }
+                    Linha("Coordenadas", String.format(Locale.ROOT, "%.5f, %.5f", r.lat, r.lon))
+                    Linha("Locator", Geo.locator(r.lat, r.lon))
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Button(onClick = {
+                    area.setText(AnnotatedString(formatarMhz(r.escuta)))
+                    Toast.makeText(contexto, "Frequência copiada", Toast.LENGTH_SHORT).show()
+                }) { Text("Copiar frequência") }
+                OutlinedButton(onClick = {
+                    val uri = Uri.parse("geo:${r.lat},${r.lon}?q=${r.lat},${r.lon}(${Uri.encode(r.indicativo)})")
+                    try {
+                        contexto.startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    } catch (_: ActivityNotFoundException) {
+                        Toast.makeText(contexto, "Nenhum app de mapas instalado", Toast.LENGTH_SHORT).show()
+                    }
+                }) { Text("Abrir no mapa") }
+            }
+
+            Text(
+                "Dados da base de repetidoras licenciadas (Anatel). Modo, tom (CTCSS) e funcionamento ainda não constam da base.",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+}
+
+@Composable
+private fun Linha(rotulo: String, valor: String) {
+    Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+        Text(rotulo, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor, fontWeight = FontWeight.Medium)
+    }
+}

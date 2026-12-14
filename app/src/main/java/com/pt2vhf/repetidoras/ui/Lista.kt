@@ -1,0 +1,231 @@
+package com.pt2vhf.repetidoras.ui
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material3.AssistChip
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import com.pt2vhf.repetidoras.core.Banda
+import com.pt2vhf.repetidoras.core.Filtro
+import com.pt2vhf.repetidoras.core.Geo
+import com.pt2vhf.repetidoras.core.Posicao
+import com.pt2vhf.repetidoras.core.Repetidora
+import com.pt2vhf.repetidoras.core.Resultado
+import com.pt2vhf.repetidoras.core.formatarMhz
+import com.pt2vhf.repetidoras.core.formatarShift
+
+private val RAIOS = listOf(null, 10, 25, 50, 100, 200, 500)
+
+@Composable
+fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMudar: (Filtro) -> Unit) {
+    Column(Modifier.fillMaxWidth().background(Barra).padding(horizontal = 12.dp, vertical = 6.dp)) {
+        OutlinedTextField(
+            value = filtro.texto,
+            onValueChange = { onMudar(filtro.copy(texto = it)) },
+            modifier = Modifier.fillMaxWidth(),
+            singleLine = true,
+            placeholder = { Text("Indicativo, cidade ou frequência") },
+            leadingIcon = { Icon(Icons.Filled.Search, null) },
+            trailingIcon = {
+                if (filtro.texto.isNotEmpty()) {
+                    IconButton(onClick = { onMudar(filtro.copy(texto = "")) }) { Icon(Icons.Filled.Clear, "Limpar") }
+                }
+            },
+        )
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Banda.entries.filter { it != Banda.OUTRA }.forEach { b ->
+                FilterChip(
+                    selected = b in filtro.bandas,
+                    onClick = { onMudar(filtro.copy(bandas = if (b in filtro.bandas) filtro.bandas - b else filtro.bandas + b)) },
+                    label = { Text(b.nome) },
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Seletor(
+                rotulo = filtro.uf ?: "Todos os estados",
+                opcoes = listOf<String?>(null) + ufs,
+                nome = { it ?: "Todos os estados" },
+                onEscolher = { onMudar(filtro.copy(uf = it)) },
+            )
+            if (temPosicao) {
+                Seletor(
+                    rotulo = filtro.raioKm?.let { "Até $it km" } ?: "Qualquer distância",
+                    opcoes = RAIOS,
+                    nome = { it?.let { km -> "Até $km km" } ?: "Qualquer distância" },
+                    onEscolher = { onMudar(filtro.copy(raioKm = it)) },
+                )
+            }
+            FilterChip(
+                selected = filtro.soSatelite,
+                onClick = { onMudar(filtro.copy(soSatelite = !filtro.soSatelite)) },
+                label = { Text("Via satélite") },
+            )
+            if (filtro.ativo) TextButton(onClick = { onMudar(Filtro()) }) { Text("Limpar filtros") }
+        }
+    }
+}
+
+@Composable
+private fun <T> Seletor(rotulo: String, opcoes: List<T>, nome: (T) -> String, onEscolher: (T) -> Unit) {
+    var aberto by remember { mutableStateOf(false) }
+    Box {
+        AssistChip(
+            onClick = { aberto = true },
+            label = { Text(rotulo) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) },
+        )
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
+            opcoes.forEach { op ->
+                DropdownMenuItem(text = { Text(nome(op)) }, onClick = { aberto = false; onEscolher(op) })
+            }
+        }
+    }
+}
+
+@Composable
+fun TelaLista(
+    resultados: List<Resultado>,
+    posicao: Posicao?,
+    temPermissao: Boolean,
+    onPedirLocalizacao: () -> Unit,
+    onAbrir: (Repetidora) -> Unit,
+) {
+    LazyColumn(
+        Modifier.fillMaxSize(),
+        contentPadding = PaddingValues(12.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        if (posicao == null) {
+            item {
+                AvisoLocalizacao(temPermissao, onPedirLocalizacao)
+            }
+        }
+        if (resultados.isEmpty()) {
+            item {
+                Text(
+                    "Nenhuma repetidora com esses filtros.",
+                    Modifier.padding(24.dp),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        }
+        items(resultados, key = { it.repetidora.chave }) { r -> ItemRepetidora(r, onAbrir) }
+    }
+}
+
+@Composable
+private fun AvisoLocalizacao(temPermissao: Boolean, onPedirLocalizacao: () -> Unit) {
+    Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.LocationOn, null, tint = Amarelo)
+            Spacer(Modifier.width(8.dp))
+            Text(
+                if (temPermissao) "Procurando sua posição… Enquanto isso, a lista está por estado e cidade."
+                else "Permita a localização para ver as repetidoras mais próximas.",
+                Modifier.weight(1f),
+                style = MaterialTheme.typography.bodyMedium,
+            )
+            if (!temPermissao) TextButton(onClick = onPedirLocalizacao) { Text("Permitir") }
+        }
+    }
+}
+
+@Composable
+private fun ItemRepetidora(r: Resultado, onAbrir: (Repetidora) -> Unit) {
+    val rep = r.repetidora
+    Card(
+        Modifier.fillMaxWidth().clickable { onAbrir(rep) },
+        colors = CardDefaults.cardColors(containerColor = Cartao),
+    ) {
+        Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                    Spacer(Modifier.width(8.dp))
+                    Selo(rep.banda.nome)
+                    if (rep.satelite) {
+                        Spacer(Modifier.width(4.dp))
+                        Selo("Satélite")
+                    }
+                }
+                Text(
+                    "${formatarMhz(rep.escuta)} MHz  ${formatarShift(rep.shift)}",
+                    fontFamily = FontFamily.Monospace,
+                    color = Amarelo,
+                    style = MaterialTheme.typography.titleMedium,
+                )
+                Text(
+                    "${rep.cidade} – ${rep.uf}",
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
+            if (r.distanciaKm != null && r.rumoGraus != null) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(Geo.formatarDistancia(r.distanciaKm), fontWeight = FontWeight.Bold)
+                    Text(Geo.pontoCardeal(r.rumoGraus), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+fun Selo(texto: String) {
+    Text(
+        texto,
+        Modifier.background(Azul.copy(alpha = 0.25f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
+        style = MaterialTheme.typography.labelSmall,
+    )
+}

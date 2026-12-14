@@ -1,0 +1,53 @@
+package com.pt2vhf.repetidoras.core
+
+import java.text.Normalizer
+
+data class Posicao(val lat: Double, val lon: Double)
+
+data class Filtro(
+    val texto: String = "",
+    val bandas: Set<Banda> = emptySet(),
+    val uf: String? = null,
+    val raioKm: Int? = null,
+    val soSatelite: Boolean = false,
+) {
+    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || uf != null || raioKm != null || soSatelite
+}
+
+data class Resultado(val repetidora: Repetidora, val distanciaKm: Double?, val rumoGraus: Double?)
+
+fun semAcento(s: String): String =
+    Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
+
+/**
+ * Aplica o filtro e ordena: por distância quando há posição; senão por UF, cidade e indicativo.
+ * O raio só vale com posição conhecida.
+ */
+fun filtrar(base: List<Repetidora>, filtro: Filtro, posicao: Posicao?): List<Resultado> {
+    val termo = semAcento(filtro.texto.trim())
+    val freq = filtro.texto.trim().replace(',', '.').takeIf { it.toDoubleOrNull() != null }
+    return base.asSequence()
+        .filter { filtro.bandas.isEmpty() || it.banda in filtro.bandas }
+        .filter { filtro.uf == null || it.uf == filtro.uf }
+        .filter { !filtro.soSatelite || it.satelite }
+        .filter { r ->
+            termo.isEmpty() ||
+                semAcento(r.indicativo).contains(termo) ||
+                semAcento(r.cidade).contains(termo) ||
+                (freq != null && (formatarMhz(r.escuta).startsWith(freq) || formatarMhz(r.transmite).startsWith(freq)))
+        }
+        .map { r ->
+            if (posicao == null) Resultado(r, null, null)
+            else Resultado(
+                r,
+                Geo.distanciaKm(posicao.lat, posicao.lon, r.lat, r.lon),
+                Geo.rumoGraus(posicao.lat, posicao.lon, r.lat, r.lon),
+            )
+        }
+        .filter { filtro.raioKm == null || it.distanciaKm == null || it.distanciaKm <= filtro.raioKm }
+        .let { seq ->
+            if (posicao != null) seq.sortedBy { it.distanciaKm }
+            else seq.sortedWith(compareBy({ it.repetidora.uf }, { semAcento(it.repetidora.cidade) }, { it.repetidora.indicativo }))
+        }
+        .toList()
+}

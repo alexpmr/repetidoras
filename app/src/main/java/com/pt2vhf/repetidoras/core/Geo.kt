@@ -1,0 +1,53 @@
+package com.pt2vhf.repetidoras.core
+
+import kotlin.math.atan2
+import kotlin.math.cos
+import kotlin.math.floor
+import kotlin.math.roundToInt
+import kotlin.math.sin
+import kotlin.math.sqrt
+
+object Geo {
+    private const val RAIO_TERRA_KM = 6371.0088
+
+    fun distanciaKm(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val dLat = Math.toRadians(lat2 - lat1)
+        val dLon = Math.toRadians(lon2 - lon1)
+        val a = sin(dLat / 2) * sin(dLat / 2) +
+            cos(Math.toRadians(lat1)) * cos(Math.toRadians(lat2)) * sin(dLon / 2) * sin(dLon / 2)
+        return 2 * RAIO_TERRA_KM * atan2(sqrt(a), sqrt(1 - a))
+    }
+
+    /** Rumo inicial de 1 para 2, em graus (0 = norte, 90 = leste). */
+    fun rumoGraus(lat1: Double, lon1: Double, lat2: Double, lon2: Double): Double {
+        val f1 = Math.toRadians(lat1)
+        val f2 = Math.toRadians(lat2)
+        val dl = Math.toRadians(lon2 - lon1)
+        val y = sin(dl) * cos(f2)
+        val x = cos(f1) * sin(f2) - sin(f1) * cos(f2) * cos(dl)
+        return (Math.toDegrees(atan2(y, x)) + 360) % 360
+    }
+
+    private val PONTOS = listOf("N", "NE", "L", "SE", "S", "SO", "O", "NO")
+
+    /** Ponto cardeal em português (L = leste, O = oeste). */
+    fun pontoCardeal(graus: Double): String = PONTOS[((graus / 45).roundToInt()) % 8]
+
+    /** Locator Maidenhead de 6 caracteres (ex.: GH64ip). */
+    fun locator(lat: Double, lon: Double): String {
+        val lo = lon + 180
+        val la = lat + 90
+        val a = 'A'.code
+        val sb = StringBuilder()
+        sb.append((a + floor(lo / 20).toInt()).toChar())
+        sb.append((a + floor(la / 10).toInt()).toChar())
+        sb.append(floor((lo % 20) / 2).toInt())
+        sb.append(floor(la % 10).toInt())
+        sb.append(('a'.code + floor((lo % 2) * 12).toInt()).toChar())
+        sb.append(('a'.code + floor((la % 1) * 24).toInt()).toChar())
+        return sb.toString()
+    }
+
+    fun formatarDistancia(km: Double): String =
+        if (km < 10) String.format(java.util.Locale("pt", "BR"), "%.1f km", km) else "${km.roundToInt()} km"
+}

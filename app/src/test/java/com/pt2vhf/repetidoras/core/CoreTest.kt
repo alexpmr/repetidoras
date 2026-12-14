@@ -1,0 +1,70 @@
+package com.pt2vhf.repetidoras.core
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import java.io.File
+
+class CoreTest {
+    private fun rep(id: String, rx: Double, tx: Double, lat: Double, lon: Double, cidade: String, uf: String, sat: Boolean = false) =
+        Repetidora(id, id.substringBefore('-'), rx, tx, sat, 40.0, 30.0, 100.0, lat, lon, cidade, uf)
+
+    private val maceio = rep("PP7DD-000", 146.35, 146.95, -9.646278, -35.717706, "Maceió", "AL")
+    private val brasilia = rep("PT2AA-000", 145.67, 146.27, -15.7939, -47.8828, "Brasília", "DF", sat = true)
+    private val uhf = rep("PT2BB-000", 434.15, 439.15, -15.80, -47.90, "Brasília", "DF")
+
+    @Test fun bandaPorFrequencia() {
+        assertEquals(Banda.M2, Banda.de(147.36))
+        assertEquals(Banda.CM70, Banda.de(439.15))
+        assertEquals(Banda.M10, Banda.de(29.69))
+        assertEquals(Banda.OUTRA, Banda.de(939.9))
+    }
+
+    @Test fun shiftDoPontoDeVistaDoRadioamador() {
+        // Estação RX 147.96 / TX 147.36: escuta 147.36 e transmite 147.96 (+600 kHz)
+        val r = rep("PP7RR-000", 147.96, 147.36, 0.0, 0.0, "", "")
+        assertEquals(147.36, r.escuta, 1e-9)
+        assertEquals("+600 kHz", formatarShift(r.shift))
+        assertEquals("−600 kHz", formatarShift(maceio.shift))
+        assertEquals("−5 MHz", formatarShift(uhf.shift))
+        assertEquals("simplex", formatarShift(0.0))
+    }
+
+    @Test fun formatoDeFrequencia() {
+        assertEquals("147.360", formatarMhz(147.36))
+        assertEquals("434.025", formatarMhz(434.025))
+        assertEquals("146.3125", formatarMhz(146.3125))
+    }
+
+    @Test fun distanciaERumo() {
+        val km = Geo.distanciaKm(-15.7939, -47.8828, -9.646278, -35.717706)
+        assertTrue("Brasília–Maceió ~1500 km: $km", km in 1450.0..1550.0)
+        assertEquals("NE", Geo.pontoCardeal(Geo.rumoGraus(-15.7939, -47.8828, -9.646278, -35.717706)))
+        assertEquals("N", Geo.pontoCardeal(359.0))
+        assertEquals("O", Geo.pontoCardeal(270.0))
+    }
+
+    @Test fun locatorMaidenhead() {
+        assertEquals("GH64be", Geo.locator(-15.7939, -47.8828))
+    }
+
+    @Test fun ordenaPorDistanciaEFiltra() {
+        val base = listOf(maceio, brasilia, uhf)
+        val aqui = Posicao(-15.79, -47.88)
+        assertEquals(listOf(brasilia, uhf, maceio), filtrar(base, Filtro(), aqui).map { it.repetidora })
+        assertEquals(listOf(uhf), filtrar(base, Filtro(bandas = setOf(Banda.CM70)), aqui).map { it.repetidora })
+        assertEquals(2, filtrar(base, Filtro(raioKm = 50), aqui).size)
+        assertEquals(listOf(brasilia), filtrar(base, Filtro(soSatelite = true), aqui).map { it.repetidora })
+        assertEquals(listOf(maceio), filtrar(base, Filtro(texto = "maceio"), null).map { it.repetidora })
+        assertEquals(listOf(uhf), filtrar(base, Filtro(texto = "439,1"), null).map { it.repetidora })
+        // sem posição: ordem por UF
+        assertEquals(listOf(maceio, brasilia, uhf), filtrar(base, Filtro(), null).map { it.repetidora })
+    }
+
+    @Test fun baseDoAppCarrega() {
+        val arq = listOf(File("src/main/assets/repetidoras.json"), File("app/src/main/assets/repetidoras.json")).first { it.exists() }
+        val base = BaseRepetidoras.ler(arq.readText())
+        assertTrue(base.size > 1000)
+        assertTrue(base.all { it.lat in -35.0..6.0 && it.lon in -75.0..-28.0 })
+    }
+}

@@ -1,0 +1,112 @@
+package com.pt2vhf.repetidoras.ui
+
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.text.font.FontWeight
+import com.pt2vhf.repetidoras.core.BaseRepetidoras
+import com.pt2vhf.repetidoras.core.Filtro
+import com.pt2vhf.repetidoras.core.Posicao
+import com.pt2vhf.repetidoras.core.Repetidora
+import com.pt2vhf.repetidoras.core.filtrar
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun AppRepetidoras(posicao: Posicao?, temPermissao: Boolean, onPedirLocalizacao: () -> Unit) {
+    val contexto = LocalContext.current
+    val base by produceState<List<Repetidora>?>(null) {
+        value = withContext(Dispatchers.IO) {
+            BaseRepetidoras.ler(contexto.assets.open("repetidoras.json").bufferedReader().use { it.readText() })
+        }
+    }
+    var aba by rememberSaveable { mutableIntStateOf(0) }
+    var filtro by remember { mutableStateOf(Filtro()) }
+    var selecionada by remember { mutableStateOf<String?>(null) }
+
+    val lista = base
+    val resultados = remember(lista, filtro, posicao) { lista?.let { filtrar(it, filtro, posicao) } ?: emptyList() }
+    val ufs = remember(lista) { lista?.map { it.uf }?.filter { it.isNotBlank() }?.distinct()?.sorted() ?: emptyList() }
+    val detalhe = selecionada?.let { chave -> lista?.firstOrNull { it.chave == chave } }
+
+    if (detalhe != null) {
+        BackHandler { selecionada = null }
+        TelaDetalhe(detalhe, posicao, onVoltar = { selecionada = null })
+        return
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = {
+                    Column {
+                        Text("PT2VHF Repetidoras", fontWeight = FontWeight.Bold)
+                        if (lista != null) {
+                            Text(
+                                "${resultados.size} de ${lista.size} repetidoras",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                    }
+                },
+                colors = TopAppBarDefaults.topAppBarColors(containerColor = Barra),
+            )
+        },
+        bottomBar = {
+            NavigationBar(containerColor = Barra) {
+                NavigationBarItem(
+                    selected = aba == 0, onClick = { aba = 0 },
+                    icon = { Icon(Icons.AutoMirrored.Filled.List, null) }, label = { Text("Lista") },
+                )
+                NavigationBarItem(
+                    selected = aba == 1, onClick = { aba = 1 },
+                    icon = { Icon(Icons.Filled.Place, null) }, label = { Text("Mapa") },
+                )
+            }
+        },
+        containerColor = Fundo,
+    ) { margens ->
+        Box(Modifier.padding(margens).fillMaxSize()) {
+            if (lista == null) {
+                CircularProgressIndicator(Modifier.align(Alignment.Center))
+            } else {
+                Column(Modifier.fillMaxSize()) {
+                    PainelFiltros(filtro, ufs, temPosicao = posicao != null, onMudar = { filtro = it })
+                    if (aba == 0) {
+                        TelaLista(resultados, posicao, temPermissao, onPedirLocalizacao, onAbrir = { selecionada = it.chave })
+                    } else {
+                        TelaMapa(resultados, posicao, temPermissao, onAbrir = { selecionada = it.chave })
+                    }
+                }
+            }
+        }
+    }
+}

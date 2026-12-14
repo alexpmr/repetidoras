@@ -1,0 +1,11 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <!-- ponta da torre -->
+    <path android:fillColor="#F5C400" android:pathData="M54,33a4,4 0,1 0,0.01 0z" />
+    <!-- torre -->
+    <path android:strokeColor="#F5C400" android:strokeWidth="3.5" android:strokeLineJoin="round" android:fillColor="#00000000"
+        android:pathData="M54,39L43,78M54,39L65,78M47.5,58h13M45.5,68h17M47.5,58L62.5,68M60.5,58L45.5,68" />
+    <!-- ondas -->
+    <path android:strokeColor="#F5C400" android:strokeWidth="3.5" android:strokeLineCap="round" android:fillColor="#00000000"
+        android:pathData="M44,27a14,14 0,0 0,0 20M64,27a14,14 0,0 1,0 20M37,21a23,23 0,0 0,0 32M71,21a23,23 0,0 1,0 32" />
+</vector>
