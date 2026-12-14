@@ -87,7 +87,7 @@ INSERT INTO repetidoras (codigo,indicativo,rx_estacao,tx_estacao,satelite,potenc
 ('PY0UNB-000','PY0UNB',437.125,437.125,1,1.0,0.0,550.0,-15.761389,-47.873889,'Brasília','DF',NULL,NULL,NULL,'desconhecida',NULL),
 ('PY0UON-000','PY0UON',436.1,436.1,1,1.0,0.0,550.0,-15.761389,-47.873889,'Brasília','DF',NULL,NULL,NULL,'desconhecida',NULL),
 ('PY0UON-000','PY0UON',436.0,436.0,1,1.0,0.0,550.0,-15.761389,-47.873889,'Brasília','DF',NULL,NULL,NULL,'desconhecida',NULL),
-('PT2GDX-000','PT2GDX',434.975,439.975,0,40.0,48.0,1149.0,-15.981389,-47.989444,'Brasília','DF','FM',100.0,'Verificada no ar em 2026-12-10 por PT2PAG (LABRE-DF)','no_ar','2026-12-10'),
+('PT2GDX-000','PT2GDX',434.975,439.975,0,40.0,48.0,1149.0,-15.981389,-47.989444,'Brasília','DF','FM',88.5,'Verificada no ar em 2026-12-10 por PT2PAG (LABRE-DF)','no_ar','2026-12-10'),
 ('PT2RPT-000','PT2RPT',434.9,439.9,0,20.0,30.0,1009.0,-15.805353,-47.831031,'Brasília','DF',NULL,NULL,NULL,'desconhecida',NULL),
 ('PT2RPT-000','PT2RPT',434.875,439.875,0,20.0,30.0,1009.0,-15.805353,-47.831031,'Brasília','DF',NULL,NULL,NULL,'desconhecida',NULL),
 ('PT2DIG-000','PT2DIG',434.85,439.85,0,25.0,10.0,1051.0,-15.844394,-47.798822,'Brasília','DF','FM',NULL,NULL,'desconhecida',NULL),

@@ -206,7 +206,7 @@ def grid_para_latlon(grid):
 def aplicar_labredf(saida, avisos):
     """Mescla data/labredf.csv (LABRE-DF): tom, data e autor da última verificação "no ar" e,
     para quem não tem indicativo na Anatel, posição pelo grid. Casa por indicativo + escuta,
-    ou por UF + escuta + shift. Nunca sobrescreve tom já conhecido (avisa a divergência)."""
+    ou por UF + escuta + shift. Em divergência de tom, a LABRE-DF prevalece."""
     with open(LABREDF, encoding="utf-8") as f:
         linhas = [l.rstrip("\n").split(";") for l in f if l.strip() and not l.startswith("#")]
     novas = completadas = 0
@@ -236,7 +236,9 @@ def aplicar_labredf(saida, avisos):
                 if r.get("tom") is None:
                     r["tom"] = tom
                 elif abs(r["tom"] - tom) > 0.05:
-                    avisos.append(f"labredf {r['indicativo']} {r['tx']}: tom {tom} difere do conhecido {r['tom']}, mantido")
+                    # a LABRE-DF prevalece (decisão do Alex, 14/12): é verificada pelos colegas
+                    avisos.append(f"labredf {r['indicativo']} {r['tx']}: tom {r['tom']} trocado por {tom} (LABRE-DF prevalece)")
+                    r["tom"] = tom
             if obs:
                 r["obs"] = obs
             if quando:
