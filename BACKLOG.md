@@ -12,3 +12,11 @@ planilha da Anatel embutida.
 3. Página www.pt2vhf.com/repetidoras e aviso de nova versão (como no PT2VHF APRS).
 4. APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).
 5. Versão iOS.
+6. Mostrar em lista e em mapa onde a pessoa está e onde as repetidoras estão; permitir filtros e mostrar tudo por
+   padrão (sem filtro ativo). Em boa parte já atendido na 0.1.0 (lista, mapa com a posição, filtros, tudo por padrão);
+   conferir no aparelho.
+7. Tela de abertura (splash) conforme `docs/inspiracao/item7-splash.png`: torre com ondas, "PT2VHF Repetidoras",
+   "Repetidoras do Radioamadorismo no Brasil", mapa do Brasil, Brasília ao pôr do sol, "Rede Brasileira de Repetidoras
+   do Radioamadorismo" e "Powered by PT2VHF".
+8. Cadastro obrigatório do indicativo da pessoa no primeiro uso, enviado ao site www.pt2vhf.com para saber quem está
+   usando o app, como nos outros apps PT2VHF.
