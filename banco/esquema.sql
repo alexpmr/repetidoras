@@ -53,8 +53,6 @@ CREATE TABLE IF NOT EXISTS repetidoras (
   situacao         ENUM('desconhecida','no_ar','fora_do_ar','desativada') NOT NULL DEFAULT 'desconhecida',
   verificada_em    DATETIME     NULL COMMENT 'última verificação "no ar"',
   verificada_por   VARCHAR(12)  NULL,
-  origem           ENUM('anatel','chirp','usuario') NOT NULL DEFAULT 'anatel',
-  fonte            VARCHAR(150) NULL,
   criado_por       VARCHAR(12)  NULL,
   criado_em        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   atualizado_em    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
