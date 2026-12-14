@@ -3,6 +3,7 @@
 
 A carga usa INSERT ... ON DUPLICATE KEY UPDATE pela chave (codigo, tx, rx): pode ser rodada de novo
 sem duplicar, e só atualiza campos vindos da planilha/CHIRP (não mexe em situação nem verificações).
+Linhas de carga anterior que não estão mais no JSON (ex.: duplicatas juntadas) ficam com removida = 1.
 Uso: python3 scripts/json_para_sql.py [entrada.json] [saida.sql]
 """
 import json
@@ -62,6 +63,13 @@ def main():
     for i in range(0, len(linhas), 200):
         partes.append(f"INSERT INTO repetidoras ({','.join(COLUNAS)}) VALUES\n" + ",\n".join(linhas[i:i + 200])
                       + f"\nON DUPLICATE KEY UPDATE {atualiza};")
+    # Linhas vindas de carga (criado_por NULL) que saíram da base, como duplicatas juntadas pelo
+    # planilha_para_json.py, são marcadas como removidas (o app recebe a remoção na sincronização).
+    chaves = ",".join(f"({sql(r['id'])},{sql(r['tx'])},{sql(r['rx'])})" for r in reps)
+    fora = (f"r.removida = 0 AND r.criado_por IS NULL AND (r.codigo, r.tx_estacao, r.rx_estacao) NOT IN ({chaves})")
+    partes.append("INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'remocao', "
+                  f"'fora da base importada (duplicata ou removida da fonte)' FROM repetidoras r WHERE {fora};")
+    partes.append(f"UPDATE repetidoras r SET r.removida = 1 WHERE {fora};")
     partes.append("INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' "
                   "FROM repetidoras r WHERE NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);")
     partes.append("COMMIT;")
