@@ -4,7 +4,7 @@ import org.json.JSONObject
 import kotlin.math.abs
 
 /**
- * Uma repetidora da base. As frequências vêm do ponto de vista da estação (como na Anatel):
+ * Uma repetidora da base. As frequências vêm do ponto de vista da estação:
  * o radioamador escuta em [txEstacao] e transmite em [rxEstacao].
  */
 data class Repetidora(
@@ -24,8 +24,12 @@ data class Repetidora(
     val tomHz: Double? = null,
     /** Modo (FM, DMR…), quando conhecido. */
     val modo: String? = null,
-    /** De onde veio o complemento (tom, modo ou a própria repetidora), quando não é só da planilha da Anatel. */
+    /** De onde veio o complemento (tom, modo ou a própria repetidora), quando há. */
     val fonte: String? = null,
+    /** Data (AAAA-MM-DD) da última verificação no ar, quando conhecida. */
+    val verificadaEm: String? = null,
+    val verificadaPor: String? = null,
+    val obs: String? = null,
 ) {
     /** Chave única: o mesmo indicativo pode ter mais de uma estação ou frequência. */
     val chave: String get() = "$id|$txEstacao|$rxEstacao"
@@ -40,6 +44,9 @@ data class Repetidora(
     val shift: Double get() = transmite - escuta
 
     val banda: Banda get() = Banda.de(escuta)
+
+    /** Modos separados: "FM + D-STAR" -> [FM, D-STAR]. Vazio quando não informado. */
+    val modos: List<String> get() = modo?.split('+')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
 }
 
 enum class Banda(val nome: String, val minMhz: Double, val maxMhz: Double) {
@@ -73,7 +80,16 @@ fun formatarShift(mhz: Double): String {
 
 fun formatarTom(hz: Double): String = String.format(java.util.Locale("pt", "BR"), "%.1f Hz", hz)
 
+/** "2026-12-10" -> "10/12/2026"; outro formato volta como veio. */
+fun formatarData(iso: String): String {
+    val p = iso.split('-')
+    return if (p.size == 3) "${p[2]}/${p[1]}/${p[0]}" else iso
+}
+
 object BaseRepetidoras {
+    private fun texto(o: JSONObject, nome: String): String? =
+        if (!o.has(nome) || o.isNull(nome)) null else o.optString(nome).trim().ifBlank { null }
+
     fun ler(json: String): List<Repetidora> {
         val lista = JSONObject(json).getJSONArray("repetidoras")
         return (0 until lista.length()).map { i ->
@@ -93,8 +109,11 @@ object BaseRepetidoras {
                 cidade = o.optString("cidade"),
                 uf = o.optString("uf"),
                 tomHz = num("tom"),
-                modo = if (o.isNull("modo")) null else o.optString("modo").ifBlank { null },
-                fonte = if (o.isNull("fonte")) null else o.optString("fonte").ifBlank { null },
+                modo = texto(o, "modo"),
+                fonte = texto(o, "fonte"),
+                verificadaEm = texto(o, "verificada_em"),
+                verificadaPor = texto(o, "verificada_por"),
+                obs = texto(o, "obs"),
             )
         }
     }

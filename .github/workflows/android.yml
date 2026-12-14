@@ -10,6 +10,9 @@ concurrency:
   group: android-${{ github.event.pull_request.number || github.ref }}
   cancel-in-progress: true
 
+permissions:
+  contents: write
+
 jobs:
   build:
     runs-on: ubuntu-24.04
@@ -20,7 +23,80 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
+          cache: gradle
 
-      # Por enquanto só testes e compilação do código, sem gerar APK (pedido do mantenedor).
       - name: Testes e compilação
-        run: ./gradlew --no-daemon testDebugUnitTest compileDebugKotlin
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon testDebugUnitTest compileDebugKotlin 2>&1 | tee gradle.log
+
+      - name: Erros do Gradle como anotações
+        if: failure()
+        run: |
+          grep -E "^e: |error:|FAILED|What went wrong|Exception|expected:" -A2 gradle.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do grep -o 'message="[^"]*"' "$f" | head -5 | sed 's/^/::error::/'; done || true
+
+  # AAB para a Google Play. Só em commits "release:" na main, em execução manual ou em PR deste repositório
+  # cujo título comece com "release:". Assina com os segredos ANDROID_* quando existirem; sem eles o AAB sai
+  # sem assinatura e é assinado fora do CI com a chave de upload.
+  aab:
+    needs: build
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event_name == 'push' && startsWith(github.event.head_commit.message, 'release:')) ||
+      (github.event_name == 'pull_request' && github.event.pull_request.head.repo.full_name == github.repository &&
+       startsWith(github.event.pull_request.title, 'release:'))
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: AAB release
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          sufixo=sem-assinatura
+          if [ -n "$ANDROID_KEYSTORE_BASE64" ]; then
+            printf '%s' "$ANDROID_KEYSTORE_BASE64" | LC_ALL=C tr -cd 'A-Za-z0-9+/=' | base64 -d > "$RUNNER_TEMP/upload.jks"
+            export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
+            sufixo=assinado
+          fi
+          ./gradlew --no-daemon bundleRelease assembleRelease 2>&1 | tee gradle.log
+          version=$(grep -oP 'val appVersionName = "\K[^"]+' app/build.gradle.kts)
+          code=$(grep -oP 'val appVersionCode = \K[0-9]+' app/build.gradle.kts)
+          mkdir -p dist
+          cp app/build/outputs/bundle/release/app-release.aab "dist/PT2VHF_Repetidoras_v${version}_${code}_${sufixo}.aab"
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          cp "$apk" "dist/PT2VHF_Repetidoras_v${version}_${code}_${sufixo}.apk"
+          sha256sum dist/*.aab dist/*.apk > dist/SHA256SUMS.txt
+          rm -f "$RUNNER_TEMP/upload.jks"
+          echo "VERSION=$version" >> "$GITHUB_ENV"
+          echo "CODE=$code" >> "$GITHUB_ENV"
+
+      - name: Erros do Gradle como anotações
+        if: failure()
+        run: |
+          grep -E "^e: |Error:|error:|FAILED|What went wrong|Lint found" -A3 gradle.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+          for f in app/build/intermediates/lint_vital_intermediate_text_report/*/*/*.txt app/build/reports/lint-results*.txt; do [ -f "$f" ] && head -30 "$f" | while IFS= read -r l; do echo "::error::$l"; done; done; true
+
+      - name: Publicar o AAB numa pré-release (origem do arquivo para a Play Console)
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="v${VERSION}-${CODE}-aab"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" dist/* --clobber
+          else
+            gh release create "$tag" dist/* --prerelease --target "$GITHUB_SHA" \
+              --title "PT2VHF Repetidoras $VERSION ($CODE) - AAB para a Google Play" \
+              --notes "AAB gerado pelo GitHub Actions para o teste fechado na Google Play."
+          fi

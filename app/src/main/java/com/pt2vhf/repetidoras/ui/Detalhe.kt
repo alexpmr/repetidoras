@@ -35,10 +35,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
+import com.pt2vhf.repetidoras.core.formatarData
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.core.formatarShift
 import com.pt2vhf.repetidoras.core.formatarTom
@@ -110,7 +112,11 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
                         Linha("Distância", "${Geo.formatarDistancia(km)} · ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}")
                         HorizontalDivider()
                     }
-                    Linha("Indicativo da estação", r.id)
+                    r.verificadaEm?.let {
+                        Linha("Verificada no ar", formatarData(it) + (r.verificadaPor?.let { p -> " por $p" } ?: ""))
+                    }
+                    r.obs?.let { Linha("Observação", it) }
+                    Linha("Indicativo da estação", r.indicativo)
                     Linha("Ligação via satélite", if (r.satelite) "Sim" else "Não")
                     r.potenciaW?.let { Linha("Potência", "${it.roundToInt()} W") }
                     r.alturaM?.let { Linha("Altura da antena", "${it.roundToInt()} m") }
@@ -136,8 +142,8 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
             }
 
             Text(
-                "Dados da base de repetidoras licenciadas (Anatel)" + (r.fonte?.let { ", com complemento de: $it" } ?: "") +
-                    ". O funcionamento ainda não consta da base.",
+                (r.fonte?.let { "Fonte complementar: $it. " } ?: "") +
+                    (if (r.verificadaEm == null) "O funcionamento ainda não foi verificado." else ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -148,7 +154,7 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
 @Composable
 private fun Linha(rotulo: String, valor: String) {
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-        Text(rotulo, color = MaterialTheme.colorScheme.onSurfaceVariant)
-        Text(valor, fontWeight = FontWeight.Medium)
+        Text(rotulo, Modifier.padding(end = 12.dp), color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text(valor, Modifier.weight(1f), fontWeight = FontWeight.Medium, textAlign = TextAlign.End)
     }
 }
