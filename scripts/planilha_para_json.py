@@ -15,6 +15,7 @@ import openpyxl
 RAIZ = Path(__file__).resolve().parent.parent
 ENTRADA = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "data" / "repetidoras.xlsx"
 COMPLEMENTOS = RAIZ / "data" / "complementos.csv"
+DSTAR = RAIZ / "data" / "dstar_rpt.csv"
 SAIDA = Path(sys.argv[2]) if len(sys.argv) > 2 else RAIZ / "app" / "src" / "main" / "assets" / "repetidoras.json"
 
 COORD = re.compile(r"^(\d{2,3})([NSEW])(\d{2})(\d{2})(\d{2})$")
@@ -100,6 +101,92 @@ def aplicar_complementos(saida, avisos):
                 avisos.append(f"complemento {escuta} ({c['uf']}): sem repetidora correspondente, ignorado")
 
 
+def distancia_km(lat1, lon1, lat2, lon2):
+    import math
+    p = math.pi / 180
+    a = 0.5 - math.cos((lat2 - lat1) * p) / 2 + math.cos(lat1 * p) * math.cos(lat2 * p) * (1 - math.cos((lon2 - lon1) * p)) / 2
+    return 12742 * math.asin(math.sqrt(a))
+
+
+def aplicar_dstar(saida, avisos):
+    """Mescla data/dstar_rpt.csv (lista do dstar.com.br): completa tom e modo (FM / D-STAR) das repetidoras
+    já existentes e inclui as que faltam. Casa pelo indicativo + frequência de escuta; sem indicativo,
+    por UF + escuta + shift quando houver uma única candidata. Nunca sobrescreve tom já conhecido."""
+    linhas = []
+    with open(DSTAR, encoding="utf-8") as f:
+        for linha in f:
+            if not linha.strip() or linha.startswith("#"):
+                continue
+            uf, cidade, _sub, ind, escuta, shift, modo, tom, lat, lon = linha.rstrip("\n").split(";")
+            try:
+                escuta = float(escuta)
+                shift = float(shift) if shift[:1] in "+-" else 0.0
+                lat, lon = float(lat), float(lon)
+            except ValueError:
+                continue
+            partes = ind.split()
+            # "PT2MTD C" = módulo D-STAR da mesma estação; "PY2APU 3" = outra estação do mesmo indicativo
+            sufixo = partes[1] if len(partes) > 1 and not (len(partes[1]) == 1 and partes[1].isalpha()) else ""
+            linhas.append({"uf": uf, "cidade": cidade, "ind": partes[0] if partes else "", "sufixo": sufixo,
+                           "escuta": escuta, "shift": shift, "dstar": modo == "D",
+                           "tom": float(tom[1:]) if tom else None, "lat": lat, "lon": lon})
+
+    def junta_modo(atual, dstar):
+        modos = [m for m in (atual or "").split(" + ") if m]
+        novo = "D-STAR" if dstar else "FM"
+        if novo not in modos:
+            modos.append(novo)
+        return " + ".join(sorted(modos, key=lambda m: m != "FM"))
+
+    base = list(saida)  # só casa com o que veio da Anatel/complementos
+    usadas = set()
+    novas = completadas = conflitos = 0
+    for d in linhas:
+        if d["ind"] and not d["sufixo"]:
+            iguais = [r for r in base if r["indicativo"] == d["ind"] and abs(r["tx"] - d["escuta"]) < 0.0005]
+        elif d["sufixo"]:
+            # estações numeradas: casa com a mais próxima ainda não usada, até 50 km
+            cands = [r for r in base if r["indicativo"] == d["ind"] and abs(r["tx"] - d["escuta"]) < 0.0005
+                     and id(r) not in usadas and distancia_km(r["lat"], r["lon"], d["lat"], d["lon"]) < 50]
+            cands.sort(key=lambda r: distancia_km(r["lat"], r["lon"], d["lat"], d["lon"]))
+            iguais = cands[:1]
+            usadas.update(id(r) for r in iguais)
+        else:
+            iguais = [r for r in base if r["uf"] == d["uf"] and abs(r["tx"] - d["escuta"]) < 0.0005
+                      and abs((r["rx"] - r["tx"]) - d["shift"]) < 0.0005]
+            if len(iguais) != 1:
+                continue
+        if iguais:
+            for r in iguais:
+                r["modo"] = junta_modo(r.get("modo"), d["dstar"])
+                if d["tom"] is not None:
+                    if r.get("tom") is None:
+                        r["tom"] = d["tom"]
+                    elif abs(r["tom"] - d["tom"]) > 0.05:
+                        conflitos += 1
+                        avisos.append(f"dstar {r['indicativo']} {r['tx']}: tom {d['tom']} difere do conhecido {r['tom']}, mantido")
+            completadas += 1
+            continue
+        if not d["ind"] or not no_brasil(d["lat"], d["lon"]):
+            continue
+        novo_id = d["ind"] + (f"-{d['sufixo']}" if d["sufixo"] else "") + "-DSTAR"
+        mesma = [r for r in saida if r["id"] == novo_id and abs(r["tx"] - d["escuta"]) < 0.0005]
+        if mesma:
+            mesma[0]["modo"] = junta_modo(mesma[0].get("modo"), d["dstar"])
+            if mesma[0].get("tom") is None and d["tom"] is not None:
+                mesma[0]["tom"] = d["tom"]
+            continue
+        saida.append({
+            "id": novo_id, "indicativo": d["ind"],
+            "rx": round(d["escuta"] + d["shift"], 5), "tx": d["escuta"], "satelite": False,
+            "potencia": None, "altura": None, "altitude": None, "lat": d["lat"], "lon": d["lon"],
+            "cidade": d["cidade"], "uf": d["uf"], "tom": d["tom"],
+            "modo": "D-STAR" if d["dstar"] else "FM", "fonte": "dstar.com.br; posição aproximada",
+        })
+        novas += 1
+    avisos.append(f"dstar.com.br: {completadas} completadas, {novas} novas, {conflitos} tons divergentes mantidos")
+
+
 def main():
     ws = openpyxl.load_workbook(ENTRADA, read_only=True).active
     linhas = ws.iter_rows(values_only=True)
@@ -138,6 +225,8 @@ def main():
 
     if COMPLEMENTOS.exists():
         aplicar_complementos(saida, avisos)
+    if DSTAR.exists():
+        aplicar_dstar(saida, avisos)
 
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
     SAIDA.write_text(json.dumps({"fonte": ENTRADA.name, "repetidoras": saida}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

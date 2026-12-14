@@ -35,7 +35,9 @@ def main():
                    r.get("altura"), r.get("altitude"), r["lat"], r["lon"], r.get("cidade", ""), r.get("uf", ""),
                    r.get("modo"), r.get("tom")]
         linhas.append("(" + ",".join(sql(v) for v in valores) + ")")
-    atualiza = ",".join(f"{c}=VALUES({c})" for c in COLUNAS if c not in ("codigo", "rx_estacao", "tx_estacao"))
+    # modo e tom: só preenche, nunca apaga o que já está no banco (pode ter vindo de usuários)
+    atualiza = ",".join(f"{c}=COALESCE(VALUES({c}),{c})" if c in ("modo", "tom_tx") else f"{c}=VALUES({c})"
+                        for c in COLUNAS if c not in ("codigo", "rx_estacao", "tx_estacao"))
     partes = ["-- Gerado por scripts/json_para_sql.py; não editar à mão.", "SET NAMES utf8mb4;", "START TRANSACTION;"]
     for i in range(0, len(linhas), 200):
         partes.append(f"INSERT INTO repetidoras ({','.join(COLUNAS)}) VALUES\n" + ",\n".join(linhas[i:i + 200])
