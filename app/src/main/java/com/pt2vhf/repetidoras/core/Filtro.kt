@@ -7,11 +7,12 @@ data class Posicao(val lat: Double, val lon: Double)
 data class Filtro(
     val texto: String = "",
     val bandas: Set<Banda> = emptySet(),
+    val modos: Set<String> = emptySet(),
     val uf: String? = null,
     val raioKm: Int? = null,
     val soSatelite: Boolean = false,
 ) {
-    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || uf != null || raioKm != null || soSatelite
+    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modos.isNotEmpty() || uf != null || raioKm != null || soSatelite
 }
 
 data class Resultado(val repetidora: Repetidora, val distanciaKm: Double?, val rumoGraus: Double?)
@@ -28,6 +29,7 @@ fun filtrar(base: List<Repetidora>, filtro: Filtro, posicao: Posicao?): List<Res
     val freq = filtro.texto.trim().replace(',', '.').takeIf { it.toDoubleOrNull() != null }
     return base.asSequence()
         .filter { filtro.bandas.isEmpty() || it.banda in filtro.bandas }
+        .filter { filtro.modos.isEmpty() || it.modos.any { m -> m in filtro.modos } }
         .filter { filtro.uf == null || it.uf == filtro.uf }
         .filter { !filtro.soSatelite || it.satelite }
         .filter { r ->

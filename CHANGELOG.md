@@ -1,0 +1,16 @@
+# Changelog
+
+## 0.2.1 (versionCode 3), primeira versão no teste fechado da Google Play
+- Alvo Android 16 (targetSdk 36), exigido pela Google Play. A 0.2.0 foi recusada por usar o 35.
+
+## 0.2.0 (versionCode 2), primeira versão no teste fechado da Google Play
+- Tela de abertura com a arte do PT2VHF Repetidoras.
+- Cadastro obrigatório do indicativo no primeiro uso; só o indicativo é enviado ao site www.pt2vhf.com
+  (`update.php?product=repetidoras&call=`). Dá para trocar tocando no indicativo no topo.
+- Quantidade de repetidoras cadastradas em destaque no topo, com o total do filtro quando há filtro.
+- Filtro por modo (FM, D-STAR) e selos de modo e de "Verificada" na lista.
+- Detalhe com tom (CTCSS), modo, data e autor da última verificação no ar e observações.
+- Base com 1.310 repetidoras: Anatel + CHIRP + dstar.com.br + LABRE-DF.
+
+## 0.1.0
+- Primeira versão: lista por distância, filtros por banda/estado/raio/satélite, detalhe e mapa.

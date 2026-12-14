@@ -5,7 +5,7 @@ posição.
 
 **Site:** https://www.pt2vhf.com/repetidoras
 
-## Recursos da versão 0.1.0
+## Recursos da versão 0.2.1
 
 - Lista das repetidoras ordenada pela distância até você, com rumo (N, NE, L…).
 - Busca por indicativo, cidade ou frequência (ex.: `147.3` ou `439,1`).
@@ -13,6 +13,8 @@ posição.
 - Detalhe com frequência de escuta e de transmissão, shift, potência, altura da antena, altitude, coordenadas e
   locator; copiar a frequência, compartilhar e abrir no app de mapas.
 - Mapa (OpenStreetMap) com as repetidoras do filtro atual e a sua posição.
+- Filtro por modo (FM, D-STAR), tom CTCSS e verificações no ar (LABRE-DF) quando conhecidos.
+- Cadastro obrigatório do indicativo no primeiro uso (só o indicativo vai para o site, nunca a posição).
 - Funciona sem internet: a base vai dentro do app (só o mapa precisa de internet).
 
 ## Base de dados
@@ -34,4 +36,6 @@ kHz e avisa e corrige latitude/longitude trocadas ou hemisfério errado.
 ./gradlew testDebugUnitTest assembleDebug
 ```
 
-O GitHub Actions roda os testes e compila o código a cada push e pull request (ainda sem gerar APK).
+O GitHub Actions roda os testes e compila o código a cada push e pull request. O AAB da Google Play sai só em
+commit `release:` na `main`, em execução manual ou em PR cujo título começa com `release:`, e fica numa pré-release
+do GitHub.

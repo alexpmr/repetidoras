@@ -73,4 +73,24 @@ class CoreTest {
         // A lista usa a chave como identificador: não pode repetir
         assertEquals(base.size, base.map { it.chave }.toSet().size)
     }
+
+    @Test fun indicativo() {
+        assertEquals("PT2VHF", Indicativo.normalizar(" pt2vhf-9 "))
+        assertEquals("CT/PY2XYZ/P", Indicativo.normalizar("ct/py2xyz/p"))
+        assertEquals(null, Indicativo.normalizar("NOCALL"))
+        assertEquals(null, Indicativo.normalizar("ABC"))
+        assertEquals(null, Indicativo.normalizar(""))
+    }
+
+    @Test fun filtroPorModo() {
+        val dstar = uhf.copy(modo = "FM + D-STAR")
+        assertEquals(listOf("FM", "D-STAR"), dstar.modos)
+        val base = listOf(maceio, dstar)
+        assertEquals(listOf(dstar), filtrar(base, Filtro(modos = setOf("D-STAR")), null).map { it.repetidora })
+        assertEquals(emptyList<String>(), maceio.modos)
+    }
+
+    @Test fun data() {
+        assertEquals("10/12/2026", formatarData("2026-12-10"))
+    }
 }
