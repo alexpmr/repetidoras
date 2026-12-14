@@ -250,6 +250,63 @@ def aplicar_labredf(saida, avisos):
     avisos.append(f"LABRE-DF: {completadas} completadas, {novas} novas")
 
 
+def prioridade(r):
+    """LABRE-DF (verificada pelos colegas) > dstar.com.br > Anatel (decisão do Alex, 14/12)."""
+    if r["id"].endswith("-LABREDF") or r.get("verificada_em"):
+        return 3
+    if r["id"].endswith("-DSTAR"):
+        return 2
+    return 1
+
+
+def mesma_estacao(a, b):
+    """Mesmo indicativo e mesmo par de frequências (até 10 kHz de diferença, ou escuta/transmissão
+    invertidas, erro comum na planilha), no mesmo lugar. Entre fontes diferentes aceita até 30 km
+    (posição do dstar é aproximada); na mesma fonte, só a mesma posição (linha repetida)."""
+    if not a["indicativo"] or a["indicativo"] != b["indicativo"]:
+        return False
+    perto = lambda x, y: abs(x - y) < 0.0105
+    freq = (perto(a["tx"], b["tx"]) and perto(a["rx"], b["rx"])) or (perto(a["tx"], b["rx"]) and perto(a["rx"], b["tx"]))
+    if not freq:
+        return False
+    limite = 1 if prioridade(a) == prioridade(b) else 30
+    return distancia_km(a["lat"], a["lon"], b["lat"], b["lon"]) < limite
+
+
+def remover_duplicatas(saida, avisos):
+    """Junta repetidoras repetidas (mesma estação vinda de fontes diferentes). Fica o registro com posição
+    exata (Anatel), com frequências, tom e modo da fonte de maior prioridade."""
+    removidas = []
+    for i, a in enumerate(saida):
+        if a.get("_removida"):
+            continue
+        for b in saida[i + 1:]:
+            if b.get("_removida") or not mesma_estacao(a, b):
+                continue
+            alta, baixa = (a, b) if prioridade(a) >= prioridade(b) else (b, a)
+            if prioridade(alta) > prioridade(baixa):
+                for c in ("tx", "rx"):
+                    a[c] = alta[c]
+                if alta.get("tom") is not None or alta.get("_sem_tom"):
+                    a["tom"] = alta.get("tom")
+                for c in ("verificada_em", "verificada_por", "obs"):
+                    if alta.get(c):
+                        a[c] = alta[c]
+            if a.get("tom") is None and b.get("tom") is not None and not alta.get("_sem_tom"):
+                a["tom"] = b["tom"]
+            modos = [m for x in (a, b) for m in (x.get("modo") or "").split(" + ") if m]
+            if modos:
+                a["modo"] = " + ".join(sorted(dict.fromkeys(modos), key=lambda m: m != "FM"))
+            if "posição" in (a.get("fonte") or "") and "posição" not in (b.get("fonte") or ""):
+                for c in ("id", "lat", "lon", "cidade", "potencia", "altura", "altitude"):
+                    a[c] = b.get(c)
+                a.pop("fonte", None)
+            b["_removida"] = True
+            removidas.append(f"{b['id']} {b['tx']}")
+    saida[:] = [r for r in saida if not r.get("_removida")]
+    avisos.append(f"duplicatas: {len(removidas)} juntadas ({', '.join(removidas)})")
+
+
 def main():
     ws = openpyxl.load_workbook(ENTRADA, read_only=True).active
     linhas = ws.iter_rows(values_only=True)
@@ -292,6 +349,7 @@ def main():
         aplicar_labredf(saida, avisos)
     if DSTAR.exists():
         aplicar_dstar(saida, avisos)
+    remover_duplicatas(saida, avisos)
 
     for r in saida:
         r.pop("_sem_tom", None)
