@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.2.1 (versionCode 3), primeira versão no teste fechado da Google Play
+- Alvo Android 16 (targetSdk 36), exigido pela Google Play. A 0.2.0 foi recusada por usar o 35.
+
 ## 0.2.0 (versionCode 2), primeira versão no teste fechado da Google Play
 - Tela de abertura com a arte do PT2VHF Repetidoras.
 - Cadastro obrigatório do indicativo no primeiro uso; só o indicativo é enviado ao site www.pt2vhf.com
