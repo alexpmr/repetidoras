@@ -5,7 +5,7 @@ posição.
 
 **Site:** https://www.pt2vhf.com/repetidoras
 
-## Recursos da versão 0.2.1
+## Recursos da versão 0.2.2
 
 - Lista das repetidoras ordenada pela distância até você, com rumo (N, NE, L…).
 - Busca por indicativo, cidade ou frequência (ex.: `147.3` ou `439,1`).

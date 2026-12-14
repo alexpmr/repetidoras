@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.2.2 (versionCode 4)
+- Cadastro do indicativo: o teclado não esconde mais o campo nem o botão, e o texto da tela ficou legível.
+- O app mostra só o indicativo (ex.: PT2DIG), sem o código interno (-000, -DSTAR, -LABREDF).
+- Tiradas as menções à Anatel do app.
+- Base com 1.301 repetidoras: duplicatas juntadas e frequências corrigidas.
+
 ## 0.2.1 (versionCode 3), primeira versão no teste fechado da Google Play
 - Alvo Android 16 (targetSdk 36), exigido pela Google Play. A 0.2.0 foi recusada por usar o 35.
 
