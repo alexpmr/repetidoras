@@ -15,6 +15,8 @@ import openpyxl
 RAIZ = Path(__file__).resolve().parent.parent
 ENTRADA = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "data" / "repetidoras.xlsx"
 COMPLEMENTOS = RAIZ / "data" / "complementos.csv"
+DSTAR = RAIZ / "data" / "dstar_rpt.csv"
+LABREDF = RAIZ / "data" / "labredf.csv"
 SAIDA = Path(sys.argv[2]) if len(sys.argv) > 2 else RAIZ / "app" / "src" / "main" / "assets" / "repetidoras.json"
 
 COORD = re.compile(r"^(\d{2,3})([NSEW])(\d{2})(\d{2})(\d{2})$")
@@ -100,6 +102,154 @@ def aplicar_complementos(saida, avisos):
                 avisos.append(f"complemento {escuta} ({c['uf']}): sem repetidora correspondente, ignorado")
 
 
+def distancia_km(lat1, lon1, lat2, lon2):
+    import math
+    p = math.pi / 180
+    a = 0.5 - math.cos((lat2 - lat1) * p) / 2 + math.cos(lat1 * p) * math.cos(lat2 * p) * (1 - math.cos((lon2 - lon1) * p)) / 2
+    return 12742 * math.asin(math.sqrt(a))
+
+
+def aplicar_dstar(saida, avisos):
+    """Mescla data/dstar_rpt.csv (lista do dstar.com.br): completa tom e modo (FM / D-STAR) das repetidoras
+    já existentes e inclui as que faltam. Casa pelo indicativo + frequência de escuta; sem indicativo,
+    por UF + escuta + shift quando houver uma única candidata. Nunca sobrescreve tom já conhecido."""
+    linhas = []
+    with open(DSTAR, encoding="utf-8") as f:
+        for linha in f:
+            if not linha.strip() or linha.startswith("#"):
+                continue
+            uf, cidade, _sub, ind, escuta, shift, modo, tom, lat, lon = linha.rstrip("\n").split(";")
+            try:
+                escuta = float(escuta)
+                shift = float(shift) if shift[:1] in "+-" else 0.0
+                lat, lon = float(lat), float(lon)
+            except ValueError:
+                continue
+            partes = ind.split()
+            # "PT2MTD C" = módulo D-STAR da mesma estação; "PY2APU 3" = outra estação do mesmo indicativo
+            sufixo = partes[1] if len(partes) > 1 and not (len(partes[1]) == 1 and partes[1].isalpha()) else ""
+            linhas.append({"uf": uf, "cidade": cidade, "ind": partes[0] if partes else "", "sufixo": sufixo,
+                           "escuta": escuta, "shift": shift, "dstar": modo == "D",
+                           "tom": float(tom[1:]) if tom else None, "lat": lat, "lon": lon})
+
+    def junta_modo(atual, dstar):
+        modos = [m for m in (atual or "").split(" + ") if m]
+        novo = "D-STAR" if dstar else "FM"
+        if novo not in modos:
+            modos.append(novo)
+        return " + ".join(sorted(modos, key=lambda m: m != "FM"))
+
+    base = list(saida)  # só casa com o que veio da Anatel/complementos
+    usadas = set()
+    novas = completadas = conflitos = 0
+    for d in linhas:
+        if d["ind"] and not d["sufixo"]:
+            iguais = [r for r in base if r["indicativo"] == d["ind"] and abs(r["tx"] - d["escuta"]) < 0.0005]
+        elif d["sufixo"]:
+            # estações numeradas: casa com a mais próxima ainda não usada, até 50 km
+            cands = [r for r in base if r["indicativo"] == d["ind"] and abs(r["tx"] - d["escuta"]) < 0.0005
+                     and id(r) not in usadas and distancia_km(r["lat"], r["lon"], d["lat"], d["lon"]) < 50]
+            cands.sort(key=lambda r: distancia_km(r["lat"], r["lon"], d["lat"], d["lon"]))
+            iguais = cands[:1]
+            usadas.update(id(r) for r in iguais)
+        else:
+            iguais = [r for r in base if r["uf"] == d["uf"] and abs(r["tx"] - d["escuta"]) < 0.0005
+                      and abs((r["rx"] - r["tx"]) - d["shift"]) < 0.0005]
+            if len(iguais) != 1:
+                continue
+        if iguais:
+            for r in iguais:
+                r["modo"] = junta_modo(r.get("modo"), d["dstar"])
+                if d["tom"] is not None and not r.get("_sem_tom"):
+                    if r.get("tom") is None:
+                        r["tom"] = d["tom"]
+                    elif abs(r["tom"] - d["tom"]) > 0.05:
+                        conflitos += 1
+                        avisos.append(f"dstar {r['indicativo']} {r['tx']}: tom {d['tom']} difere do conhecido {r['tom']}, mantido")
+            completadas += 1
+            continue
+        if not d["ind"] or not no_brasil(d["lat"], d["lon"]):
+            continue
+        novo_id = d["ind"] + (f"-{d['sufixo']}" if d["sufixo"] else "") + "-DSTAR"
+        mesma = [r for r in saida if r["id"] == novo_id and abs(r["tx"] - d["escuta"]) < 0.0005]
+        if mesma:
+            mesma[0]["modo"] = junta_modo(mesma[0].get("modo"), d["dstar"])
+            if mesma[0].get("tom") is None and d["tom"] is not None:
+                mesma[0]["tom"] = d["tom"]
+            continue
+        saida.append({
+            "id": novo_id, "indicativo": d["ind"],
+            "rx": round(d["escuta"] + d["shift"], 5), "tx": d["escuta"], "satelite": False,
+            "potencia": None, "altura": None, "altitude": None, "lat": d["lat"], "lon": d["lon"],
+            "cidade": d["cidade"], "uf": d["uf"], "tom": d["tom"],
+            "modo": "D-STAR" if d["dstar"] else "FM", "fonte": "dstar.com.br; posição aproximada",
+        })
+        novas += 1
+    avisos.append(f"dstar.com.br: {completadas} completadas, {novas} novas, {conflitos} tons divergentes mantidos")
+
+
+def grid_para_latlon(grid):
+    """Centro do quadrado Maidenhead (4 ou 6 caracteres), ex.: GH64cg."""
+    g = grid.strip()
+    if len(g) < 4:
+        return None
+    lon = (ord(g[0].upper()) - 65) * 20 - 180 + int(g[2]) * 2
+    lat = (ord(g[1].upper()) - 65) * 10 - 90 + int(g[3])
+    if len(g) >= 6:
+        lon += (ord(g[4].lower()) - 97) * 5 / 60 + 2.5 / 60
+        lat += (ord(g[5].lower()) - 97) * 2.5 / 60 + 1.25 / 60
+    else:
+        lon, lat = lon + 1, lat + 0.5
+    return round(lat, 5), round(lon, 5)
+
+
+def aplicar_labredf(saida, avisos):
+    """Mescla data/labredf.csv (LABRE-DF): tom, data e autor da última verificação "no ar" e,
+    para quem não tem indicativo na Anatel, posição pelo grid. Casa por indicativo + escuta,
+    ou por UF + escuta + shift. Em divergência de tom, a LABRE-DF prevalece."""
+    with open(LABREDF, encoding="utf-8") as f:
+        linhas = [l.rstrip("\n").split(";") for l in f if l.strip() and not l.startswith("#")]
+    novas = completadas = 0
+    for ind, uf, cidade, escuta, shift, tom, obs, grid, quando, quem in linhas:
+        escuta, shift = float(escuta), float(shift)
+        tom = float(tom) if tom else None
+        iguais = [r for r in saida if abs(r["tx"] - escuta) < 0.0005 and (
+            r["indicativo"] == ind if ind else r["uf"] == uf and abs((r["rx"] - r["tx"]) - shift) < 0.0005)]
+        if not iguais:
+            pos = grid_para_latlon(grid) if grid else None
+            if not ind or not pos:
+                avisos.append(f"labredf {ind or '?'} {escuta}: sem correspondência nem posição, ignorada")
+                continue
+            iguais = [{"id": ind + "-LABREDF", "indicativo": ind, "rx": round(escuta + shift, 5), "tx": escuta,
+                       "satelite": False, "potencia": None, "altura": None, "altitude": None,
+                       "lat": pos[0], "lon": pos[1], "cidade": cidade, "uf": uf, "tom": None, "modo": "FM",
+                       "fonte": "LABRE-DF; posição pelo grid"}]
+            saida.append(iguais[0])
+            novas += 1
+        else:
+            completadas += 1
+        for r in iguais:
+            r["modo"] = r.get("modo") or "FM"
+            if tom is None and quando:
+                r["_sem_tom"] = True  # verificada sem subtom: outras fontes não preenchem
+            if tom is not None:
+                if r.get("tom") is None:
+                    r["tom"] = tom
+                elif abs(r["tom"] - tom) > 0.05:
+                    # a LABRE-DF prevalece (decisão do Alex, 14/12): é verificada pelos colegas
+                    avisos.append(f"labredf {r['indicativo']} {r['tx']}: tom {r['tom']} trocado por {tom} (LABRE-DF prevalece)")
+                    r["tom"] = tom
+            if obs:
+                r["obs"] = obs
+            if quando:
+                r["verificada_em"] = quando
+                r["verificada_por"] = quem or None
+            if not ind and grid and r.get("fonte", "").endswith("posição aproximada"):
+                r["lat"], r["lon"] = grid_para_latlon(grid)
+                r["cidade"] = cidade
+    avisos.append(f"LABRE-DF: {completadas} completadas, {novas} novas")
+
+
 def main():
     ws = openpyxl.load_workbook(ENTRADA, read_only=True).active
     linhas = ws.iter_rows(values_only=True)
@@ -138,7 +288,13 @@ def main():
 
     if COMPLEMENTOS.exists():
         aplicar_complementos(saida, avisos)
+    if LABREDF.exists():
+        aplicar_labredf(saida, avisos)
+    if DSTAR.exists():
+        aplicar_dstar(saida, avisos)
 
+    for r in saida:
+        r.pop("_sem_tom", None)
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
     SAIDA.write_text(json.dumps({"fonte": ENTRADA.name, "repetidoras": saida}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for a in avisos:
