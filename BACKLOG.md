@@ -20,3 +20,5 @@ planilha da Anatel embutida.
    do Radioamadorismo" e "Powered by PT2VHF".
 8. Cadastro obrigatório do indicativo da pessoa no primeiro uso, enviado ao site www.pt2vhf.com para saber quem está
    usando o app, como nos outros apps PT2VHF.
+9. Na parte superior do app, mostrar a quantidade de repetidoras cadastradas. A 0.1.0 já mostra "X de Y repetidoras"
+   abaixo do título; conferir se atende ou se deve ficar mais destacado.
