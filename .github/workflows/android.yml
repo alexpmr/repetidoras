@@ -25,7 +25,15 @@ jobs:
           java-version: '17'
 
       - name: Testes e compilação
-        run: ./gradlew --no-daemon testDebugUnitTest compileDebugKotlin
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon testDebugUnitTest compileDebugKotlin 2>&1 | tee gradle.log
+
+      - name: Erros do Gradle como anotações
+        if: failure()
+        run: |
+          grep -E "^e: |error:|FAILED|What went wrong|Exception|expected:" -A2 gradle.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+          for f in app/build/test-results/testDebugUnitTest/*.xml; do grep -o 'message="[^"]*"' "$f" | head -5 | sed 's/^/::error::/'; done || true
 
   # AAB para a Google Play. Só em commits "release:" na main, em execução manual ou em PR deste repositório
   # cujo título comece com "release:". Assina com os segredos ANDROID_* quando existirem; sem eles o AAB sai
@@ -60,12 +68,14 @@ jobs:
             export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
             sufixo=assinado
           fi
-          ./gradlew --no-daemon bundleRelease
+          ./gradlew --no-daemon bundleRelease assembleRelease
           version=$(grep -oP 'val appVersionName = "\K[^"]+' app/build.gradle.kts)
           code=$(grep -oP 'val appVersionCode = \K[0-9]+' app/build.gradle.kts)
           mkdir -p dist
           cp app/build/outputs/bundle/release/app-release.aab "dist/PT2VHF_Repetidoras_v${version}_${code}_${sufixo}.aab"
-          sha256sum dist/*.aab > dist/SHA256SUMS.txt
+          apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
+          cp "$apk" "dist/PT2VHF_Repetidoras_v${version}_${code}_${sufixo}.apk"
+          sha256sum dist/*.aab dist/*.apk > dist/SHA256SUMS.txt
           rm -f "$RUNNER_TEMP/upload.jks"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "CODE=$code" >> "$GITHUB_ENV"
