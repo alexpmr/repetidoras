@@ -18,7 +18,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -36,11 +38,18 @@ import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.filtrar
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun AppRepetidoras(posicao: Posicao?, temPermissao: Boolean, onPedirLocalizacao: () -> Unit) {
+fun AppRepetidoras(
+    posicao: Posicao?,
+    temPermissao: Boolean,
+    onPedirLocalizacao: () -> Unit,
+    indicativo: String?,
+    onIndicativo: (String) -> Unit,
+) {
     val contexto = LocalContext.current
     val base by produceState<List<Repetidora>?>(null) {
         value = withContext(Dispatchers.IO) {
@@ -50,9 +59,30 @@ fun AppRepetidoras(posicao: Posicao?, temPermissao: Boolean, onPedirLocalizacao:
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var filtro by remember { mutableStateOf(Filtro()) }
     var selecionada by remember { mutableStateOf<String?>(null) }
+    var abertura by rememberSaveable { mutableStateOf(true) }
+    var trocarIndicativo by remember { mutableStateOf(false) }
+
+    LaunchedEffect(Unit) {
+        delay(2_000)
+        abertura = false
+    }
+    if (abertura) {
+        TelaAbertura()
+        return
+    }
+    if (indicativo == null || trocarIndicativo) {
+        if (trocarIndicativo) BackHandler { trocarIndicativo = false }
+        TelaIndicativo(
+            atual = indicativo,
+            onSalvar = { onIndicativo(it); trocarIndicativo = false },
+            onCancelar = if (indicativo != null) ({ trocarIndicativo = false }) else null,
+        )
+        return
+    }
 
     val lista = base
     val resultados = remember(lista, filtro, posicao) { lista?.let { filtrar(it, filtro, posicao) } ?: emptyList() }
+    val modos = remember(lista) { lista?.flatMap { it.modos }?.distinct()?.sorted() ?: emptyList() }
     val ufs = remember(lista) { lista?.map { it.uf }?.filter { it.isNotBlank() }?.distinct()?.sorted() ?: emptyList() }
     val detalhe = selecionada?.let { chave -> lista?.firstOrNull { it.chave == chave } }
 
@@ -69,13 +99,19 @@ fun AppRepetidoras(posicao: Posicao?, temPermissao: Boolean, onPedirLocalizacao:
                     Column {
                         Text("PT2VHF Repetidoras", fontWeight = FontWeight.Bold)
                         if (lista != null) {
+                            // Item 9 do backlog: quantidade de repetidoras cadastradas em destaque no topo.
                             Text(
-                                "${resultados.size} de ${lista.size} repetidoras",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                "${numero(lista.size)} repetidoras cadastradas" +
+                                    if (filtro.ativo) " · ${numero(resultados.size)} no filtro" else "",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = Amarelo,
+                                fontWeight = FontWeight.SemiBold,
                             )
                         }
                     }
+                },
+                actions = {
+                    TextButton(onClick = { trocarIndicativo = true }) { Text(indicativo) }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Barra),
             )
@@ -99,7 +135,7 @@ fun AppRepetidoras(posicao: Posicao?, temPermissao: Boolean, onPedirLocalizacao:
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    PainelFiltros(filtro, ufs, temPosicao = posicao != null, onMudar = { filtro = it })
+                    PainelFiltros(filtro, ufs, modos, temPosicao = posicao != null, onMudar = { filtro = it })
                     if (aba == 0) {
                         TelaLista(resultados, posicao, temPermissao, onPedirLocalizacao, onAbrir = { selecionada = it.chave })
                     } else {
@@ -110,3 +146,5 @@ fun AppRepetidoras(posicao: Posicao?, temPermissao: Boolean, onPedirLocalizacao:
         }
     }
 }
+
+private fun numero(n: Int): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale("pt", "BR")).format(n)

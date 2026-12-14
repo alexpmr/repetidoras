@@ -58,7 +58,7 @@ import com.pt2vhf.repetidoras.core.formatarTom
 private val RAIOS = listOf(null, 10, 25, 50, 100, 200, 500)
 
 @Composable
-fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMudar: (Filtro) -> Unit) {
+fun PainelFiltros(filtro: Filtro, ufs: List<String>, modos: List<String>, temPosicao: Boolean, onMudar: (Filtro) -> Unit) {
     Column(Modifier.fillMaxWidth().background(Barra).padding(horizontal = 12.dp, vertical = 6.dp)) {
         OutlinedTextField(
             value = filtro.texto,
@@ -83,6 +83,13 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMuda
                     selected = b in filtro.bandas,
                     onClick = { onMudar(filtro.copy(bandas = if (b in filtro.bandas) filtro.bandas - b else filtro.bandas + b)) },
                     label = { Text(b.nome) },
+                )
+            }
+            modos.forEach { m ->
+                FilterChip(
+                    selected = m in filtro.modos,
+                    onClick = { onMudar(filtro.copy(modos = if (m in filtro.modos) filtro.modos - m else filtro.modos + m)) },
+                    label = { Text(m) },
                 )
             }
         }
@@ -193,6 +200,14 @@ private fun ItemRepetidora(r: Resultado, onAbrir: (Repetidora) -> Unit) {
                     Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
                     Selo(rep.banda.nome)
+                    rep.modos.filter { it != "FM" }.forEach {
+                        Spacer(Modifier.width(4.dp))
+                        Selo(it)
+                    }
+                    if (rep.verificadaEm != null) {
+                        Spacer(Modifier.width(4.dp))
+                        Selo("Verificada")
+                    }
                     if (rep.satelite) {
                         Spacer(Modifier.width(4.dp))
                         Selo("Satélite")
