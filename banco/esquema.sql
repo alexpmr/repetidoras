@@ -1,5 +1,5 @@
 -- Esquema do banco do PT2VHF Repetidoras (MySQL/MariaDB do Hostinger).
--- Usuários são identificados pelo indicativo. Toda mudança feita por usuário fica em `historico`.
+-- Usuários são identificados pelo indicativo, confirmado por código enviado por e-mail. Toda mudança feita por usuário fica em `historico`.
 -- O app sincroniza pedindo as repetidoras com `atualizado_em` posterior à última sincronização.
 
 SET NAMES utf8mb4;
@@ -8,11 +8,27 @@ CREATE TABLE IF NOT EXISTS usuarios (
   indicativo     VARCHAR(12)  NOT NULL PRIMARY KEY,
   nome           VARCHAR(100) NULL,
   email          VARCHAR(150) NULL,
+  email_confirmado_em DATETIME NULL,
   token_hash     CHAR(64)     NULL COMMENT 'SHA-256 do token do app; nunca o token em claro',
   papel          ENUM('usuario','moderador','admin') NOT NULL DEFAULT 'usuario',
   bloqueado      TINYINT(1)   NOT NULL DEFAULT 0,
   criado_em      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   ultimo_acesso  DATETIME     NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Códigos de confirmação por e-mail: o app pede um código (indicativo + e-mail), o site envia,
+-- e ao confirmar devolve um token cujo SHA-256 fica em usuarios.token_hash.
+CREATE TABLE IF NOT EXISTS codigos_email (
+  id             INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  indicativo     VARCHAR(12)  NOT NULL,
+  email          VARCHAR(150) NOT NULL,
+  codigo_hash    CHAR(64)     NOT NULL COMMENT 'SHA-256 do código de 6 dígitos',
+  tentativas     TINYINT UNSIGNED NOT NULL DEFAULT 0,
+  expira_em      DATETIME     NOT NULL,
+  usado_em       DATETIME     NULL,
+  ip             VARCHAR(45)  NULL,
+  criado_em      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_cod_indicativo (indicativo, criado_em)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 CREATE TABLE IF NOT EXISTS repetidoras (
