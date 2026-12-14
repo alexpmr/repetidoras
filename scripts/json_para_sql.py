@@ -14,7 +14,7 @@ ENTRADA = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "app" / "src" / "ma
 SAIDA = Path(sys.argv[2]) if len(sys.argv) > 2 else RAIZ / "banco" / "carga_inicial.sql"
 
 COLUNAS = ["codigo", "indicativo", "rx_estacao", "tx_estacao", "satelite", "potencia_w", "altura_m",
-           "altitude_m", "lat", "lon", "cidade", "uf", "modo", "tom_tx"]
+           "altitude_m", "lat", "lon", "cidade", "uf", "modo", "tom_tx", "observacao", "situacao", "verificada_em"]
 
 
 def sql(v):
@@ -27,17 +27,37 @@ def sql(v):
     return "'" + str(v).replace("\\", "\\\\").replace("'", "''") + "'"
 
 
+def observacao(r):
+    partes = [r.get("obs")]
+    if r.get("verificada_em"):
+        partes.append(f"Verificada no ar em {r['verificada_em']}" + (f" por {r['verificada_por']}" if r.get("verificada_por") else "")
+                      + " (LABRE-DF)")
+    if "posição" in (r.get("fonte") or ""):
+        partes.append("Posição aproximada")
+    return "; ".join(p for p in partes if p) or None
+
+
 def main():
     reps = json.loads(ENTRADA.read_text(encoding="utf-8"))["repetidoras"]
     linhas = []
     for r in reps:
         valores = [r["id"], r["indicativo"], r["rx"], r["tx"], r.get("satelite", False), r.get("potencia"),
                    r.get("altura"), r.get("altitude"), r["lat"], r["lon"], r.get("cidade", ""), r.get("uf", ""),
-                   r.get("modo"), r.get("tom")]
+                   r.get("modo"), r.get("tom"), observacao(r),
+                   "no_ar" if r.get("verificada_em") else "desconhecida", r.get("verificada_em")]
         linhas.append("(" + ",".join(sql(v) for v in valores) + ")")
     # modo e tom: só preenche, nunca apaga o que já está no banco (pode ter vindo de usuários)
-    atualiza = ",".join(f"{c}=COALESCE(VALUES({c}),{c})" if c in ("modo", "tom_tx") else f"{c}=VALUES({c})"
-                        for c in COLUNAS if c not in ("codigo", "rx_estacao", "tx_estacao"))
+    # modo, tom e observação: só preenche, nunca apaga. Situação "no ar" só entra se a verificação
+    # importada for mais nova que a do banco (situacao antes de verificada_em: o MySQL avalia em ordem).
+    def regra(c):
+        if c in ("modo", "tom_tx", "observacao"):
+            return f"{c}=COALESCE(VALUES({c}),{c})"
+        if c == "situacao":
+            return "situacao=IF(VALUES(verificada_em) > COALESCE(verificada_em,'1970-01-01'),VALUES(situacao),situacao)"
+        if c == "verificada_em":
+            return "verificada_em=GREATEST(COALESCE(VALUES(verificada_em),verificada_em),COALESCE(verificada_em,VALUES(verificada_em)))"
+        return f"{c}=VALUES({c})"
+    atualiza = ",".join(regra(c) for c in COLUNAS if c not in ("codigo", "rx_estacao", "tx_estacao"))
     partes = ["-- Gerado por scripts/json_para_sql.py; não editar à mão.", "SET NAMES utf8mb4;", "START TRANSACTION;"]
     for i in range(0, len(linhas), 200):
         partes.append(f"INSERT INTO repetidoras ({','.join(COLUNAS)}) VALUES\n" + ",\n".join(linhas[i:i + 200])
