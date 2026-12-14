@@ -142,8 +142,8 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
             }
 
             Text(
-                "Dados da base de repetidoras licenciadas (Anatel)" + (r.fonte?.let { ", com complemento de: $it" } ?: "") +
-                    ". O funcionamento ainda não consta da base.",
+                (r.fonte?.let { "Fonte complementar: $it. " } ?: "") +
+                    (if (r.verificadaEm == null) "O funcionamento ainda não foi verificado." else ""),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

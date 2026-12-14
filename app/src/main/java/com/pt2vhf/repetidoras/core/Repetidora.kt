@@ -4,7 +4,7 @@ import org.json.JSONObject
 import kotlin.math.abs
 
 /**
- * Uma repetidora da base. As frequências vêm do ponto de vista da estação (como na Anatel):
+ * Uma repetidora da base. As frequências vêm do ponto de vista da estação:
  * o radioamador escuta em [txEstacao] e transmite em [rxEstacao].
  */
 data class Repetidora(
@@ -24,7 +24,7 @@ data class Repetidora(
     val tomHz: Double? = null,
     /** Modo (FM, DMR…), quando conhecido. */
     val modo: String? = null,
-    /** De onde veio o complemento (tom, modo ou a própria repetidora), quando não é só da planilha da Anatel. */
+    /** De onde veio o complemento (tom, modo ou a própria repetidora), quando há. */
     val fonte: String? = null,
     /** Data (AAAA-MM-DD) da última verificação no ar, quando conhecida. */
     val verificadaEm: String? = null,
