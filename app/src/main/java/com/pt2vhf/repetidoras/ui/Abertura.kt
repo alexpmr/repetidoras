@@ -7,12 +7,17 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -59,8 +64,13 @@ fun TelaIndicativo(atual: String?, onSalvar: (String) -> Unit, onCancelar: (() -
         val call = Indicativo.normalizar(texto)
         if (call == null) erro = true else onSalvar(call)
     }
-    Box(Modifier.fillMaxSize().background(Fundo).padding(24.dp), contentAlignment = Alignment.Center) {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    // Surface dá a cor de texto clara; imePadding + rolagem mantêm o campo e o botão acima do teclado
+    // (o Android 15+ desenha o app de ponta a ponta, por baixo do teclado e das barras).
+    Surface(Modifier.fillMaxSize(), color = Fundo, contentColor = MaterialTheme.colorScheme.onBackground) {
+        Column(
+            Modifier.fillMaxSize().safeDrawingPadding().imePadding().verticalScroll(rememberScrollState()).padding(24.dp),
+            verticalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterVertically),
+        ) {
             Text("PT2VHF Repetidoras", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold, color = Amarelo)
             Text(
                 "Informe o seu indicativo de radioamador para usar o app.",
