@@ -68,7 +68,7 @@ jobs:
             export ANDROID_KEYSTORE_FILE="$RUNNER_TEMP/upload.jks"
             sufixo=assinado
           fi
-          ./gradlew --no-daemon bundleRelease assembleRelease
+          ./gradlew --no-daemon bundleRelease assembleRelease 2>&1 | tee gradle.log
           version=$(grep -oP 'val appVersionName = "\K[^"]+' app/build.gradle.kts)
           code=$(grep -oP 'val appVersionCode = \K[0-9]+' app/build.gradle.kts)
           mkdir -p dist
@@ -79,6 +79,12 @@ jobs:
           rm -f "$RUNNER_TEMP/upload.jks"
           echo "VERSION=$version" >> "$GITHUB_ENV"
           echo "CODE=$code" >> "$GITHUB_ENV"
+
+      - name: Erros do Gradle como anotações
+        if: failure()
+        run: |
+          grep -E "^e: |Error:|error:|FAILED|What went wrong|Lint found" -A3 gradle.log | head -40 | while IFS= read -r l; do echo "::error::$l"; done
+          for f in app/build/intermediates/lint_vital_intermediate_text_report/*/*/*.txt app/build/reports/lint-results*.txt; do [ -f "$f" ] && head -30 "$f" | while IFS= read -r l; do echo "::error::$l"; done; done; true
 
       - name: Publicar o AAB numa pré-release (origem do arquivo para a Play Console)
         env:
