@@ -23,7 +23,10 @@ class Base(private val contexto: Context) {
             if (arquivo.exists()) {
                 val o = JSONObject(arquivo.readText())
                 desde = o.optString("agora").ifBlank { null }
-                return BaseRepetidoras.ler(o.toString()).takeIf { it.isNotEmpty() && desde != null }
+                val lista = BaseRepetidoras.ler(o.toString()).takeIf { it.isNotEmpty() && desde != null }
+                // Cópia de antes da 0.8.0 não tem licença nem aferições: usa enquanto baixa tudo de novo, uma vez.
+                if (o.optInt("versao", 1) < VERSAO) desde = null
+                return lista
             }
         }
         desde = null
@@ -56,9 +59,14 @@ class Base(private val contexto: Context) {
         return lista
     }
 
+    companion object {
+        /** Formato da cópia salva: 2 = com licença e aferições (0.8.0). */
+        const val VERSAO = 2
+    }
+
     private fun salvar(lista: List<Repetidora>, agora: String?) {
         if (agora == null) return
-        val o = JSONObject().put("agora", agora).put("repetidoras", JSONArray().apply { lista.forEach { put(BaseRepetidoras.paraJson(it)) } })
+        val o = JSONObject().put("versao", VERSAO).put("agora", agora).put("repetidoras", JSONArray().apply { lista.forEach { put(BaseRepetidoras.paraJson(it)) } })
         val tmp = File(arquivo.path + ".tmp")
         tmp.writeText(o.toString())
         tmp.renameTo(arquivo)
