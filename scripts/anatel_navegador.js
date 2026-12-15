@@ -1,0 +1,75 @@
+// Carga da tabela anatel_radioamador pelo navegador (Claude in Chrome), sem passar dados pessoais pelo repositório.
+// 1) Abrir uma aba em https://www.anatel.gov.br/ e rodar este código (javascript_tool): baixa o zip dos dados abertos,
+//    extrai Estacoes_Radioamador.csv e monta window.__sql (anatel_radioamador + indicativos_anatel).
+// 2) O código põe um botão "ABRIR PMA"; um clique real nele abre o import do phpMyAdmin (já logado pelo hPanel).
+// 3) Na aba do phpMyAdmin, o mesmo ouvinte de sempre (origem https://www.anatel.gov.br) põe o arquivo no input;
+//    nesta aba: window.__w.postMessage(window.__sql, 'https://auth-db1844.hstgr.io'); depois clicar em Importar.
+(async () => {
+  const URL = '/dadosabertos/paineis_de_dados/outorga_e_licenciamento/estacoes_licenciadas.zip';
+  const buf = new Uint8Array(await (await fetch(URL, { cache: 'no-store' })).arrayBuffer());
+  const dv = new DataView(buf.buffer);
+  let eocd = buf.length - 22;
+  while (eocd > 0 && dv.getUint32(eocd, true) !== 0x06054b50) eocd--;
+  let cd = dv.getUint32(eocd + 16, true), n = dv.getUint16(eocd + 10, true);
+  if (cd === 0xffffffff || n === 0xffff) {            // zip64
+    const loc = eocd - 20, z64 = Number(dv.getBigUint64(loc + 8, true));
+    n = Number(dv.getBigUint64(z64 + 32, true)); cd = Number(dv.getBigUint64(z64 + 48, true));
+  }
+  let p = cd, alvo = null;
+  for (let i = 0; i < n; i++) {
+    const metodo = dv.getUint16(p + 10, true), csize = dv.getUint32(p + 20, true);
+    const ln = dv.getUint16(p + 28, true), le = dv.getUint16(p + 30, true), lc = dv.getUint16(p + 32, true);
+    let off = dv.getUint32(p + 42, true);
+    const nome = new TextDecoder().decode(buf.subarray(p + 46, p + 46 + ln));
+    if (nome.endsWith('Estacoes_Radioamador.csv')) {
+      let csz = csize;
+      if (off === 0xffffffff || csz === 0xffffffff) {   // campos zip64 no extra
+        let e = p + 46 + ln; const fim = e + le;
+        while (e < fim) {
+          const id = dv.getUint16(e, true), sz = dv.getUint16(e + 2, true);
+          if (id === 1) { let q = e + 4;
+            if (dv.getUint32(p + 24, true) === 0xffffffff) q += 8;
+            if (csz === 0xffffffff) { csz = Number(dv.getBigUint64(q, true)); q += 8; }
+            if (off === 0xffffffff) off = Number(dv.getBigUint64(q, true)); }
+          e += 4 + sz;
+        }
+      }
+      alvo = { metodo, csz, off };
+    }
+    p += 46 + ln + le + lc;
+  }
+  const dados = alvo.off + 30 + dv.getUint16(alvo.off + 26, true) + dv.getUint16(alvo.off + 28, true);
+  let bytes = buf.subarray(dados, dados + alvo.csz);
+  if (alvo.metodo === 8) bytes = new Uint8Array(await new Response(
+    new Blob([bytes]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer());
+  const linhas = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim());
+  linhas.shift();                                     // cabeçalho
+  const hoje = new Date().toISOString().slice(0, 10);
+  const s = v => { v = (v ?? '').trim(); return v === '' || v === 'N/I' ? 'NULL' : "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "''") + "'"; };
+  const d = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((v ?? '').trim()); return m ? `'${m[3]}-${m[2]}-${m[1]}'` : 'NULL'; };
+  const vals = [];
+  for (const l of linhas) {
+    const c = l.split(';');
+    const ind = (c[5] || '').trim().toUpperCase();
+    if (!ind || ind === 'N/I') continue;
+    vals.push(`(${[s(c[0]), s(c[1]), s(c[2]), s(c[3]), s(c[4]), s(ind), s(c[6]), s(c[7]), s(c[8]), s(c[9]), s(c[10]),
+      s(c[11]), s(c[12]), s(c[13]), d(c[14]), d(c[15]), d(c[16]), s(c[17]), `'${hoje}'`].join(',')})`);
+  }
+  const cols = 'tipo_identificacao,cpf_cnpj_mascarado,nome_entidade,fistel,servico,indicativo,numero_estacao,uf_entidade,' +
+    'coer,nome_estacao,tipo_estacao,frequencias,municipio_estacao,uf_estacao,primeiro_licenciamento,' +
+    'ultimo_licenciamento,validade,status_validade,atualizado_em';
+  const partes = ['SET NAMES utf8mb4;', 'START TRANSACTION;', 'DELETE FROM anatel_radioamador;'];
+  for (let i = 0; i < vals.length; i += 1000)
+    partes.push(`INSERT INTO anatel_radioamador (${cols}) VALUES\n${vals.slice(i, i + 1000).join(',\n')};`);
+  partes.push('DELETE FROM indicativos_anatel;',
+    "INSERT INTO indicativos_anatel (indicativo, atualizado_em) SELECT DISTINCT indicativo, atualizado_em FROM anatel_radioamador " +
+    "WHERE indicativo REGEXP '^(P[P-Y]|Z[V-Z])[0-9][A-Z]{1,3}$';", 'COMMIT;');
+  window.__sql = partes.join('\n') + '\n';
+  if (!document.getElementById('__abrir')) {
+    const b = document.createElement('button'); b.id = '__abrir'; b.textContent = 'ABRIR PMA';
+    b.style.cssText = 'position:fixed;top:10px;left:300px;z-index:99999;padding:20px;background:red;color:#fff';
+    b.onclick = () => { window.__w = window.open('https://auth-db1844.hstgr.io/index.php?route=/database/import&db=u425340634_repetidoras', '_blank'); };
+    document.body.appendChild(b);
+  }
+  window.__resumo = { estacoes: vals.length, bytes: window.__sql.length };
+})();
