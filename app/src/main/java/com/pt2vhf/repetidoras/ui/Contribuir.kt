@@ -45,13 +45,15 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Executa [acao] com o token do site; sem token (ou token recusado) abre o login e repete depois.
- * Devolve a função que dispara a ação e desenha o diálogo de login quando preciso.
+ * Executa ações com o token do site; sem token (ou token recusado) pede o login e repete a ação depois.
+ * Desenhe [Dialogo] na tela que usa.
  */
-@Composable
-private fun rememberComLogin(registro: Registro, onErro: (String) -> Unit): (suspend (String) -> Unit) -> Unit {
-    val escopo = rememberCoroutineScope()
-    var pendente by remember { mutableStateOf<(suspend (String) -> Unit)?>(null) }
+private class ComLogin(
+    private val registro: Registro,
+    private val escopo: kotlinx.coroutines.CoroutineScope,
+    private val onErro: (String) -> Unit,
+) {
+    var pendente by mutableStateOf<(suspend (String) -> Unit)?>(null)
 
     fun rodar(acao: suspend (String) -> Unit) {
         val token = registro.token
@@ -67,16 +69,25 @@ private fun rememberComLogin(registro: Registro, onErro: (String) -> Unit): (sus
         }
     }
 
-    pendente?.let { acao ->
+    @Composable
+    fun Dialogo() {
+        val acao = pendente ?: return
         DialogoLogin(registro, onFechar = { pendente = null }, onEntrou = { pendente = null; rodar(acao) })
     }
-    return ::rodar
+}
+
+@Composable
+private fun rememberComLogin(registro: Registro, onErro: (String) -> Unit): ComLogin {
+    val escopo = rememberCoroutineScope()
+    val erro = androidx.compose.runtime.rememberUpdatedState(onErro)
+    return remember(registro) { ComLogin(registro, escopo) { erro.value(it) } }
 }
 
 /** Sugerir correção de frequência, tom, modo ou observação (vale quando 2 colegas confirmarem). */
 @Composable
 fun CartaoCorrecao(r: Repetidora, onAtualizada: (Repetidora) -> Unit, onEnviada: () -> Unit) {
-    val registro = remember { Registro(LocalContext.current) }
+    val contexto = LocalContext.current
+    val registro = remember { Registro(contexto) }
     var aberto by remember { mutableStateOf(false) }
     var aviso by remember { mutableStateOf<String?>(null) }
     val comLogin = rememberComLogin(registro) { aviso = it }
@@ -94,6 +105,7 @@ fun CartaoCorrecao(r: Repetidora, onAtualizada: (Repetidora) -> Unit, onEnviada:
         }
     }
 
+    comLogin.Dialogo()
     if (aberto) {
         DialogoCorrecao(
             r,
@@ -101,7 +113,7 @@ fun CartaoCorrecao(r: Repetidora, onAtualizada: (Repetidora) -> Unit, onEnviada:
             onEnviar = { campo, valor, comentario ->
                 val num = r.num ?: return@DialogoCorrecao
                 aberto = false
-                comLogin { token ->
+                comLogin.rodar { token ->
                     val resp = withContext(Dispatchers.IO) { Api.sugerir(token, num, campo.campo, valor, comentario) }
                     resp.optJSONObject("repetidora")?.let { onAtualizada(BaseRepetidoras.de(it)) }
                     val estado = resp.optJSONObject("historico")?.optString("estado")
@@ -181,16 +193,18 @@ private fun DialogoCorrecao(r: Repetidora, onFechar: () -> Unit, onEnviar: (Camp
  */
 @Composable
 fun CartaoHistorico(r: Repetidora, recarregar: Int, onAtualizada: (Repetidora) -> Unit) {
-    val registro = remember { Registro(LocalContext.current) }
+    val contexto = LocalContext.current
+    val registro = remember { Registro(contexto) }
     var itens by remember(r.num) { mutableStateOf<List<EntradaHistorico>?>(null) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var versao by remember { mutableIntStateOf(0) }
     val comLogin = rememberComLogin(registro) { aviso = it }
     val eu = registro.indicativo
+    comLogin.Dialogo()
 
     LaunchedEffect(r.num, recarregar, versao) {
         val num = r.num ?: return@LaunchedEffect
-        comLogin { token ->
+        comLogin.rodar { token ->
             val resp = withContext(Dispatchers.IO) { Api.historico(token, num) }
             itens = Historico.lista(resp.optJSONArray("historico"))
         }
@@ -208,7 +222,7 @@ fun CartaoHistorico(r: Repetidora, recarregar: Int, onAtualizada: (Repetidora) -
                     if (i > 0) HorizontalDivider()
                     ItemHistorico(e, podeVotar = e.estado == "pendente" && e.id != null && e.indicativo != eu) { concorda ->
                         val id = e.id ?: return@ItemHistorico
-                        comLogin { token ->
+                        comLogin.rodar { token ->
                             val resp = withContext(Dispatchers.IO) { Api.confirmar(token, id, concorda) }
                             resp.optJSONObject("repetidora")?.let { onAtualizada(BaseRepetidoras.de(it)) }
                             aviso = "Obrigado! Voto registrado."
