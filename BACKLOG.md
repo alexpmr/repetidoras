@@ -26,3 +26,5 @@ planilha da Anatel embutida.
     marcada. Abrir o app de mapas (ou o mapa do próprio app) já com a repetidora plotada. (Alex, 15/12)
 11. Ao fechar o app (voltar na tela principal), ele continua em segundo plano. Pedir confirmação ("Deseja fechar o
     app?") e, confirmando, encerrar de fato. (Alex, 15/12)
+12. Quando uma repetidora for sinalizada como fora do ar, mostrá-la esmaecida (lista e mapa) com uma indicação
+    negativa. (Alex, 15/12)
