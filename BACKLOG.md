@@ -29,4 +29,4 @@ planilha da Anatel embutida.
 12. Quando uma repetidora for sinalizada como fora do ar, mostrá-la esmaecida (lista e mapa) com uma indicação
     negativa. (Alex, 15/12)
 13. Toda repetidora aferida mostra um sinal: verde de positivo (no ar) ou vermelho de negativo (fora do ar). Incluir
-    um filtro com as opções "todas", "no ar" e "desligadas". (Alex, 15/12)
+    um filtro com as opções "todas", "no ar" e "desligadas"; padrão "todas". (Alex, 15/12)
