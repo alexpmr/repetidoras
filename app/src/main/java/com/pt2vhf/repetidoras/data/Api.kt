@@ -1,0 +1,67 @@
+package com.pt2vhf.repetidoras.data
+
+import com.pt2vhf.repetidoras.BuildConfig
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.net.URLEncoder
+
+/** Erro da API do site, com o código e a mensagem para o usuário. */
+class ErroApi(val codigo: String, mensagem: String) : Exception(mensagem)
+
+/**
+ * API da base colaborativa em www.pt2vhf.com (docs/repetidoras-api.md do PT2VHF-Site).
+ * Chamadas bloqueantes: usar fora da thread principal.
+ */
+object Api {
+    const val BASE = "https://www.pt2vhf.com/repetidoras-api/"
+
+    /** Exige login (token). Erros: "token" (entrar de novo), "limite" (tente mais tarde), "app". */
+    fun lista(desde: String?, token: String): JSONObject =
+        pedir("lista.php" + (desde?.let { "?desde=" + URLEncoder.encode(it, "UTF-8") } ?: ""), null, token)
+
+    fun pedirCodigo(indicativo: String, email: String): JSONObject =
+        pedir("pedir_codigo.php", JSONObject().put("indicativo", indicativo).put("email", email), null)
+
+    fun confirmarCodigo(indicativo: String, codigo: String): JSONObject =
+        pedir("confirmar_codigo.php", JSONObject().put("indicativo", indicativo).put("codigo", codigo), null)
+
+    /** resultado: "no_ar" ou "fora_do_ar". */
+    fun verificar(token: String, num: Long, resultado: String, comentario: String?): JSONObject =
+        pedir(
+            "verificar.php",
+            JSONObject().put("num", num).put("resultado", resultado).apply { if (!comentario.isNullOrBlank()) put("comentario", comentario) },
+            token,
+        )
+
+    private fun pedir(caminho: String, corpo: JSONObject?, token: String?): JSONObject {
+        val conn = URL(BASE + caminho).openConnection() as HttpURLConnection
+        conn.instanceFollowRedirects = false
+        conn.connectTimeout = 15_000
+        conn.readTimeout = 30_000
+        conn.setRequestProperty("User-Agent", "PT2VHF-Repetidoras/${BuildConfig.VERSION_NAME}")
+        conn.setRequestProperty("Accept", "application/json")
+        if (token != null) conn.setRequestProperty("Authorization", "Bearer $token")
+        try {
+            if (corpo != null) {
+                conn.requestMethod = "POST"
+                conn.doOutput = true
+                conn.setRequestProperty("Content-Type", "application/json; charset=utf-8")
+                conn.outputStream.use { it.write(corpo.toString().toByteArray(Charsets.UTF_8)) }
+            }
+            val codigo = conn.responseCode
+            val texto = (if (codigo in 200..299) conn.inputStream else conn.errorStream)
+                ?.bufferedReader(Charsets.UTF_8)?.use { it.readText() } ?: ""
+            val json = runCatching { JSONObject(texto) }.getOrNull()
+            if (codigo !in 200..299 || json == null) {
+                throw ErroApi(
+                    json?.optString("erro")?.ifBlank { null } ?: "http_$codigo",
+                    json?.optString("mensagem")?.ifBlank { null } ?: "O site não respondeu como esperado (HTTP $codigo).",
+                )
+            }
+            return json
+        } finally {
+            conn.disconnect()
+        }
+    }
+}

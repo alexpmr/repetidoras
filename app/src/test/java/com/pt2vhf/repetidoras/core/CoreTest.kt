@@ -73,4 +73,89 @@ class CoreTest {
         // A lista usa a chave como identificador: não pode repetir
         assertEquals(base.size, base.map { it.chave }.toSet().size)
     }
+
+    @Test fun indicativo() {
+        assertEquals("PT2VHF", Indicativo.normalizar(" pt2vhf-9 "))
+        assertEquals("CT/PY2XYZ/P", Indicativo.normalizar("ct/py2xyz/p"))
+        assertEquals(null, Indicativo.normalizar("NOCALL"))
+        assertEquals(null, Indicativo.normalizar("ABC"))
+        assertEquals(null, Indicativo.normalizar(""))
+    }
+
+    @Test fun filtroPorModo() {
+        val dstar = uhf.copy(modo = "FM + D-STAR")
+        assertEquals(listOf("FM", "D-STAR"), dstar.modos)
+        val base = listOf(maceio, dstar)
+        assertEquals(listOf(dstar), filtrar(base, Filtro(modo = "D-STAR"), null).map { it.repetidora })
+        assertEquals(emptyList<String>(), maceio.modos)
+        // Sem modo informado conta como FM; FM + D-STAR aparece nos dois.
+        assertEquals(listOf(maceio, dstar), filtrar(base, Filtro(modo = "FM"), null).map { it.repetidora })
+        assertEquals(emptyList<Repetidora>(), filtrar(base, Filtro(modo = "DMR"), null).map { it.repetidora })
+        assertEquals(listOf("C4FM"), uhf.copy(modo = "YSF").modos)
+    }
+
+    @Test fun filtroPorSituacao() {
+        val noAr = maceio.copy(situacao = "no_ar")
+        val fora = brasilia.copy(situacao = "fora_do_ar")
+        val base = listOf(noAr, fora, uhf)
+        assertEquals(Estado.NAO_AFERIDA, uhf.estado)
+        assertEquals(3, filtrar(base, Filtro(), null).size)
+        assertEquals(listOf(noAr), filtrar(base, Filtro(situacao = FiltroSituacao.NO_AR), null).map { it.repetidora })
+        assertEquals(listOf(fora), filtrar(base, Filtro(situacao = FiltroSituacao.DESLIGADAS), null).map { it.repetidora })
+        assertEquals(Estado.FORA_DO_AR, brasilia.copy(situacao = "desativada").estado)
+    }
+
+    @Test fun direcaoPeloGps() {
+        assertEquals(123f, Geo.rumoGps(true, 123f, 10f, 1_000)!!, 0f)
+        assertEquals(null, Geo.rumoGps(true, 123f, 0.5f, 1_000)) // parado
+        assertEquals(null, Geo.rumoGps(true, 123f, 10f, 60_000)) // leitura velha
+        assertEquals(null, Geo.rumoGps(false, 0f, 10f, 1_000))
+    }
+
+    @Test fun data() {
+        assertEquals("10/12/2026", formatarData("2026-12-10"))
+    }
+
+    @Test fun dataIso() {
+        assertEquals("14/12/2026", formatarData("2026-12-14T18:00:00Z"))
+    }
+
+    @Test fun setaRelativaAoAparelho() {
+        assertEquals(90.0, anguloSeta(90.0, null), 1e-9)
+        assertEquals(350.0, anguloSeta(10.0, 20.0), 1e-9)
+        assertEquals(0.0, anguloSeta(45.0, 45.0), 1e-9)
+    }
+
+    @Test fun favoritasPrimeiroEFiltro() {
+        val base = listOf(maceio, brasilia, uhf)
+        val aqui = Posicao(-15.79, -47.88)
+        val fav = setOf(maceio.chave)
+        assertEquals(maceio, filtrar(base, Filtro(), aqui, fav).first().repetidora)
+        assertEquals(listOf(maceio), filtrar(base, Filtro(soFavoritas = true), aqui, fav).map { it.repetidora })
+    }
+
+    @Test fun mesclaSincronizacao() {
+        val a = brasilia.copy(num = 1)
+        val b = uhf.copy(num = 2)
+        val local = listOf(a, b, maceio)
+        val novoTom = a.copy(tomHz = 100.0)
+        val r = BaseRepetidoras.mesclar(local, listOf(novoTom to false, b to true, maceio.copy(num = 3) to false))
+        assertEquals(setOf(1L, 3L), r.map { it.num }.toSet())
+        assertEquals(100.0, r.first { it.num == 1L }.tomHz!!, 1e-9)
+    }
+
+    @Test fun jsonIdaEVolta() {
+        val r = brasilia.copy(num = 7, situacao = "no_ar", tomHz = 88.5)
+        val de = BaseRepetidoras.de(BaseRepetidoras.paraJson(r))
+        assertEquals(r, de)
+        // Formato da API: sem "id", com "num" e "removida"
+        val api = org.json.JSONObject(
+            "{\"num\":5,\"indicativo\":\"PT2AAA\",\"rx\":146.71,\"tx\":147.31,\"lat\":-15.7,\"lon\":-47.8," +
+                "\"cidade\":\"Brasília\",\"uf\":\"DF\",\"removida\":true}"
+        )
+        val lista = BaseRepetidoras.lerLista(org.json.JSONArray().put(api))
+        assertEquals(5L, lista[0].first.num)
+        assertEquals(true, lista[0].second)
+        assertEquals("PT2AAA", lista[0].first.id)
+    }
 }
