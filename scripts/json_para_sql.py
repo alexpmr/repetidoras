@@ -51,14 +51,16 @@ def main():
     # modo, tom e observação: só preenche, nunca apaga. Situação "no ar" só entra se a verificação
     # importada for mais nova que a do banco (situacao antes de verificada_em: o MySQL avalia em ordem).
     def regra(c):
-        if c in ("modo", "tom_tx", "observacao"):
+        if c in ("modo", "tom_tx"):
             return f"{c}=COALESCE(VALUES({c}),{c})"
+        if c == "observacao":  # a nota de posição aproximada sai quando a posição passa a ser a da Anatel
+            return "observacao=COALESCE(VALUES(observacao),NULLIF(observacao,'Posição aproximada'))"
         if c == "situacao":
             return "situacao=IF(VALUES(verificada_em) > COALESCE(verificada_em,'1970-01-01'),VALUES(situacao),situacao)"
         if c == "verificada_em":
             return "verificada_em=GREATEST(COALESCE(VALUES(verificada_em),verificada_em),COALESCE(verificada_em,VALUES(verificada_em)))"
         return f"{c}=VALUES({c})"
-    atualiza = ",".join(regra(c) for c in COLUNAS if c not in ("indicativo", "rx_estacao", "tx_estacao", "uf", "cidade"))
+    atualiza = ",".join(regra(c) for c in COLUNAS if c not in ("indicativo", "rx_estacao", "tx_estacao"))
     partes = ["-- Gerado por scripts/json_para_sql.py; não editar à mão.", "SET NAMES utf8mb4;", "START TRANSACTION;"]
     for i in range(0, len(linhas), 200):
         partes.append(f"INSERT INTO repetidoras ({','.join(COLUNAS)}) VALUES\n" + ",\n".join(linhas[i:i + 200])

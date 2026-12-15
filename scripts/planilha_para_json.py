@@ -159,6 +159,7 @@ def aplicar_dstar(saida, avisos):
                 continue
         if iguais:
             for r in iguais:
+                r["_dstar"] = True
                 r["modo"] = junta_modo(r.get("modo"), d["dstar"])
                 if d["tom"] is not None and not r.get("_sem_tom"):
                     if r.get("tom") is None:
@@ -229,6 +230,7 @@ def aplicar_labredf(saida, avisos):
         else:
             completadas += 1
         for r in iguais:
+            r["_labre"] = True
             r["modo"] = r.get("modo") or "FM"
             if tom is None and quando:
                 r["_sem_tom"] = True  # verificada sem subtom: outras fontes não preenchem
@@ -273,39 +275,68 @@ def mesma_estacao(a, b):
     return distancia_km(a["lat"], a["lon"], b["lat"], b["lon"]) < limite
 
 
+def juntar(a, b):
+    """Junta b em a (a fica). Frequências, tom e modo vêm da fonte de maior prioridade;
+    posição e dados da estação, do registro com posição exata (Anatel)."""
+    alta, baixa = (a, b) if prioridade(a) >= prioridade(b) else (b, a)
+    if prioridade(alta) > prioridade(baixa):
+        for c in ("tx", "rx"):
+            a[c] = alta[c]
+        if alta.get("tom") is not None or alta.get("_sem_tom"):
+            a["tom"] = alta.get("tom")
+        for c in ("verificada_em", "verificada_por", "obs"):
+            if alta.get(c):
+                a[c] = alta[c]
+    if a.get("tom") is None and b.get("tom") is not None and not alta.get("_sem_tom"):
+        a["tom"] = b["tom"]
+    modos = [m for x in (a, b) for m in (x.get("modo") or "").split(" + ") if m]
+    if modos:
+        a["modo"] = " + ".join(sorted(dict.fromkeys(modos), key=lambda m: m != "FM"))
+    if "posição" in (a.get("fonte") or "") and "posição" not in (b.get("fonte") or ""):
+        for c in ("id", "lat", "lon", "cidade", "potencia", "altura", "altitude"):
+            a[c] = b.get(c)
+        a.pop("fonte", None)
+    b["_removida"] = True
+
+
+BANDAS = [(28, 29.7), (50, 54), (144, 148), (220, 225), (430, 440), (902, 928), (1240, 1300)]
+
+
+def banda(f):
+    return next((i for i, (lo, hi) in enumerate(BANDAS) if lo <= f <= hi), None)
+
+
 def remover_duplicatas(saida, avisos):
     """Junta repetidoras repetidas (mesma estação vinda de fontes diferentes). Fica o registro com posição
-    exata (Anatel), com frequências, tom e modo da fonte de maior prioridade."""
-    removidas = []
+    exata (Anatel), com frequências, tom e modo da fonte de maior prioridade (LABRE-DF > dstar > Anatel)."""
+    removidas, duvidas = [], []
     for i, a in enumerate(saida):
         if a.get("_removida"):
             continue
         for b in saida[i + 1:]:
-            if b.get("_removida") or not mesma_estacao(a, b):
-                continue
-            alta, baixa = (a, b) if prioridade(a) >= prioridade(b) else (b, a)
-            if prioridade(alta) > prioridade(baixa):
-                for c in ("tx", "rx"):
-                    a[c] = alta[c]
-                if alta.get("tom") is not None or alta.get("_sem_tom"):
-                    a["tom"] = alta.get("tom")
-                for c in ("verificada_em", "verificada_por", "obs"):
-                    if alta.get(c):
-                        a[c] = alta[c]
-            if a.get("tom") is None and b.get("tom") is not None and not alta.get("_sem_tom"):
-                a["tom"] = b["tom"]
-            modos = [m for x in (a, b) for m in (x.get("modo") or "").split(" + ") if m]
-            if modos:
-                a["modo"] = " + ".join(sorted(dict.fromkeys(modos), key=lambda m: m != "FM"))
-            if "posição" in (a.get("fonte") or "") and "posição" not in (b.get("fonte") or ""):
-                for c in ("id", "lat", "lon", "cidade", "potencia", "altura", "altitude"):
-                    a[c] = b.get(c)
-                a.pop("fonte", None)
-            b["_removida"] = True
-            removidas.append(f"{b['id']} {b['tx']}")
+            if not b.get("_removida") and mesma_estacao(a, b):
+                juntar(a, b)
+                removidas.append(f"{b['id']} {b['tx']}")
+    # Repetidora que só o dstar ou a LABRE-DF tem, com o mesmo indicativo e na mesma banda de uma da
+    # Anatel a até 30 km que nenhuma outra linha dessa fonte casou: é a mesma, com frequência diferente
+    # (decisão do Alex, 15/12). Com mais de uma candidata, não junta e avisa.
+    for nova in [r for r in saida if r["id"].endswith(("-DSTAR", "-LABREDF")) and not r.get("_removida")]:
+        marca = "_dstar" if nova["id"].endswith("-DSTAR") else "_labre"
+        cands = [r for r in saida if r is not nova and not r.get("_removida") and not r.get(marca)
+                 and not r["id"].endswith(("-DSTAR", "-LABREDF")) and r["indicativo"] == nova["indicativo"]
+                 and banda(r["tx"]) is not None and banda(r["tx"]) == banda(nova["tx"])
+                 and distancia_km(r["lat"], r["lon"], nova["lat"], nova["lon"]) < 30]
+        if len(cands) == 1:
+            r = cands[0]
+            r[marca] = True
+            removidas.append(f"{nova['id']} {nova['tx']} -> {r['id']} {r['tx']}")
+            juntar(r, nova)
+        elif cands:
+            duvidas.append(f"{nova['id']} {nova['tx']} ({len(cands)} candidatas)")
     saida[:] = [r for r in saida if not r.get("_removida")]
     avisos.append(f"duplicatas: {len(removidas)} juntadas ({', '.join(removidas)})")
-
+    if duvidas:
+        avisos.append(f"duplicatas não juntadas, mais de uma candidata: {', '.join(duvidas)}")
 
 def main():
     ws = openpyxl.load_workbook(ENTRADA, read_only=True).active
@@ -352,7 +383,8 @@ def main():
     remover_duplicatas(saida, avisos)
 
     for r in saida:
-        r.pop("_sem_tom", None)
+        for c in ("_sem_tom", "_dstar", "_labre"):
+            r.pop(c, None)
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
     SAIDA.write_text(json.dumps({"fonte": ENTRADA.name, "repetidoras": saida}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for a in avisos:
