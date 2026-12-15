@@ -75,3 +75,6 @@ planilha da Anatel embutida.
     da Play reconhecer a instalação e não oferece o botão para a loja; conferir por que não apareceu e, se preciso,
     usar também a versão publicada pelo site (update.php) como fonte. (Alex, 15/12)
 23. Mostrar a versão do app (ex.: "versão 0.8.0") na tela de abertura (splash). (Alex, 15/12)
+24. Filtro "Situação" com as opções Todas, Não verificadas, No ar e Desligada (hoje: todas, só confirmadas,
+    provavelmente fora). Mapeamento sugerido pelo selo do item 20: Não verificadas = nunca aferida ou sem confirmação
+    recente; No ar = confirmada; Desligada = provavelmente fora. (Alex, 15/12)
