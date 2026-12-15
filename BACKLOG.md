@@ -60,5 +60,6 @@ planilha da Anatel embutida.
       por nome e sem listagem, para não dar para copiar a base.
     - Só para quem está logado como radioamador (não visitante), com limite de consultas por conta.
     - Nunca mostrar CPF nem Fistel, nem mascarados.
-    - Pedido de retirada: o radioamador pode pedir para não aparecer (LGPD).
+    - Sem pedido de retirada: os dados já são públicos no site da Anatel. A ficha mostra "Fonte: Anatel" (exceção
+      pedida pelo Alex à regra de não citar a Anatel no app). (Alex, 15/12)
     - Tocar no indicativo de quem aferiu uma repetidora (histórico) ou no ranking abre a ficha. (Alex, 15/12)
