@@ -41,3 +41,7 @@ planilha da Anatel embutida.
     lista, mapa), mas sem poder aferir nem sugerir correções, que ficam exclusivas dos radioamadores. A resolver: desde
     a 0.5.0 o download da base exige login com indicativo e e-mail, então o site precisa de outra forma de identificar
     quem não é radioamador (ex.: só e-mail confirmado, com os mesmos limites). (Alex, 15/12)
+18. Marcar as repetidoras com licença vencida na Anatel (dados da tabela anatel_radioamador do site, atualizada toda
+    segunda-feira). (Alex, 15/12)
+19. Avisar, a cada semana, quando a Anatel licenciar uma repetidora nova (mesma fonte da tabela anatel_radioamador).
+    (Alex, 15/12)
