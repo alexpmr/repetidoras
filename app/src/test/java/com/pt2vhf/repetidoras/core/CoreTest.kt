@@ -158,4 +158,25 @@ class CoreTest {
         assertEquals(true, lista[0].second)
         assertEquals("PT2AAA", lista[0].first.id)
     }
+
+    @Test fun historicoEValidacao() {
+        val o = org.json.JSONObject(
+            """{"historico_id":7,"criado_em":"2026-12-15T02:00:00Z","indicativo":"PT2VHF","acao":"sugestao",""" +
+                """"campo":"tom","valor_antigo":"67.0","valor_novo":"88.5","comentario":"testado","sim":1,"nao":0}""",
+        )
+        val e = Historico.de(o)
+        assertEquals(7L, e.id)
+        assertEquals("pendente", e.estado)
+        assertEquals("Sugeriu tom ctcss: 88.5 (era 67.0)", Historico.descrever(e))
+        assertEquals("Aferiu: fora do ar", Historico.descrever(e.copy(tipo = "verificacao", resultado = "fora_do_ar")))
+        assertEquals("147.330", Historico.validar(CampoCorrecao.ESCUTA, "147,33"))
+        assertEquals("88.5", Historico.validar(CampoCorrecao.TOM, "88,5 Hz"))
+        assertEquals("D-STAR", Historico.validar(CampoCorrecao.MODO, "dstar"))
+        assertEquals(true, runCatching { Historico.validar(CampoCorrecao.ESCUTA, "120") }.isFailure)
+        assertEquals(true, runCatching { Historico.validar(CampoCorrecao.TOM, "10") }.isFailure)
+        assertEquals("tx", CampoCorrecao.ESCUTA.campo) // escuta = tx da estação
+        val labre = e.copy(tipo = "verificacao", resultado = "no_ar", indicativo = "PT2PAG", comentario = "LABRE-DF")
+        assertEquals("PT2PAG (LABRE-DF)", Historico.autor(labre))
+        assertEquals(null, Historico.comentario(labre))
+    }
 }

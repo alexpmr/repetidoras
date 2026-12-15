@@ -47,6 +47,7 @@ fun CartaoFuncionamento(r: Repetidora, onAtualizada: (Repetidora) -> Unit) {
     var enviando by remember { mutableStateOf(false) }
     var aviso by remember { mutableStateOf<String?>(null) }
     var pedirLogin by remember { mutableStateOf<String?>(null) } // resultado pendente até entrar
+    var observacao by remember(r.chave) { mutableStateOf("") }
 
     fun enviar(resultado: String) {
         val token = registro.token
@@ -63,8 +64,9 @@ fun CartaoFuncionamento(r: Repetidora, onAtualizada: (Repetidora) -> Unit) {
         aviso = null
         escopo.launch {
             try {
-                val resp = withContext(Dispatchers.IO) { Api.verificar(token, num, resultado, null) }
+                val resp = withContext(Dispatchers.IO) { Api.verificar(token, num, resultado, observacao.trim().ifBlank { null }) }
                 resp.optJSONObject("repetidora")?.let { onAtualizada(BaseRepetidoras.de(it)) }
+                observacao = ""
                 aviso = "Obrigado! Indicação registrada."
             } catch (e: ErroApi) {
                 if (e.codigo == "token") {
@@ -96,6 +98,15 @@ fun CartaoFuncionamento(r: Repetidora, onAtualizada: (Repetidora) -> Unit) {
                 color = cor,
             )
             Text("Você testou esta repetidora?", style = MaterialTheme.typography.bodySmall, color = TextoFraco)
+            OutlinedTextField(
+                value = observacao,
+                onValueChange = { observacao = it.take(500) },
+                modifier = Modifier.fillMaxWidth(),
+                label = { Text("Observação (opcional)") },
+                placeholder = { Text("Ex.: sinal forte em Taguatinga, tom 88,5") },
+                minLines = 1,
+                maxLines = 4,
+            )
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 Button(
                     onClick = { enviar("no_ar") },

@@ -34,6 +34,22 @@ object Api {
             token,
         )
 
+    fun sugerir(token: String, num: Long, campo: String, valor: String, comentario: String?): JSONObject =
+        pedir(
+            "sugerir.php",
+            JSONObject().put("num", num).put("campo", campo).put("valor", valor)
+                .apply { if (!comentario.isNullOrBlank()) put("comentario", comentario) },
+            token,
+        )
+
+    /** Changelog da repetidora: aferições e correções, com o indicativo de quem fez. */
+    fun historico(token: String, num: Long): JSONObject = pedir("historico.php?num=$num", null, token)
+
+    fun pendentes(token: String?, num: Long): JSONObject = pedir("pendentes.php?num=$num", null, token)
+
+    fun confirmar(token: String, historicoId: Long, concorda: Boolean): JSONObject =
+        pedir("confirmar.php", JSONObject().put("historico_id", historicoId).put("concorda", concorda), token)
+
     private fun pedir(caminho: String, corpo: JSONObject?, token: String?): JSONObject {
         val conn = URL(BASE + caminho).openConnection() as HttpURLConnection
         conn.instanceFollowRedirects = false

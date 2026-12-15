@@ -29,6 +29,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -143,7 +146,11 @@ fun TelaDetalhe(
                 }
             }
 
-            CartaoFuncionamento(r, onAtualizada)
+            // Cada aferição ou correção recarrega o histórico.
+            var recarregar by remember { mutableIntStateOf(0) }
+            CartaoFuncionamento(r) { onAtualizada(it); recarregar++ }
+            CartaoCorrecao(r, onAtualizada) { recarregar++ }
+            CartaoHistorico(r, recarregar, onAtualizada)
 
             Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
