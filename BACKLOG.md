@@ -34,3 +34,5 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 14. Filtro de modo: FM e D-STAR são coisas distintas, mas hoje o filtro permite escolher ambas ao mesmo tempo.
     Separar os modos (escolha de um modo por vez) e incluir também DMR e C4FM. Os modos ficam abaixo das bandas
     no painel de filtros. (Alex, 15/12)
+15. Direção do aparelho (bússola do detalhe e setas da lista): usar primariamente o rumo do GPS (bearing do
+    deslocamento); usar o magnetômetro só quando estiver parado. (Alex, 15/12)
