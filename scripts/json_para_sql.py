@@ -104,6 +104,9 @@ def main():
             return "verificada_em=GREATEST(COALESCE(VALUES(verificada_em),verificada_em),COALESCE(verificada_em,VALUES(verificada_em)))"
         return f"{c}=VALUES({c})"
     atualiza = ",".join(regra(c) for c in COLUNAS if c not in ("indicativo", "rx_estacao", "tx_estacao"))
+    # Linha de carga removida antes (ex.: duplicata juntada) que voltou ao JSON volta a valer, menos se um usuário a removeu
+    atualiza += (",removida=IF(removida=1 AND criado_por IS NULL AND NOT EXISTS (SELECT 1 FROM historico u WHERE "
+                 "u.repetidora_id=id AND u.indicativo IS NOT NULL AND u.acao='remocao'),0,removida)")
     partes = ["-- Gerado por scripts/json_para_sql.py; não editar à mão.", "SET NAMES utf8mb4;", "START TRANSACTION;"]
     partes += renomeacoes(reps)
     # Aferidores da LABRE-DF ("última verificação por"): entram como usuários sem e-mail, para contar no ranking
