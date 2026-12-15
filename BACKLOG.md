@@ -24,3 +24,5 @@ planilha da Anatel embutida.
    abaixo do título; conferir se atende ou se deve ficar mais destacado.
 10. "Abrir no mapa" no detalhe abre o navegador padrão do celular em vez de um app de mapas com a repetidora
     marcada. Abrir o app de mapas (ou o mapa do próprio app) já com a repetidora plotada. (Alex, 15/12)
+11. Ao fechar o app (voltar na tela principal), ele continua em segundo plano. Pedir confirmação ("Deseja fechar o
+    app?") e, confirmando, encerrar de fato. (Alex, 15/12)
