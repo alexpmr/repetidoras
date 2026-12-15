@@ -14,15 +14,34 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.google.android.play.core.appupdate.AppUpdateInfo
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
+import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
+import com.pt2vhf.repetidoras.data.Registro
 import com.pt2vhf.repetidoras.ui.AppRepetidoras
 import com.pt2vhf.repetidoras.ui.TemaPt2vhf
 import org.osmdroid.config.Configuration
 
 class MainActivity : ComponentActivity() {
     private var posicao by mutableStateOf<Posicao?>(null)
+    private var rumoGps by mutableStateOf<Float?>(null)
+    // Versão nova já aprovada e disponível na Google Play para este aparelho.
+    private var atualizacao by mutableStateOf<AppUpdateInfo?>(null)
+    private var adiada = false // "Depois": não pergunta de novo até reabrir o app
+    private val atualizador by lazy { AppUpdateManagerFactory.create(this) }
+    private val abrirAtualizacao =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+    private val manipulador by lazy { android.os.Handler(mainLooper) }
+    // Sem nova leitura do GPS em 12 s, deixa de usar o rumo dele (volta ao magnetômetro).
+    private val expirarRumo = Runnable { rumoGps = null }
     private var melhor: Location? = null
     private var temPermissao by mutableStateOf(false)
+    private val registro by lazy { Registro(this) }
+    private var indicativo by mutableStateOf<String?>(null)
     private val gerenciador by lazy { getSystemService(LOCATION_SERVICE) as LocationManager }
 
     // Objeto com todos os métodos: no Android 8–10 a interface ainda não tem implementações padrão.
@@ -46,6 +65,8 @@ class MainActivity : ComponentActivity() {
         Configuration.getInstance().osmdroidBasePath = filesDir
         Configuration.getInstance().osmdroidTileCache = filesDir.resolve("tiles")
 
+        indicativo = registro.indicativo
+        if (savedInstanceState == null) registro.informarSite()
         temPermissao = verificarPermissao()
         if (!temPermissao && savedInstanceState == null) pedirLocalizacao()
 
@@ -53,11 +74,53 @@ class MainActivity : ComponentActivity() {
             TemaPt2vhf {
                 AppRepetidoras(
                     posicao = posicao,
+                    rumoGps = rumoGps,
+                    temAtualizacao = atualizacao != null,
+                    onAtualizar = ::iniciarAtualizacao,
+                    onAdiarAtualizacao = { atualizacao = null; adiada = true },
                     temPermissao = temPermissao,
                     onPedirLocalizacao = ::pedirLocalizacao,
+                    indicativo = indicativo,
+                    onIndicativo = { novo ->
+                        registro.indicativo = novo
+                        indicativo = novo
+                        registro.informarSite()
+                    },
+                    onFechar = { gerenciador.removeUpdates(ouvinte); finishAndRemoveTask() },
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        verificarAtualizacao()
+    }
+
+    /** Só a Play sabe se há versão nova aprovada; instalado fora da Play, não acha nada. */
+    private fun verificarAtualizacao() {
+        runCatching {
+            atualizador.appUpdateInfo.addOnSuccessListener { info ->
+                when {
+                    // Atualização já começada e interrompida: retoma.
+                    info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> {
+                        atualizacao = info
+                        iniciarAtualizacao()
+                    }
+                    info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                        info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) -> if (!adiada) atualizacao = info
+                    else -> atualizacao = null
+                }
+            }
+        }
+    }
+
+    private fun iniciarAtualizacao() {
+        val info = atualizacao ?: return
+        runCatching {
+            atualizador.startUpdateFlowForResult(info, abrirAtualizacao, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE))
+        }
+        atualizacao = null
     }
 
     override fun onStart() {
@@ -69,6 +132,8 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         gerenciador.removeUpdates(ouvinte)
+        manipulador.removeCallbacks(expirarRumo)
+        rumoGps = null
     }
 
     private fun pedirLocalizacao() {
@@ -90,17 +155,32 @@ class MainActivity : ComponentActivity() {
         for (p in provedores) {
             runCatching { gerenciador.getLastKnownLocation(p) }.getOrNull()?.let(::atualizar)
             if (p != LocationManager.PASSIVE_PROVIDER) {
-                runCatching { gerenciador.requestLocationUpdates(p, 30_000L, 100f, ouvinte, mainLooper) }
+                // GPS a cada 2 s para o rumo de deslocamento (item 15); rede só para a posição.
+                val (intervalo, metros) = if (p == LocationManager.GPS_PROVIDER) 2_000L to 0f else 30_000L to 100f
+                runCatching { gerenciador.requestLocationUpdates(p, intervalo, metros, ouvinte, mainLooper) }
             }
         }
     }
 
     private fun atualizar(local: Location) {
+        if (local.provider == LocationManager.GPS_PROVIDER) {
+            rumoGps = Geo.rumoGps(
+                local.hasBearing(), local.bearing,
+                if (local.hasSpeed()) local.speed else null,
+                System.currentTimeMillis() - local.time,
+            )
+            manipulador.removeCallbacks(expirarRumo)
+            if (rumoGps != null) manipulador.postDelayed(expirarRumo, 12_000L)
+        }
         val atual = melhor
         // Fica com a posição mais recente; com a mesma hora, a mais precisa.
         if (atual == null || local.time > atual.time || (local.time == atual.time && local.accuracy < atual.accuracy)) {
             melhor = local
-            posicao = Posicao(local.latitude, local.longitude)
+            // Só republica a posição depois de 50 m, para não refazer lista e mapa a cada leitura do GPS.
+            val antes = posicao
+            if (antes == null || Geo.distanciaKm(antes.lat, antes.lon, local.latitude, local.longitude) >= 0.05) {
+                posicao = Posicao(local.latitude, local.longitude)
+            }
         }
     }
 }

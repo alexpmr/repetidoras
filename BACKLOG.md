@@ -1,51 +1,52 @@
 # Backlog
 
 ## Onde estamos
-Versão 0.1.0 (primeira): lista por distância, filtros por banda/estado/raio/satélite, detalhe e mapa, com a base da
-planilha da Anatel embutida.
+Versão 0.2.0 (primeira na Google Play, teste fechado): itens 1 (filtro por modo), 6, 7, 8 e 9 feitos; tom e
+verificações das fontes D-STAR e LABRE-DF na base empacotada. Pendentes: 1 (DMR/C4FM sem fonte), 2 (precisa da API do
+site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 
 ## Próximos itens
-1. Filtro por modo (FM, DMR, D-STAR, C4FM/Fusion, Echolink…) e tom CTCSS/DCS: a planilha da Anatel não traz esses
+1. [feito na 0.2.0 para FM e D-STAR] Filtro por modo (FM, DMR, D-STAR, C4FM/Fusion, Echolink…) e tom CTCSS/DCS: a planilha da Anatel não traz esses
    dados; precisa de uma fonte complementar.
-2. Indicar funcionamento da repetidora (funcionando / fora do ar / com problema), com envio para o site
+2. [feito na 0.3.0] Indicar funcionamento da repetidora (funcionando / fora do ar / com problema), com envio para o site
    www.pt2vhf.com e contagem dos relatos recentes no app.
 3. Página www.pt2vhf.com/repetidoras e aviso de nova versão (como no PT2VHF APRS).
-4. APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).
+4. [pronto no workflow; falta o Alex criar os 4 segredos ANDROID_* no GitHub] APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).
 5. Versão iOS.
-6. Mostrar em lista e em mapa onde a pessoa está e onde as repetidoras estão; permitir filtros e mostrar tudo por
+6. [feito na 0.2.0] Mostrar em lista e em mapa onde a pessoa está e onde as repetidoras estão; permitir filtros e mostrar tudo por
    padrão (sem filtro ativo). Em boa parte já atendido na 0.1.0 (lista, mapa com a posição, filtros, tudo por padrão);
    conferir no aparelho.
-7. Tela de abertura (splash) conforme `docs/inspiracao/item7-splash.png`: torre com ondas, "PT2VHF Repetidoras",
+7. [feito na 0.2.0] Tela de abertura (splash) conforme `docs/inspiracao/item7-splash.png`: torre com ondas, "PT2VHF Repetidoras",
    "Repetidoras do Radioamadorismo no Brasil", mapa do Brasil, Brasília ao pôr do sol, "Rede Brasileira de Repetidoras
    do Radioamadorismo" e "Powered by PT2VHF".
-8. Cadastro obrigatório do indicativo da pessoa no primeiro uso, enviado ao site www.pt2vhf.com para saber quem está
+8. [feito na 0.2.0] Cadastro obrigatório do indicativo da pessoa no primeiro uso, enviado ao site www.pt2vhf.com para saber quem está
    usando o app, como nos outros apps PT2VHF.
-9. Na parte superior do app, mostrar a quantidade de repetidoras cadastradas. A 0.1.0 já mostra "X de Y repetidoras"
+9. [feito na 0.2.0] Na parte superior do app, mostrar a quantidade de repetidoras cadastradas. A 0.1.0 já mostra "X de Y repetidoras"
    abaixo do título; conferir se atende ou se deve ficar mais destacado.
-10. "Abrir no mapa" no detalhe abre o navegador padrão do celular em vez de um app de mapas com a repetidora
+10. [feito na 0.4.0] "Abrir no mapa" no detalhe abre o navegador padrão do celular em vez de um app de mapas com a repetidora
     marcada. Abrir o app de mapas (ou o mapa do próprio app) já com a repetidora plotada. (Alex, 15/12)
-11. Ao fechar o app (voltar na tela principal), ele continua em segundo plano. Pedir confirmação ("Deseja fechar o
+11. [feito na 0.4.0] Ao fechar o app (voltar na tela principal), ele continua em segundo plano. Pedir confirmação ("Deseja fechar o
     app?") e, confirmando, encerrar de fato. (Alex, 15/12)
-12. Quando uma repetidora for sinalizada como fora do ar, mostrá-la esmaecida (lista e mapa) com uma indicação
+12. [feito na 0.4.0] Quando uma repetidora for sinalizada como fora do ar, mostrá-la esmaecida (lista e mapa) com uma indicação
     negativa. (Alex, 15/12)
-13. Toda repetidora aferida mostra um sinal: verde de positivo (no ar) ou vermelho de negativo (fora do ar). Incluir
+13. [feito na 0.4.0] Toda repetidora aferida mostra um sinal: verde de positivo (no ar) ou vermelho de negativo (fora do ar). Incluir
     um filtro com as opções "todas", "no ar" e "desligadas"; padrão "todas". (Alex, 15/12)
-14. Filtro de modo: FM e D-STAR são coisas distintas, mas hoje o filtro permite escolher ambas ao mesmo tempo.
+14. [feito na 0.4.0] Filtro de modo: FM e D-STAR são coisas distintas, mas hoje o filtro permite escolher ambas ao mesmo tempo.
     Separar os modos (escolha de um modo por vez) e incluir também DMR e C4FM. Os modos ficam abaixo das bandas
     no painel de filtros. (Alex, 15/12)
-15. Direção do aparelho (bússola do detalhe e setas da lista): usar primariamente o rumo do GPS (bearing do
+15. [feito na 0.4.0] Direção do aparelho (bússola do detalhe e setas da lista): usar primariamente o rumo do GPS (bearing do
     deslocamento); usar o magnetômetro só quando estiver parado. (Alex, 15/12)
-16. Aceitar só indicativos reais de radioamador no cadastro (hoje vale qualquer texto no formato de indicativo),
+16. [feito na 0.7.0] Aceitar só indicativos reais de radioamador no cadastro (hoje vale qualquer texto no formato de indicativo),
     para não aceitar qualquer coisa. Ex.: conferir numa lista de indicativos válidos. (Alex, 15/12)
-17. Na tela de entrada, junto do campo do indicativo, uma opção "Não sou radioamador": a pessoa usa o app (consulta,
+17. [feito na 0.7.0] Na tela de entrada, junto do campo do indicativo, uma opção "Não sou radioamador": a pessoa usa o app (consulta,
     lista, mapa), mas sem poder aferir nem sugerir correções, que ficam exclusivas dos radioamadores. A resolver: desde
     a 0.5.0 o download da base exige login com indicativo e e-mail, então o site precisa de outra forma de identificar
     quem não é radioamador (ex.: só e-mail confirmado, com os mesmos limites). (Alex, 15/12)
-18. Marcar as repetidoras com licença vencida na Anatel (dados da tabela anatel_radioamador do site, atualizada toda
+18. [feito na 0.8.0] Marcar as repetidoras com licença vencida na Anatel (dados da tabela anatel_radioamador do site, atualizada toda
     segunda-feira). (Alex, 15/12)
-19. Avisar, a cada semana, quando a Anatel licenciar uma repetidora nova (mesma fonte da tabela anatel_radioamador).
+19. [feito na 0.8.0] Avisar, a cada semana, quando a Anatel licenciar uma repetidora nova (mesma fonte da tabela anatel_radioamador).
     (Alex, 15/12)
-20. Selo de confiança em cada repetidora (lista e detalhe), calculado com o que o banco já tem:
+20. [feito na 0.8.0] Selo de confiança em cada repetidora (lista e detalhe), calculado com o que o banco já tem:
     - Verde, "confirmada": a maioria das aferições recentes diz no ar (ex.: "No ar, confirmada por 3 colegas, a última
       há 5 dias").
     - Amarelo, "sem confirmação recente": nenhuma aferição na janela, ou dados só das fontes (Anatel, LABRE, dstar);
@@ -55,7 +56,7 @@ planilha da Anatel embutida.
     Regra: contam só as aferições dos últimos 30 dias, uma por indicativo (a mais recente de cada um); vale a maioria
     nessa janela; empate decide a aferição mais recente. No detalhe, mostrar a contagem quando houver divergência
     (ex.: "2 no ar, 1 fora"). Filtro "só confirmadas" na lista. Prazo de 30 dias ajustável. (Alex, 15/12)
-21. Consulta de radioamadores (callbook), com os dados da tabela anatel_radioamador do site:
+21. [feito na 0.8.0] Consulta de radioamadores (callbook), com os dados da tabela anatel_radioamador do site:
     - Consulta só por indicativo exato (ex.: PT2ABC) mostra nome, cidade, UF, classe e situação da licença. Sem busca
       por nome e sem listagem, para não dar para copiar a base.
     - Só para quem está logado como radioamador (não visitante), com limite de consultas por conta.
