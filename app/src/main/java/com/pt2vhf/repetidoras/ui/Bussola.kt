@@ -109,7 +109,7 @@ fun Bussola(rumoAparelho: Float?, rumoAlvo: Float?, modifier: Modifier = Modifie
                     if (g == 0) Color(0xFFE5484D) else TextoFraco,
                     Offset(c.x + ini * cos(a).toFloat(), c.y + ini * sin(a).toFloat()),
                     Offset(c.x + r * cos(a).toFloat(), c.y + r * sin(a).toFloat()),
-                    strokeWidth = (if (g % 90 == 0) 3 else 1.5f).dp.toPx(),
+                    strokeWidth = (if (g % 90 == 0) 3f else 1.5f).dp.toPx(),
                 )
             }
             val texto = android.graphics.Paint().apply {
