@@ -395,6 +395,7 @@ def main():
     avisos.append(f"removidas por correção manual: {antes - len(saida)}")
 
     for r in saida:
+        r["modo"] = r.get("modo") or "FM"  # sem modo indicado = FM (decisão do Alex, 15/12)
         for c in ("_sem_tom", "_dstar", "_labre"):
             r.pop(c, None)
     SAIDA.parent.mkdir(parents=True, exist_ok=True)

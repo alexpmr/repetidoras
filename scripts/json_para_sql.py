@@ -51,7 +51,9 @@ def main():
     # modo, tom e observação: só preenche, nunca apaga. Situação "no ar" só entra se a verificação
     # importada for mais nova que a do banco (situacao antes de verificada_em: o MySQL avalia em ordem).
     def regra(c):
-        if c in ("modo", "tom_tx"):
+        if c == "modo":  # o FM padrão não troca um modo já conhecido no banco (pode ter vindo de usuário)
+            return "modo=IF(VALUES(modo)='FM' AND modo IS NOT NULL AND modo<>'',modo,COALESCE(VALUES(modo),modo))"
+        if c == "tom_tx":
             return f"{c}=COALESCE(VALUES({c}),{c})"
         if c == "observacao":  # a nota de posição aproximada sai quando a posição passa a ser a da Anatel
             return "observacao=COALESCE(VALUES(observacao),NULLIF(observacao,'Posição aproximada'))"
