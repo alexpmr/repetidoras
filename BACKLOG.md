@@ -35,3 +35,5 @@ planilha da Anatel embutida.
     no painel de filtros. (Alex, 15/12)
 15. Direção do aparelho (bússola do detalhe e setas da lista): usar primariamente o rumo do GPS (bearing do
     deslocamento); usar o magnetômetro só quando estiver parado. (Alex, 15/12)
+16. Aceitar só indicativos reais de radioamador no cadastro (hoje vale qualquer texto no formato de indicativo),
+    para não aceitar qualquer coisa. Ex.: conferir numa lista de indicativos válidos. (Alex, 15/12)
