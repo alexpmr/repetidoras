@@ -70,3 +70,7 @@ planilha da Anatel embutida.
     - Sem pedido de retirada: os dados já são públicos no site da Anatel. A ficha mostra "Fonte: Anatel" (exceção
       pedida pelo Alex à regra de não citar a Anatel no app). (Alex, 15/12)
     - Tocar no indicativo de quem aferiu uma repetidora (histórico) ou no ranking abre a ficha. (Alex, 15/12)
+22. Ao abrir, checar se há versão nova; se houver, mostrar que existe nova versão com um botão que abre a página do
+    app na Play Store. Desde a 0.7.0 o app já pergunta pela atualização da Play (In-App Updates), mas isso depende
+    da Play reconhecer a instalação e não oferece o botão para a loja; conferir por que não apareceu e, se preciso,
+    usar também a versão publicada pelo site (update.php) como fonte. (Alex, 15/12)
