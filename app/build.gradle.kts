@@ -5,17 +5,17 @@ plugins {
 }
 
 // Versão única do app.
-val appVersionName = "0.1.0"
-val appVersionCode = 1
+val appVersionName = "0.4.0"
+val appVersionCode = 6
 
 android {
     namespace = "com.pt2vhf.repetidoras"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.pt2vhf.repetidoras"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
     }

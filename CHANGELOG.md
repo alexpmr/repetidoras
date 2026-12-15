@@ -1,0 +1,40 @@
+# Changelog
+
+## 0.4.0 (versionCode 6)
+- "Ver no mapa" no detalhe abre o mapa do próprio app, centrado na repetidora, em vez do navegador.
+- Voltar na tela principal pergunta "Fechar o app?" e, confirmando, fecha de fato (sai também dos recentes).
+- Repetidoras aferidas mostram um sinal verde (✔ no ar) ou vermelho (✖ fora do ar), na lista, no detalhe e no mapa.
+- Fora do ar fica esmaecida na lista e no mapa (marcador vermelho).
+- Novo filtro de situação: todas (padrão), no ar ou desligadas.
+- Filtro de modo abaixo das bandas, um modo por vez: FM, D-STAR, DMR e C4FM. Sem modo informado conta como FM.
+- Direção (bússola e setas): em movimento usa o rumo do GPS; parado, o magnetômetro.
+## 0.3.0 (versionCode 5)
+- Sincronização com o site www.pt2vhf.com: o app baixa só o que mudou e apaga as removidas; sem internet usa a
+  cópia local.
+- Indicar funcionamento ("Está no ar" / "Fora do ar") na tela de detalhe, com login pelo indicativo e código por e-mail.
+- Favoritas: estrela no detalhe, filtro "★ Favoritas", favoritas no topo da lista e em amarelo no mapa.
+- Bússola na tela de detalhe, com a seta apontando para a repetidora.
+- Seta de direção em cada repetidora da lista (relativa ao aparelho quando há bússola).
+- Nome do app no telefone: "Repetidoras".
+- Base com 1.290 repetidoras.
+
+## 0.2.2 (versionCode 4)
+- Cadastro do indicativo: o teclado não esconde mais o campo nem o botão, e o texto da tela ficou legível.
+- O app mostra só o indicativo (ex.: PT2DIG), sem o código interno (-000, -DSTAR, -LABREDF).
+- Tiradas as menções à Anatel do app.
+- Base com 1.301 repetidoras: duplicatas juntadas e frequências corrigidas.
+
+## 0.2.1 (versionCode 3), primeira versão no teste fechado da Google Play
+- Alvo Android 16 (targetSdk 36), exigido pela Google Play. A 0.2.0 foi recusada por usar o 35.
+
+## 0.2.0 (versionCode 2), primeira versão no teste fechado da Google Play
+- Tela de abertura com a arte do PT2VHF Repetidoras.
+- Cadastro obrigatório do indicativo no primeiro uso; só o indicativo é enviado ao site www.pt2vhf.com
+  (`update.php?product=repetidoras&call=`). Dá para trocar tocando no indicativo no topo.
+- Quantidade de repetidoras cadastradas em destaque no topo, com o total do filtro quando há filtro.
+- Filtro por modo (FM, D-STAR) e selos de modo e de "Verificada" na lista.
+- Detalhe com tom (CTCSS), modo, data e autor da última verificação no ar e observações.
+- Base com 1.310 repetidoras: Anatel + CHIRP + dstar.com.br + LABRE-DF.
+
+## 0.1.0
+- Primeira versão: lista por distância, filtros por banda/estado/raio/satélite, detalhe e mapa.

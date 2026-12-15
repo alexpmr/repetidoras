@@ -41,16 +41,21 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pt2vhf.repetidoras.core.Banda
+import com.pt2vhf.repetidoras.core.Estado
 import com.pt2vhf.repetidoras.core.Filtro
+import com.pt2vhf.repetidoras.core.FiltroSituacao
+import com.pt2vhf.repetidoras.core.MODOS
 import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.Resultado
+import com.pt2vhf.repetidoras.core.anguloSeta
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.core.formatarShift
 import com.pt2vhf.repetidoras.core.formatarTom
@@ -86,11 +91,31 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMuda
                 )
             }
         }
+        // Modos abaixo das bandas, um por vez (tocar de novo desmarca).
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            MODOS.forEach { m ->
+                FilterChip(
+                    selected = filtro.modo == m,
+                    onClick = { onMudar(filtro.copy(modo = if (filtro.modo == m) null else m)) },
+                    label = { Text(m) },
+                )
+            }
+        }
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Seletor(
+                rotulo = "Situação: " + filtro.situacao.nome.lowercase(),
+                opcoes = FiltroSituacao.entries,
+                nome = { it.nome },
+                onEscolher = { onMudar(filtro.copy(situacao = it)) },
+            )
             Seletor(
                 rotulo = filtro.uf ?: "Todos os estados",
                 opcoes = listOf<String?>(null) + ufs,
@@ -105,6 +130,11 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMuda
                     onEscolher = { onMudar(filtro.copy(raioKm = it)) },
                 )
             }
+            FilterChip(
+                selected = filtro.soFavoritas,
+                onClick = { onMudar(filtro.copy(soFavoritas = !filtro.soFavoritas)) },
+                label = { Text("★ Favoritas") },
+            )
             FilterChip(
                 selected = filtro.soSatelite,
                 onClick = { onMudar(filtro.copy(soSatelite = !filtro.soSatelite)) },
@@ -136,10 +166,14 @@ private fun <T> Seletor(rotulo: String, opcoes: List<T>, nome: (T) -> String, on
 fun TelaLista(
     resultados: List<Resultado>,
     posicao: Posicao?,
+    rumoGps: Float?,
     temPermissao: Boolean,
     onPedirLocalizacao: () -> Unit,
+    favoritas: Set<String>,
     onAbrir: (Repetidora) -> Unit,
 ) {
+    // Seta de cada repetidora em relação à direção do aparelho (GPS em movimento, bússola parado).
+    val rumoAparelho by rememberRumoAparelho(posicao, rumoGps)
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(12.dp),
@@ -159,7 +193,9 @@ fun TelaLista(
                 )
             }
         }
-        items(resultados, key = { it.repetidora.chave }) { r -> ItemRepetidora(r, onAbrir) }
+        items(resultados, key = { it.repetidora.chave }) { r ->
+            ItemRepetidora(r, r.repetidora.chave in favoritas, rumoAparelho, onAbrir)
+        }
     }
 }
 
@@ -181,18 +217,25 @@ private fun AvisoLocalizacao(temPermissao: Boolean, onPedirLocalizacao: () -> Un
 }
 
 @Composable
-private fun ItemRepetidora(r: Resultado, onAbrir: (Repetidora) -> Unit) {
+private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?, onAbrir: (Repetidora) -> Unit) {
     val rep = r.repetidora
+    // Fora do ar: esmaecida (item 12 do backlog).
     Card(
-        Modifier.fillMaxWidth().clickable { onAbrir(rep) },
+        Modifier.fillMaxWidth().alpha(if (rep.estado == Estado.FORA_DO_AR) 0.45f else 1f).clickable { onAbrir(rep) },
         colors = CardDefaults.cardColors(containerColor = Cartao),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (favorita) Text("★ ", color = Amarelo, style = MaterialTheme.typography.titleMedium)
+                    SinalEstado(rep.estado)
                     Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
                     Selo(rep.banda.nome)
+                    rep.modos.filter { it != "FM" }.forEach {
+                        Spacer(Modifier.width(4.dp))
+                        Selo(it)
+                    }
                     if (rep.satelite) {
                         Spacer(Modifier.width(4.dp))
                         Selo("Satélite")
@@ -216,7 +259,11 @@ private fun ItemRepetidora(r: Resultado, onAbrir: (Repetidora) -> Unit) {
             if (r.distanciaKm != null && r.rumoGraus != null) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(Geo.formatarDistancia(r.distanciaKm), fontWeight = FontWeight.Bold)
-                    Text(Geo.pontoCardeal(r.rumoGraus), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Seta(anguloSeta(r.rumoGraus, rumoAparelho?.toDouble()).toFloat())
+                        Spacer(Modifier.width(4.dp))
+                        Text(Geo.pontoCardeal(r.rumoGraus), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }
@@ -229,5 +276,28 @@ fun Selo(texto: String) {
         texto,
         Modifier.background(Azul.copy(alpha = 0.25f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
         style = MaterialTheme.typography.labelSmall,
+    )
+}
+
+/**
+ * Sinal da última aferição (item 13 do backlog): verde de positivo no ar, vermelho de negativo fora do ar.
+ * Não aferida não mostra nada.
+ */
+@Composable
+fun SinalEstado(estado: Estado, comTexto: Boolean = false) {
+    val (simbolo, texto, cor) = when (estado) {
+        Estado.NO_AR -> Triple("✔", "No ar", Verde)
+        Estado.FORA_DO_AR -> Triple("✖", "Fora do ar", Vermelho)
+        Estado.NAO_AFERIDA -> return
+    }
+    Text(
+        if (comTexto) "$simbolo $texto" else simbolo,
+        Modifier
+            .padding(end = 6.dp)
+            .background(cor.copy(alpha = 0.22f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+        color = cor,
+        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelMedium,
     )
 }

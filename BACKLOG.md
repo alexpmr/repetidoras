@@ -1,37 +1,38 @@
 # Backlog
 
 ## Onde estamos
-Versão 0.1.0 (primeira): lista por distância, filtros por banda/estado/raio/satélite, detalhe e mapa, com a base da
-planilha da Anatel embutida.
+Versão 0.2.0 (primeira na Google Play, teste fechado): itens 1 (filtro por modo), 6, 7, 8 e 9 feitos; tom e
+verificações das fontes D-STAR e LABRE-DF na base empacotada. Pendentes: 1 (DMR/C4FM sem fonte), 2 (precisa da API do
+site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 
 ## Próximos itens
-1. Filtro por modo (FM, DMR, D-STAR, C4FM/Fusion, Echolink…) e tom CTCSS/DCS: a planilha da Anatel não traz esses
+1. [feito na 0.2.0 para FM e D-STAR] Filtro por modo (FM, DMR, D-STAR, C4FM/Fusion, Echolink…) e tom CTCSS/DCS: a planilha da Anatel não traz esses
    dados; precisa de uma fonte complementar.
-2. Indicar funcionamento da repetidora (funcionando / fora do ar / com problema), com envio para o site
+2. [feito na 0.3.0] Indicar funcionamento da repetidora (funcionando / fora do ar / com problema), com envio para o site
    www.pt2vhf.com e contagem dos relatos recentes no app.
 3. Página www.pt2vhf.com/repetidoras e aviso de nova versão (como no PT2VHF APRS).
 4. APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).
 5. Versão iOS.
-6. Mostrar em lista e em mapa onde a pessoa está e onde as repetidoras estão; permitir filtros e mostrar tudo por
+6. [feito na 0.2.0] Mostrar em lista e em mapa onde a pessoa está e onde as repetidoras estão; permitir filtros e mostrar tudo por
    padrão (sem filtro ativo). Em boa parte já atendido na 0.1.0 (lista, mapa com a posição, filtros, tudo por padrão);
    conferir no aparelho.
-7. Tela de abertura (splash) conforme `docs/inspiracao/item7-splash.png`: torre com ondas, "PT2VHF Repetidoras",
+7. [feito na 0.2.0] Tela de abertura (splash) conforme `docs/inspiracao/item7-splash.png`: torre com ondas, "PT2VHF Repetidoras",
    "Repetidoras do Radioamadorismo no Brasil", mapa do Brasil, Brasília ao pôr do sol, "Rede Brasileira de Repetidoras
    do Radioamadorismo" e "Powered by PT2VHF".
-8. Cadastro obrigatório do indicativo da pessoa no primeiro uso, enviado ao site www.pt2vhf.com para saber quem está
+8. [feito na 0.2.0] Cadastro obrigatório do indicativo da pessoa no primeiro uso, enviado ao site www.pt2vhf.com para saber quem está
    usando o app, como nos outros apps PT2VHF.
-9. Na parte superior do app, mostrar a quantidade de repetidoras cadastradas. A 0.1.0 já mostra "X de Y repetidoras"
+9. [feito na 0.2.0] Na parte superior do app, mostrar a quantidade de repetidoras cadastradas. A 0.1.0 já mostra "X de Y repetidoras"
    abaixo do título; conferir se atende ou se deve ficar mais destacado.
-10. "Abrir no mapa" no detalhe abre o navegador padrão do celular em vez de um app de mapas com a repetidora
+10. [feito na 0.4.0] "Abrir no mapa" no detalhe abre o navegador padrão do celular em vez de um app de mapas com a repetidora
     marcada. Abrir o app de mapas (ou o mapa do próprio app) já com a repetidora plotada. (Alex, 15/12)
-11. Ao fechar o app (voltar na tela principal), ele continua em segundo plano. Pedir confirmação ("Deseja fechar o
+11. [feito na 0.4.0] Ao fechar o app (voltar na tela principal), ele continua em segundo plano. Pedir confirmação ("Deseja fechar o
     app?") e, confirmando, encerrar de fato. (Alex, 15/12)
-12. Quando uma repetidora for sinalizada como fora do ar, mostrá-la esmaecida (lista e mapa) com uma indicação
+12. [feito na 0.4.0] Quando uma repetidora for sinalizada como fora do ar, mostrá-la esmaecida (lista e mapa) com uma indicação
     negativa. (Alex, 15/12)
-13. Toda repetidora aferida mostra um sinal: verde de positivo (no ar) ou vermelho de negativo (fora do ar). Incluir
+13. [feito na 0.4.0] Toda repetidora aferida mostra um sinal: verde de positivo (no ar) ou vermelho de negativo (fora do ar). Incluir
     um filtro com as opções "todas", "no ar" e "desligadas"; padrão "todas". (Alex, 15/12)
-14. Filtro de modo: FM e D-STAR são coisas distintas, mas hoje o filtro permite escolher ambas ao mesmo tempo.
+14. [feito na 0.4.0] Filtro de modo: FM e D-STAR são coisas distintas, mas hoje o filtro permite escolher ambas ao mesmo tempo.
     Separar os modos (escolha de um modo por vez) e incluir também DMR e C4FM. Os modos ficam abaixo das bandas
     no painel de filtros. (Alex, 15/12)
-15. Direção do aparelho (bússola do detalhe e setas da lista): usar primariamente o rumo do GPS (bearing do
+15. [feito na 0.4.0] Direção do aparelho (bússola do detalhe e setas da lista): usar primariamente o rumo do GPS (bearing do
     deslocamento); usar o magnetômetro só quando estiver parado. (Alex, 15/12)

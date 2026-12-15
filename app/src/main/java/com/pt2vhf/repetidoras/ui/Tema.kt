@@ -11,6 +11,8 @@ val Cartao = Color(0xFF16222F)
 val Amarelo = Color(0xFFF5C400)
 val Azul = Color(0xFF2F86D6)
 val TextoFraco = Color(0xFF9AA8B8)
+val Verde = Color(0xFF3FB950)
+val Vermelho = Color(0xFFE5484D)
 
 @Composable
 fun TemaPt2vhf(conteudo: @Composable () -> Unit) {

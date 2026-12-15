@@ -1,0 +1,17 @@
+# Extrato de https://labredf.org.br/repetidoras (lista da LABRE-DF com verificações dos colegas), lido em 2026-12-14.
+# Colunas: indicativo;uf;cidade;escuta (MHz);shift (MHz);tom (Hz, vazio = sem subtom);obs;grid;verificada_em (AAAA-MM-DD);verificada_por
+PT2GDX;DF;Santa Maria;145.29;-0.6;88.5;;;2026-11-26;PT2CFA
+PT2CRA;DF;Brasília;146.81;-0.6;;;GH64cg;2026-12-10;PT2PAG
+PT2GPF;DF;Gama;146.83;-0.6;100.0;;GH64aa;2026-12-13;PP2DX
+PT2AAT;DF;Brasília;146.95;-0.6;88.5;;GH64bh;2026-12-10;PT2PAG
+;DF;Rodeador;147.33;+0.6;;;GH54wj;2026-12-10;PT2PAG
+PT2GDX;DF;Santa Maria;439.975;-5;88.5;;;2026-12-10;PT2PAG
+PP2RX;GO;Senador Canedo;145.23;-0.6;;;;2026-12-08;PP2EL
+PP2JBV;GO;Goiânia;145.25;-0.6;;;GH53hg;2026-12-14;
+PP2MTL;GO;Jardim Ingá;145.41;-0.6;;;;2026-02-16;
+PP2CLK;GO;Cristalina;145.49;-0.6;88.5;;;2026-11-26;PT2CFA
+PP2RPP;GO;Pirineus;146.67;-0.6;;;GH54ne;2026-12-13;PP2RON
+PP2CB;GO;Goiânia;146.71;-0.6;;PTT 2 s antes de falar;;2026-12-09;
+PP2SP;GO;Anápolis;146.79;-0.6;;;;2026-12-09;
+PP2RPT;GO;Goiânia;147.0;+0.6;;;;2026-12-05;PP2REI
+PP2RDB;GO;Caldas Novas;147.18;+0.6;77.0;;;;
