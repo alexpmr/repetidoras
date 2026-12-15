@@ -31,3 +31,5 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
     negativa. (Alex, 15/12)
 13. Toda repetidora aferida mostra um sinal: verde de positivo (no ar) ou vermelho de negativo (fora do ar). Incluir
     um filtro com as opções "todas", "no ar" e "desligadas"; padrão "todas". (Alex, 15/12)
+14. Filtro de modo: FM e D-STAR são coisas distintas, mas hoje o filtro permite escolher ambas ao mesmo tempo.
+    Separar os modos (escolha de um modo por vez) e incluir também DMR e C4FM. (Alex, 15/12)
