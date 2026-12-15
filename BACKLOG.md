@@ -55,3 +55,10 @@ planilha da Anatel embutida.
     Regra: contam só as aferições dos últimos 30 dias, uma por indicativo (a mais recente de cada um); vale a maioria
     nessa janela; empate decide a aferição mais recente. No detalhe, mostrar a contagem quando houver divergência
     (ex.: "2 no ar, 1 fora"). Filtro "só confirmadas" na lista. Prazo de 30 dias ajustável. (Alex, 15/12)
+21. Consulta de radioamadores (callbook), com os dados da tabela anatel_radioamador do site:
+    - Consulta só por indicativo exato (ex.: PT2ABC) mostra nome, cidade, UF, classe e situação da licença. Sem busca
+      por nome e sem listagem, para não dar para copiar a base.
+    - Só para quem está logado como radioamador (não visitante), com limite de consultas por conta.
+    - Nunca mostrar CPF nem Fistel, nem mascarados.
+    - Pedido de retirada: o radioamador pode pedir para não aparecer (LGPD).
+    - Tocar no indicativo de quem aferiu uma repetidora (histórico) ou no ranking abre a ficha. (Alex, 15/12)
