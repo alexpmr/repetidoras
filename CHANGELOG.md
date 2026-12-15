@@ -1,13 +1,15 @@
 # Changelog
 
-## 0.5.0 (versionCode 7)
-- A base não vem mais dentro do app: no primeiro uso, depois do indicativo, o app pede o login (código por e-mail),
-  baixa as repetidoras do Brasil todo e guarda no aparelho. Depois busca só o que mudou; sem internet usa a cópia salva.
-- Trocar o indicativo pede novo login.
+## 0.6.0 (versionCode 8)
 - Ao aferir, dá para deixar uma observação. Novo "Sugerir correção" (frequência de escuta/transmissão, tom, modo,
   observação), que vale quando outros 2 colegas confirmarem.
 - "Observações e histórico" no detalhe: o changelog da repetidora com o indicativo de quem fez cada coisa, e botões
   para confirmar ou recusar as sugestões pendentes.
+
+## 0.5.0 (versionCode 7)
+- A base não vem mais dentro do app: no primeiro uso, depois do indicativo, o app pede o login (código por e-mail),
+  baixa as repetidoras do Brasil todo e guarda no aparelho. Depois busca só o que mudou; sem internet usa a cópia salva.
+- Trocar o indicativo pede novo login.
 - Com o app aberto, sincroniza com o site a cada 5 minutos: aferições feitas por outros chegam sem reabrir o app.
 ## 0.4.0 (versionCode 6)
 - "Ver no mapa" no detalhe abre o mapa do próprio app, centrado na repetidora, em vez do navegador.
