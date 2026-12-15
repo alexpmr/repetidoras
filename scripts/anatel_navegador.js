@@ -47,9 +47,21 @@
   const hoje = new Date().toISOString().slice(0, 10);
   const s = v => { v = (v ?? '').trim(); return v === '' || v === 'N/I' ? 'NULL' : "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "''") + "'"; };
   const d = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((v ?? '').trim()); return m ? `'${m[3]}-${m[2]}-${m[1]}'` : 'NULL'; };
+  // CSV com ';' e campos entre aspas (repetidoras com várias frequências vêm "f1;f2").
+  const campos = l => {
+    const out = []; let cur = '', q = false;
+    for (let i = 0; i < l.length; i++) {
+      const ch = l[i];
+      if (q) { if (ch === '"') { if (l[i + 1] === '"') { cur += '"'; i++; } else q = false; } else cur += ch; }
+      else if (ch === '"') q = true;
+      else if (ch === ';') { out.push(cur); cur = ''; }
+      else cur += ch;
+    }
+    out.push(cur); return out;
+  };
   const vals = [];
   for (const l of linhas) {
-    const c = l.split(';');
+    const c = campos(l);
     const ind = (c[5] || '').trim().toUpperCase();
     if (!ind || ind === 'N/I') continue;
     vals.push(`(${[s(c[0]), s(c[1]), s(c[2]), s(c[3]), s(c[4]), s(ind), s(c[6]), s(c[7]), s(c[8]), s(c[9]), s(c[10]),
