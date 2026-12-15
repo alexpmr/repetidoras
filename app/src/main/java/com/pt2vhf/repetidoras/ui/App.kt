@@ -37,6 +37,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
 import com.pt2vhf.repetidoras.core.Filtro
 import com.pt2vhf.repetidoras.core.Posicao
@@ -77,24 +79,34 @@ fun AppRepetidoras(
         carregada = true
     }
     // Com login: sem cópia baixa o Brasil todo; com cópia só o que mudou. Erros não atrapalham quem já tem a base.
+    // Depois repete a cada 5 min (limite do site) com o app na tela, para as aferições dos outros chegarem logo.
+    val ciclo = LocalLifecycleOwner.current.lifecycle
     LaunchedEffect(carregada, token, tentativa) {
-        val t = token ?: return@LaunchedEffect
         if (!carregada) return@LaunchedEffect
-        sincronizando = true
-        erroBase = null
-        try {
-            val nova = withContext(Dispatchers.IO) { armazem.sincronizar(base, t) }
-            if (nova != null) base = nova
-        } catch (e: ErroApi) {
-            when (e.codigo) {
-                "token" -> { registro.token = null; token = null }
-                "limite" -> if (base == null) erroBase = "Limite de downloads da base atingido para hoje. Tente de novo amanhã."
-                else -> if (base == null) erroBase = e.message
+        var primeira = true
+        while (true) {
+            val t = token ?: return@LaunchedEffect
+            if (primeira || ciclo.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+                if (primeira) sincronizando = true
+                erroBase = null
+                try {
+                    val nova = withContext(Dispatchers.IO) { armazem.sincronizar(base, t) }
+                    if (nova != null) base = nova
+                } catch (e: ErroApi) {
+                    when (e.codigo) {
+                        "token" -> { registro.token = null; token = null; return@LaunchedEffect }
+                        "limite" -> if (base == null) erroBase = "Limite de downloads da base atingido para hoje. Tente de novo amanhã."
+                        else -> if (base == null) erroBase = e.message
+                    }
+                } catch (_: Exception) {
+                    if (base == null) erroBase = "Sem conexão com o site. Conecte-se à internet para baixar as repetidoras."
+                } finally {
+                    sincronizando = false
+                }
+                if (base == null) return@LaunchedEffect // sem base: espera o "Tentar de novo"
+                primeira = false
             }
-        } catch (_: Exception) {
-            if (base == null) erroBase = "Sem conexão com o site. Conecte-se à internet para baixar as repetidoras."
-        } finally {
-            sincronizando = false
+            delay(5 * 60_000L + 10_000L)
         }
     }
     var aba by rememberSaveable { mutableIntStateOf(0) }

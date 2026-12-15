@@ -4,6 +4,7 @@
 - A base não vem mais dentro do app: no primeiro uso, depois do indicativo, o app pede o login (código por e-mail),
   baixa as repetidoras do Brasil todo e guarda no aparelho. Depois busca só o que mudou; sem internet usa a cópia salva.
 - Trocar o indicativo pede novo login.
+- Com o app aberto, sincroniza com o site a cada 5 minutos: aferições feitas por outros chegam sem reabrir o app.
 ## 0.4.0 (versionCode 6)
 - "Ver no mapa" no detalhe abre o mapa do próprio app, centrado na repetidora, em vez do navegador.
 - Voltar na tela principal pergunta "Fechar o app?" e, confirmando, fecha de fato (sai também dos recentes).
