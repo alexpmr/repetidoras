@@ -46,3 +46,13 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
     segunda-feira). (Alex, 15/12)
 19. Avisar, a cada semana, quando a Anatel licenciar uma repetidora nova (mesma fonte da tabela anatel_radioamador).
     (Alex, 15/12)
+20. Selo de confiança em cada repetidora (lista e detalhe), calculado com o que o banco já tem:
+    - Verde, "confirmada": a maioria das aferições recentes diz no ar (ex.: "No ar, confirmada por 3 colegas, a última
+      há 5 dias").
+    - Amarelo, "sem confirmação recente": nenhuma aferição na janela, ou dados só das fontes (Anatel, LABRE, dstar);
+      mostra o último estado conhecido.
+    - Vermelho, "provavelmente fora": a maioria recente diz fora do ar, ou licença vencida na Anatel (item 18).
+    - Cinza, "nunca aferida": sem nenhuma aferição.
+    Regra: contam só as aferições dos últimos 30 dias, uma por indicativo (a mais recente de cada um); vale a maioria
+    nessa janela; empate decide a aferição mais recente. No detalhe, mostrar a contagem quando houver divergência
+    (ex.: "2 no ar, 1 fora"). Filtro "só confirmadas" na lista. Prazo de 30 dias ajustável. (Alex, 15/12)
