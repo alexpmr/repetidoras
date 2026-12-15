@@ -43,22 +43,44 @@ def observacao(r):
 
 
 def anteriores():
-    """Repetidoras do JSON do último commit, por id interno (vazio se não houver git)."""
+    """Repetidoras do JSON do último commit (vazio se não houver git)."""
     try:
         rel = ENTRADA.resolve().relative_to(RAIZ)
         txt = subprocess.run(["git", "-C", str(RAIZ), "show", f"HEAD:{rel.as_posix()}"], capture_output=True,
                              check=True, text=True).stdout
-        return {r["id"]: r for r in json.loads(txt)["repetidoras"]}
+        return json.loads(txt)["repetidoras"]
     except (subprocess.CalledProcessError, ValueError, OSError):
-        return {}
+        return []
+
+
+def pares_antes_depois(antes, reps):
+    """Casa cada repetidora com a sua versão anterior. O "id" interno se repete (mesma estação com várias
+    frequências), então o grupo é id + posição; dentro do grupo, primeiro as que não mudaram de frequência e,
+    se sobrar exatamente uma de cada lado, essas duas."""
+    grupo = lambda r: (r["id"], r["lat"], r["lon"], r["indicativo"], r.get("uf"))
+    velhos = {}
+    for a in antes:
+        velhos.setdefault(grupo(a), []).append(a)
+    novos = {}
+    for r in reps:
+        novos.setdefault(grupo(r), []).append(r)
+    for g, rs in novos.items():
+        vs = list(velhos.get(g, []))
+        sobra = []
+        for r in rs:
+            a = next((a for a in vs if (a["tx"], a["rx"]) == (r["tx"], r["rx"])), None)
+            if a:
+                vs.remove(a)
+                yield a, r
+            else:
+                sobra.append(r)
+        if len(sobra) == 1 and len(vs) == 1:
+            yield vs[0], sobra[0]
 
 
 def renomeacoes(reps):
-    antes, partes = anteriores(), []
-    for r in reps:
-        a = antes.get(r["id"])
-        if not a or a["indicativo"] != r["indicativo"] or a.get("uf") != r.get("uf"):
-            continue
+    partes = []
+    for a, r in pares_antes_depois(anteriores(), reps):
         mudou = [(c, a.get(c), r.get(c)) for c in ("tx", "rx", "cidade") if a.get(c) != r.get(c)]
         if not mudou:
             continue
@@ -66,13 +88,17 @@ def renomeacoes(reps):
                  f" AND r.rx_estacao={sql(a['rx'])} AND r.cidade={sql(a.get('cidade', ''))} AND r.removida = 0"
                  " AND r.criado_por IS NULL AND NOT EXISTS (SELECT 1 FROM historico u WHERE u.repetidora_id = r.id"
                  " AND u.indicativo IS NOT NULL AND u.acao = 'ajuste' AND u.situacao = 'aplicada')")
+        # Só renomeia se a chave nova estiver livre (senão a carga reativa a linha que já tem essa chave)
+        livre = (f"NOT EXISTS (SELECT 1 FROM (SELECT indicativo, tx_estacao, rx_estacao, uf, cidade FROM repetidoras) x "
+                 f"WHERE x.indicativo={sql(r['indicativo'])} AND x.tx_estacao={sql(r['tx'])} AND x.rx_estacao={sql(r['rx'])}"
+                 f" AND x.uf={sql(r.get('uf', ''))} AND x.cidade={sql(r.get('cidade', ''))})")
         for c, velho, novo in mudou:
             campo = {"tx": "tx_estacao", "rx": "rx_estacao"}.get(c, c)
             partes.append("INSERT INTO historico (repetidora_id, acao, campo, valor_antigo, valor_novo, comentario) "
                           f"SELECT r.id, 'ajuste', '{campo}', {sql(str(velho))}, {sql(str(novo))}, "
-                          f"'correção pela Anatel (dados abertos)' FROM repetidoras r WHERE {chave};")
+                          f"'correção pela Anatel (dados abertos)' FROM repetidoras r WHERE {chave} AND {livre};")
         partes.append(f"UPDATE IGNORE repetidoras r SET r.tx_estacao={sql(r['tx'])}, r.rx_estacao={sql(r['rx'])}, "
-                      f"r.cidade={sql(r.get('cidade', ''))} WHERE {chave};")
+                      f"r.cidade={sql(r.get('cidade', ''))} WHERE {chave} AND {livre};")
     return partes
 
 
