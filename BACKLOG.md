@@ -23,3 +23,5 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
    usando o app, como nos outros apps PT2VHF.
 9. [feito na 0.2.0] Na parte superior do app, mostrar a quantidade de repetidoras cadastradas. A 0.1.0 já mostra "X de Y repetidoras"
    abaixo do título; conferir se atende ou se deve ficar mais destacado.
+10. "Abrir no mapa" no detalhe abre o navegador padrão do celular em vez de um app de mapas com a repetidora
+    marcada. Abrir o app de mapas (ou o mapa do próprio app) já com a repetidora plotada. (Alex, 15/12)
