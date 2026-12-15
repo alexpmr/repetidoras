@@ -63,6 +63,8 @@ dependencies {
     implementation("androidx.core:core-ktx:1.15.0")
     // Aviso de versão nova aprovada na Google Play (In-App Updates).
     implementation("com.google.android.play:app-update-ktx:2.1.0")
+    // A biblioteca da Play traz um Fragment antigo; o registerForActivityResult exige 1.3.0 ou mais.
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.compose.ui:ui")
