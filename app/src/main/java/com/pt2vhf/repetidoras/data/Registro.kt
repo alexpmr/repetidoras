@@ -14,6 +14,20 @@ class Registro(contexto: Context) {
         get() = prefs.getString("indicativo", null)
         set(valor) { prefs.edit().putString("indicativo", valor).apply() }
 
+    /** Token da API do site (login por indicativo + código por e-mail). */
+    var token: String?
+        get() = prefs.getString("token", null)
+        set(valor) { prefs.edit().putString("token", valor).apply() }
+
+    var email: String?
+        get() = prefs.getString("email", null)
+        set(valor) { prefs.edit().putString("email", valor).apply() }
+
+    /** Chaves (Repetidora.chave) das repetidoras favoritas. */
+    var favoritas: Set<String>
+        get() = prefs.getStringSet("favoritas", emptySet())?.toSet() ?: emptySet()
+        set(valor) { prefs.edit().putStringSet("favoritas", valor).apply() }
+
     /**
      * Informa ao site só o indicativo (nunca a posição), na mesma consulta de versão dos outros apps.
      * Falhas são ignoradas: o app funciona sem internet.

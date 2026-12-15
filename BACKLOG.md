@@ -8,7 +8,7 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 ## Próximos itens
 1. [feito na 0.2.0 para FM e D-STAR] Filtro por modo (FM, DMR, D-STAR, C4FM/Fusion, Echolink…) e tom CTCSS/DCS: a planilha da Anatel não traz esses
    dados; precisa de uma fonte complementar.
-2. Indicar funcionamento da repetidora (funcionando / fora do ar / com problema), com envio para o site
+2. [feito na 0.3.0] Indicar funcionamento da repetidora (funcionando / fora do ar / com problema), com envio para o site
    www.pt2vhf.com e contagem dos relatos recentes no app.
 3. Página www.pt2vhf.com/repetidoras e aviso de nova versão (como no PT2VHF APRS).
 4. APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).

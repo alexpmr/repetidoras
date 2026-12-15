@@ -24,7 +24,6 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -32,11 +31,12 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
-import com.pt2vhf.repetidoras.core.BaseRepetidoras
 import com.pt2vhf.repetidoras.core.Filtro
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.filtrar
+import com.pt2vhf.repetidoras.data.Base
+import com.pt2vhf.repetidoras.data.Registro
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.withContext
@@ -51,10 +51,20 @@ fun AppRepetidoras(
     onIndicativo: (String) -> Unit,
 ) {
     val contexto = LocalContext.current
-    val base by produceState<List<Repetidora>?>(null) {
-        value = withContext(Dispatchers.IO) {
-            BaseRepetidoras.ler(contexto.assets.open("repetidoras.json").bufferedReader().use { it.readText() })
-        }
+    val armazem = remember { Base(contexto) }
+    val registro = remember { Registro(contexto) }
+    var base by remember { mutableStateOf<List<Repetidora>?>(null) }
+    var favoritas by remember { mutableStateOf(registro.favoritas) }
+    var sincronizando by remember { mutableStateOf(false) }
+
+    // Base local na hora (funciona sem internet); depois busca no site o que mudou.
+    LaunchedEffect(Unit) {
+        val local = withContext(Dispatchers.IO) { armazem.carregar() }
+        base = local
+        sincronizando = true
+        val nova = withContext(Dispatchers.IO) { runCatching { armazem.sincronizar(local) }.getOrNull() }
+        if (nova != null) base = nova
+        sincronizando = false
     }
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var filtro by remember { mutableStateOf(Filtro()) }
@@ -81,14 +91,26 @@ fun AppRepetidoras(
     }
 
     val lista = base
-    val resultados = remember(lista, filtro, posicao) { lista?.let { filtrar(it, filtro, posicao) } ?: emptyList() }
+    val resultados = remember(lista, filtro, posicao, favoritas) {
+        lista?.let { filtrar(it, filtro, posicao, favoritas) } ?: emptyList()
+    }
     val modos = remember(lista) { lista?.flatMap { it.modos }?.distinct()?.sorted() ?: emptyList() }
     val ufs = remember(lista) { lista?.map { it.uf }?.filter { it.isNotBlank() }?.distinct()?.sorted() ?: emptyList() }
     val detalhe = selecionada?.let { chave -> lista?.firstOrNull { it.chave == chave } }
 
     if (detalhe != null) {
         BackHandler { selecionada = null }
-        TelaDetalhe(detalhe, posicao, onVoltar = { selecionada = null })
+        TelaDetalhe(
+            detalhe,
+            posicao,
+            favorita = detalhe.chave in favoritas,
+            onFavorita = {
+                favoritas = if (detalhe.chave in favoritas) favoritas - detalhe.chave else favoritas + detalhe.chave
+                registro.favoritas = favoritas
+            },
+            onAtualizada = { nova -> base = base?.let { armazem.atualizar(it, nova) } },
+            onVoltar = { selecionada = null },
+        )
         return
     }
 
@@ -107,6 +129,9 @@ fun AppRepetidoras(
                                 color = Amarelo,
                                 fontWeight = FontWeight.SemiBold,
                             )
+                            if (sincronizando) {
+                                Text("Atualizando com o site…", style = MaterialTheme.typography.labelSmall, color = TextoFraco)
+                            }
                         }
                     }
                 },
@@ -137,9 +162,9 @@ fun AppRepetidoras(
                 Column(Modifier.fillMaxSize()) {
                     PainelFiltros(filtro, ufs, modos, temPosicao = posicao != null, onMudar = { filtro = it })
                     if (aba == 0) {
-                        TelaLista(resultados, posicao, temPermissao, onPedirLocalizacao, onAbrir = { selecionada = it.chave })
+                        TelaLista(resultados, posicao, temPermissao, onPedirLocalizacao, favoritas, onAbrir = { selecionada = it.chave })
                     } else {
-                        TelaMapa(resultados, posicao, temPermissao, onAbrir = { selecionada = it.chave })
+                        TelaMapa(resultados, posicao, temPermissao, favoritas, onAbrir = { selecionada = it.chave })
                     }
                 }
             }

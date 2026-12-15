@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.3.0 (versionCode 5)
+- Sincronização com o site www.pt2vhf.com: o app baixa só o que mudou e apaga as removidas; sem internet usa a
+  cópia local.
+- Indicar funcionamento ("Está no ar" / "Fora do ar") na tela de detalhe, com login pelo indicativo e código por e-mail.
+- Favoritas: estrela no detalhe, filtro "★ Favoritas", favoritas no topo da lista e em amarelo no mapa.
+- Bússola na tela de detalhe, com a seta apontando para a repetidora.
+- Seta de direção em cada repetidora da lista (relativa ao aparelho quando há bússola).
+- Nome do app no telefone: "Repetidoras".
+- Base com 1.290 repetidoras.
+
 ## 0.2.2 (versionCode 4)
 - Cadastro do indicativo: o teclado não esconde mais o campo nem o botão, e o texto da tela ficou legível.
 - O app mostra só o indicativo (ex.: PT2DIG), sem o código interno (-000, -DSTAR, -LABREDF).

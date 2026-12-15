@@ -15,6 +15,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.Star
+import androidx.compose.material.icons.outlined.Star
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -29,6 +31,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
@@ -40,7 +44,6 @@ import androidx.compose.ui.unit.dp
 import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
-import com.pt2vhf.repetidoras.core.formatarData
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.core.formatarShift
 import com.pt2vhf.repetidoras.core.formatarTom
@@ -49,7 +52,15 @@ import kotlin.math.roundToInt
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
+fun TelaDetalhe(
+    r: Repetidora,
+    posicao: Posicao?,
+    favorita: Boolean,
+    onFavorita: () -> Unit,
+    onAtualizada: (Repetidora) -> Unit,
+    onVoltar: () -> Unit,
+) {
+    val rumoAparelho by rememberRumoAparelho(posicao)
     val contexto = LocalContext.current
     val area = LocalClipboardManager.current
     val resumo = "${r.indicativo} ${r.cidade}-${r.uf}: escuta ${formatarMhz(r.escuta)} MHz, " +
@@ -64,6 +75,13 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
                     IconButton(onClick = onVoltar) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Voltar") }
                 },
                 actions = {
+                    IconButton(onClick = onFavorita) {
+                        Icon(
+                            if (favorita) Icons.Filled.Star else Icons.Outlined.Star,
+                            if (favorita) "Tirar das favoritas" else "Marcar como favorita",
+                            tint = if (favorita) Amarelo else MaterialTheme.colorScheme.onSurface,
+                        )
+                    }
                     IconButton(onClick = {
                         val envio = Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, resumo)
                         contexto.startActivity(Intent.createChooser(envio, "Compartilhar repetidora"))
@@ -105,15 +123,31 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+                Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    val rumo = posicao?.let { Geo.rumoGraus(it.lat, it.lon, r.lat, r.lon) }
+                    Bussola(rumoAparelho, rumo?.toFloat())
+                    Text(
+                        when {
+                            rumo == null -> "Ative a localização para a seta apontar para a repetidora."
+                            rumoAparelho == null -> "Rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (aparelho sem bússola: norte para cima)"
+                            else -> "Siga a seta amarela: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}"
+                        },
+                        Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+
+            CartaoFuncionamento(r, onAtualizada)
+
+            Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     if (posicao != null) {
                         val km = Geo.distanciaKm(posicao.lat, posicao.lon, r.lat, r.lon)
                         val rumo = Geo.rumoGraus(posicao.lat, posicao.lon, r.lat, r.lon)
                         Linha("Distância", "${Geo.formatarDistancia(km)} · ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}")
                         HorizontalDivider()
-                    }
-                    r.verificadaEm?.let {
-                        Linha("Verificada no ar", formatarData(it) + (r.verificadaPor?.let { p -> " por $p" } ?: ""))
                     }
                     r.obs?.let { Linha("Observação", it) }
                     Linha("Indicativo da estação", r.indicativo)
@@ -141,12 +175,13 @@ fun TelaDetalhe(r: Repetidora, posicao: Posicao?, onVoltar: () -> Unit) {
                 }) { Text("Abrir no mapa") }
             }
 
-            Text(
-                (r.fonte?.let { "Fonte complementar: $it. " } ?: "") +
-                    (if (r.verificadaEm == null) "O funcionamento ainda não foi verificado." else ""),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+            r.fonte?.let {
+                Text(
+                    "Fonte complementar: $it.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
 }
