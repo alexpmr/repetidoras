@@ -109,6 +109,9 @@ def distancia_km(lat1, lon1, lat2, lon2):
     return 12742 * math.asin(math.sqrt(a))
 
 
+# Frequências que não existem, confirmadas pelo Alex: (indicativo, escuta em MHz)
+REMOVER = {("PT2RPT", 439.875), ("PT2RPT", 439.9)}  # na banda de 70 cm a PT2RPT é só a 439,850 (15/12)
+
 # Erros de digitação de indicativo no dstar.com.br, confirmados pelo Alex: (indicativo, UF) -> correto
 CORRECOES_DSTAR = {("PT2GPE", "DF"): "PT2GPF"}  # 147,21 em Brasília é a PT2GPF da Anatel (15/12)
 
@@ -387,6 +390,9 @@ def main():
     if DSTAR.exists():
         aplicar_dstar(saida, avisos)
     remover_duplicatas(saida, avisos)
+    antes = len(saida)
+    saida[:] = [r for r in saida if (r["indicativo"], round(r["tx"], 4)) not in REMOVER]
+    avisos.append(f"removidas por correção manual: {antes - len(saida)}")
 
     for r in saida:
         for c in ("_sem_tom", "_dstar", "_labre"):
