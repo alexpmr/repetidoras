@@ -10,10 +10,21 @@ CREATE TABLE IF NOT EXISTS usuarios (
   email          VARCHAR(150) NULL,
   email_confirmado_em DATETIME NULL,
   token_hash     CHAR(64)     NULL COMMENT 'SHA-256 do token do app; nunca o token em claro',
-  papel          ENUM('usuario','moderador','admin') NOT NULL DEFAULT 'usuario',
+  papel          ENUM('usuario','moderador','admin','visitante') NOT NULL DEFAULT 'usuario'
+                 COMMENT 'visitante = "Não sou radioamador": entra só com e-mail, sem aferir nem sugerir',
   bloqueado      TINYINT(1)   NOT NULL DEFAULT 0,
   criado_em      DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
-  ultimo_acesso  DATETIME     NULL
+  ultimo_acesso  DATETIME     NULL,
+  KEY ix_usuarios_email (email)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Visitante: indicativo = 'VIS-' + 8 primeiros hex do SHA-256 do e-mail em minúsculas (cabe em 12).
+
+-- Indicativos de radioamador licenciados na Anatel (só o indicativo), carregados por scripts/anatel_indicativos.py.
+-- O cadastro de radioamador só aceita indicativo que esteja aqui.
+CREATE TABLE IF NOT EXISTS indicativos_anatel (
+  indicativo     VARCHAR(12)  NOT NULL PRIMARY KEY,
+  atualizado_em  DATE         NOT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Códigos de confirmação por e-mail: o app pede um código (indicativo + e-mail), o site envia,
