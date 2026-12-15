@@ -4,9 +4,13 @@
 A carga usa INSERT ... ON DUPLICATE KEY UPDATE pela chave (indicativo, tx, rx, uf, cidade): pode ser rodada de novo
 sem duplicar, e só atualiza campos vindos da planilha/CHIRP (não mexe em situação nem verificações).
 Linhas de carga anterior que não estão mais no JSON (ex.: duplicatas juntadas) ficam com removida = 1.
+Repetidora que mudou de frequência ou de nome de cidade (ex.: correção pela Anatel) mantém a mesma linha no banco:
+compara com o JSON do último commit (git HEAD) pelo "id" interno e gera UPDATE da chave antes da carga, com
+histórico, para não perder aferições nem histórico. Linhas criadas ou ajustadas por usuários não são renomeadas.
 Uso: python3 scripts/json_para_sql.py [entrada.json] [saida.sql]
 """
 import json
+import subprocess
 import sys
 from pathlib import Path
 
@@ -38,6 +42,40 @@ def observacao(r):
     return "; ".join(p for p in partes if p) or None
 
 
+def anteriores():
+    """Repetidoras do JSON do último commit, por id interno (vazio se não houver git)."""
+    try:
+        rel = ENTRADA.resolve().relative_to(RAIZ)
+        txt = subprocess.run(["git", "-C", str(RAIZ), "show", f"HEAD:{rel.as_posix()}"], capture_output=True,
+                             check=True, text=True).stdout
+        return {r["id"]: r for r in json.loads(txt)["repetidoras"]}
+    except (subprocess.CalledProcessError, ValueError, OSError):
+        return {}
+
+
+def renomeacoes(reps):
+    antes, partes = anteriores(), []
+    for r in reps:
+        a = antes.get(r["id"])
+        if not a or a["indicativo"] != r["indicativo"] or a.get("uf") != r.get("uf"):
+            continue
+        mudou = [(c, a.get(c), r.get(c)) for c in ("tx", "rx", "cidade") if a.get(c) != r.get(c)]
+        if not mudou:
+            continue
+        chave = (f"r.indicativo={sql(r['indicativo'])} AND r.uf={sql(r.get('uf', ''))} AND r.tx_estacao={sql(a['tx'])}"
+                 f" AND r.rx_estacao={sql(a['rx'])} AND r.cidade={sql(a.get('cidade', ''))} AND r.removida = 0"
+                 " AND r.criado_por IS NULL AND NOT EXISTS (SELECT 1 FROM historico u WHERE u.repetidora_id = r.id"
+                 " AND u.indicativo IS NOT NULL AND u.acao = 'ajuste' AND u.situacao = 'aplicada')")
+        for c, velho, novo in mudou:
+            campo = {"tx": "tx_estacao", "rx": "rx_estacao"}.get(c, c)
+            partes.append("INSERT INTO historico (repetidora_id, acao, campo, valor_antigo, valor_novo, comentario) "
+                          f"SELECT r.id, 'ajuste', '{campo}', {sql(str(velho))}, {sql(str(novo))}, "
+                          f"'correção pela Anatel (dados abertos)' FROM repetidoras r WHERE {chave};")
+        partes.append(f"UPDATE IGNORE repetidoras r SET r.tx_estacao={sql(r['tx'])}, r.rx_estacao={sql(r['rx'])}, "
+                      f"r.cidade={sql(r.get('cidade', ''))} WHERE {chave};")
+    return partes
+
+
 def main():
     reps = json.loads(ENTRADA.read_text(encoding="utf-8"))["repetidoras"]
     linhas = []
@@ -67,6 +105,7 @@ def main():
         return f"{c}=VALUES({c})"
     atualiza = ",".join(regra(c) for c in COLUNAS if c not in ("indicativo", "rx_estacao", "tx_estacao"))
     partes = ["-- Gerado por scripts/json_para_sql.py; não editar à mão.", "SET NAMES utf8mb4;", "START TRANSACTION;"]
+    partes += renomeacoes(reps)
     # Aferidores da LABRE-DF ("última verificação por"): entram como usuários sem e-mail, para contar no ranking
     aferidores = sorted({r["verificada_por"] for r in reps if r.get("verificada_por")})
     if aferidores:

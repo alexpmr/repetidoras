@@ -17,6 +17,7 @@ ENTRADA = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "data" / "repetidor
 COMPLEMENTOS = RAIZ / "data" / "complementos.csv"
 DSTAR = RAIZ / "data" / "dstar_rpt.csv"
 LABREDF = RAIZ / "data" / "labredf.csv"
+ANATEL = RAIZ / "data" / "anatel_repetidoras.csv"
 SAIDA = Path(sys.argv[2]) if len(sys.argv) > 2 else RAIZ / "app" / "src" / "main" / "assets" / "repetidoras.json"
 
 COORD = re.compile(r"^(\d{2,3})([NSEW])(\d{2})(\d{2})(\d{2})$")
@@ -261,13 +262,20 @@ def aplicar_labredf(saida, avisos):
     avisos.append(f"LABRE-DF: {completadas} completadas, {novas} novas")
 
 
-def prioridade(r):
-    """LABRE-DF (verificada pelos colegas) > dstar.com.br > Anatel (decisão do Alex, 14/12)."""
+def fonte(r):
+    """3 = LABRE-DF (ou verificada pelos colegas), 2 = dstar.com.br, 1 = Anatel."""
     if r["id"].endswith("-LABREDF") or r.get("verificada_em"):
         return 3
     if r["id"].endswith("-DSTAR"):
         return 2
     return 1
+
+
+def prioridade_freq(r):
+    """Frequências: Anatel > LABRE-DF > dstar.com.br (decisão do Alex, 15/12; antes era LABRE > dstar > Anatel)."""
+    if r["id"].endswith("-LABREDF"):
+        return 2
+    return 1 if r["id"].endswith("-DSTAR") else 3
 
 
 def mesma_estacao(a, b):
@@ -280,23 +288,23 @@ def mesma_estacao(a, b):
     freq = (perto(a["tx"], b["tx"]) and perto(a["rx"], b["rx"])) or (perto(a["tx"], b["rx"]) and perto(a["rx"], b["tx"]))
     if not freq:
         return False
-    limite = 1 if prioridade(a) == prioridade(b) else 30
+    limite = 1 if a["id"].endswith(("-DSTAR", "-LABREDF")) == b["id"].endswith(("-DSTAR", "-LABREDF")) and fonte(a) == fonte(b) else 30
     return distancia_km(a["lat"], a["lon"], b["lat"], b["lon"]) < limite
 
 
 def juntar(a, b):
-    """Junta b em a (a fica). Frequências, tom e modo vêm da fonte de maior prioridade;
-    posição e dados da estação, do registro com posição exata (Anatel)."""
-    alta, baixa = (a, b) if prioridade(a) >= prioridade(b) else (b, a)
-    if prioridade(alta) > prioridade(baixa):
-        for c in ("tx", "rx"):
-            a[c] = alta[c]
-        if alta.get("tom") is not None or alta.get("_sem_tom"):
-            a["tom"] = alta.get("tom")
-        for c in ("verificada_em", "verificada_por", "obs"):
-            if alta.get(c):
-                a[c] = alta[c]
-    if a.get("tom") is None and b.get("tom") is not None and not alta.get("_sem_tom"):
+    """Junta b em a (a fica). Frequências da fonte de maior prioridade (Anatel > LABRE-DF > dstar, decisão do
+    Alex de 15/12); tom e aferição da LABRE-DF > dstar (a Anatel não informa tom); posição e dados da estação,
+    do registro com posição exata (Anatel)."""
+    if prioridade_freq(b) > prioridade_freq(a):
+        a["tx"], a["rx"] = b["tx"], b["rx"]
+    tom_alta, tom_baixa = (a, b) if fonte(a) >= fonte(b) else (b, a)
+    if fonte(tom_alta) > fonte(tom_baixa) and (tom_alta.get("tom") is not None or tom_alta.get("_sem_tom")):
+        a["tom"] = tom_alta.get("tom")
+    for c in ("verificada_em", "verificada_por", "obs"):
+        if tom_alta.get(c):
+            a[c] = tom_alta[c]
+    if a.get("tom") is None and b.get("tom") is not None and not tom_alta.get("_sem_tom"):
         a["tom"] = b["tom"]
     modos = [m for x in (a, b) for m in (x.get("modo") or "").split(" + ") if m]
     if modos:
@@ -317,7 +325,7 @@ def banda(f):
 
 def remover_duplicatas(saida, avisos):
     """Junta repetidoras repetidas (mesma estação vinda de fontes diferentes). Fica o registro com posição
-    exata (Anatel), com frequências, tom e modo da fonte de maior prioridade (LABRE-DF > dstar > Anatel)."""
+    exata (Anatel), com frequências da Anatel > LABRE-DF > dstar e tom/modo da LABRE-DF > dstar."""
     removidas, duvidas = [], []
     for i, a in enumerate(saida):
         if a.get("_removida"):
@@ -346,6 +354,146 @@ def remover_duplicatas(saida, avisos):
     avisos.append(f"duplicatas: {len(removidas)} juntadas ({', '.join(removidas)})")
     if duvidas:
         avisos.append(f"duplicatas não juntadas, mais de uma candidata: {', '.join(duvidas)}")
+
+# Deslocamentos usuais (MHz) por banda, para reconhecer um par válido (0 = simplex/cross-band não se checa aqui)
+DESLOCAMENTOS = {0: (0.1,), 1: (0.5, 1.0, 1.6, 2.0), 2: (0.6, 0.0), 3: (1.6,), 4: (5.0, 0.0), 5: (25.0,), 6: (12.0, 20.0, 28.0)}
+
+
+def numeros_anatel(texto):
+    """'1.287,600 / 1.275,600 MHz' -> (1287.6, 1275.6), na ordem em que vieram; None se não ler."""
+    try:
+        a, b = (float(x.strip().replace(".", "").replace(",", "."))
+                for x in texto.replace("MHz", "").replace('"', "").split("/"))
+    except ValueError:
+        return None
+    if min(a, b) < 1:  # "0,147 / 0,146": valor em GHz sem precisão, não dá para saber a frequência
+        return None
+    return tuple(round(x * 1000 if x < 2 else x, 4) for x in (a, b))  # 23 cm em GHz: 1,287 -> 1287
+
+
+def par_anatel(texto):
+    """'147,360 / 147,960' -> (saída, entrada) da repetidora, ou None se o par não fizer sentido (banda ou
+    deslocamento fora do usual). A ordem é corrigida pelo plano de banda (a Anatel às vezes inverte)."""
+    n = numeros_anatel(texto)
+    if not n:
+        return None
+    a, b = n
+    ba, bb = banda(a), banda(b)
+    if ba is None or ba != bb or not any(abs(abs(a - b) - d) < 0.001 for d in DESLOCAMENTOS[ba]):
+        return None
+    if ba == 4 and a < b or ba == 2 and abs(a - b) > 0.001 and not (145.2 <= a <= 145.5 or 146.6 <= a <= 147.4):
+        a, b = b, a  # saída de 70 cm é a mais alta; em 2 m a saída fica em 145,2-145,5 ou 146,6-147,4
+    return a, b
+
+
+def sem_acento(s):
+    import unicodedata
+    return unicodedata.normalize("NFD", s).encode("ascii", "ignore").decode().lower()
+
+
+def nome_igual(curto, longo):
+    """'Jab. Guararapes' e 'Bom Jd da Serra' são 'Jaboatão dos Guararapes' e 'Bom Jardim da Serra'."""
+    tira = lambda s: [w for w in sem_acento(s).replace(".", " ").replace("-", " ").replace("'", " ").split()
+                      if w not in ("de", "do", "da", "dos", "das", "d")]
+    def abrev(x, y):  # letras de x, em ordem, dentro de y, começando pela mesma
+        if not x or x[0] != y[0]:
+            return False
+        it = iter(y)
+        return all(ch in it for ch in x)
+    c, l = tira(curto), tira(longo)
+    return len(c) == len(l) and all(abrev(x, y) for x, y in zip(c, l))
+
+
+def aplicar_anatel(saida, avisos):
+    """Anatel como fonte primária de frequência e cidade (decisão do Alex, 15/12), pelo extrato dos dados abertos
+    (data/anatel_repetidoras.csv). Corrige só o que é seguro; o resto vira aviso para decisão do Alex:
+    - par igual ao da Anatel com saída/entrada invertidas: desinverte;
+    - mesma saída e entrada diferente: usa a entrada da Anatel;
+    - uma só repetidora nossa e uma só da Anatel sem par, na mesma banda (ou a nossa fora de banda) e na mesma
+      cidade: usa a frequência da Anatel, menos se a nossa foi aferida no ar pela LABRE-DF;
+    - cidade abreviada ou sem acento: nome da Anatel. Cidade diferente não muda (a posição é a da planilha)."""
+    anatel = {}
+    with ANATEL.open(encoding="utf-8") as f:
+        for l in csv.DictReader(f, delimiter=";"):
+            anatel.setdefault(l["indicativo"], []).append(l)
+    corrigidas, duvidas, cidades, ilegiveis = [], [], [], 0
+    perto = lambda x, y: abs(x - y) < 0.0006
+    cidade_ok = lambda r, l: l["uf"].upper() == r["uf"] and (
+        sem_acento(l["municipio"]) == sem_acento(r["cidade"]) or nome_igual(r["cidade"], l["municipio"]))
+    for ind, linhas in anatel.items():
+        nossas = [r for r in saida if r["indicativo"] == ind]
+        if not nossas:
+            continue
+        pares, brutos = [], []  # (saída, entrada, linha)
+        for l in linhas:
+            for txt in filter(None, (x.strip() for x in l["frequencias"].split(";"))):
+                p, n = par_anatel(txt), numeros_anatel(txt)
+                if p:
+                    pares.append((*p, l))
+                elif n:
+                    brutos.append((*n, l))
+                else:
+                    ilegiveis += 1
+        livres, casadas, sem_par = list(pares), {}, []
+        # 1ª passada: mesmo par e mesma cidade (indicativo com repetidoras em várias cidades); 2ª: o resto
+        for r in nossas:
+            p = next((p for p in livres if perto(p[0], r["tx"]) and perto(p[1], r["rx"]) and cidade_ok(r, p[2])), None)
+            if p:
+                livres.remove(p)
+                casadas[id(r)] = p[2]
+        for r in nossas:
+            if id(r) in casadas:
+                continue
+            livres.sort(key=lambda p: not cidade_ok(r, p[2]))
+            iguais = lambda p: perto(p[0], r["tx"]) and perto(p[1], r["rx"])
+            p = next((p for p in livres if iguais(p)), None) \
+                or next((p for p in livres if perto(p[1], r["tx"]) and perto(p[0], r["rx"])), None) \
+                or next((p for p in livres if perto(p[0], r["tx"])), None)
+            if p:
+                livres.remove(p)
+                casadas[id(r)] = p[2]
+                if not iguais(p):
+                    corrigidas.append(f"{ind} {r['tx']}/{r['rx']} -> {p[0]}/{p[1]}")
+                    r["tx"], r["rx"] = p[0], p[1]
+                continue
+            b = next((b for b in brutos if (perto(b[0], r["tx"]) and perto(b[1], r["rx"]))
+                      or (perto(b[1], r["tx"]) and perto(b[0], r["rx"]))), None)
+            if b:  # par fora do usual (cross-band, satélite), igual ao nosso: nada a corrigir
+                casadas[id(r)] = b[2]
+                continue
+            sem_par.append(r)
+        for r in sem_par:
+            b = banda(r["tx"])
+            cands = [p for p in livres if (b is None or banda(p[0]) == b) and cidade_ok(r, p[2])]
+            outras = [x for x in sem_par if b is not None and banda(x["tx"]) == b]
+            if len(cands) == 1 and (b is None or len(outras) == 1):
+                p = cands[0]
+                if r.get("verificada_em"):
+                    duvidas.append(f"{ind} {r['tx']}/{r['rx']} {r['cidade']}/{r['uf']}: aferida no ar pela LABRE-DF; Anatel {p[0]}/{p[1]}")
+                    continue
+                livres.remove(p)
+                casadas[id(r)] = p[2]
+                corrigidas.append(f"{ind} {r['tx']}/{r['rx']} -> {p[0]}/{p[1]}")
+                r["tx"], r["rx"] = p[0], p[1]
+            else:
+                mesmas = [p for p in livres + [(*x[:2], x[2]) for x in brutos] if b is None or banda(p[0]) == b]
+                if mesmas:
+                    duvidas.append(f"{ind} {r['tx']}/{r['rx']} {r['cidade']}/{r['uf']}: Anatel "
+                                   + ", ".join(f"{p[0]}/{p[1]} {p[2]['municipio']}/{p[2]['uf']}" for p in mesmas))
+        for r in nossas:
+            l = casadas.get(id(r))
+            if not l or not l["municipio"] or (l["uf"].upper() == r["uf"] and l["municipio"] == r["cidade"]):
+                continue
+            if cidade_ok(r, l):
+                cidades.append(f"{ind} {r['cidade']} -> {l['municipio']}")
+                r["cidade"] = l["municipio"]
+            else:
+                duvidas.append(f"{ind} {r['tx']}/{r['rx']} {r['cidade']}/{r['uf']}: Anatel diz {l['municipio']}/{l['uf']}")
+    avisos.append(f"Anatel: {len(corrigidas)} frequências corrigidas ({', '.join(corrigidas)})")
+    avisos.append(f"Anatel: {len(cidades)} nomes de cidade completados ({', '.join(cidades)})")
+    avisos.append(f"Anatel: {ilegiveis} frequências ilegíveis no arquivo da Anatel (ex.: 0,147 / 0,146), ignoradas")
+    avisos.append(f"Anatel: {len(duvidas)} divergências para o Alex decidir: " + " | ".join(duvidas))
+
 
 # Repetidoras licenciadas na Anatel (tabela anatel_radioamador) que não estão na planilha. Sem coordenadas na Anatel:
 # posição no centro da cidade, marcada como aproximada. (indicativo, rx da estação, tx da estação, lat, lon, cidade, UF)
@@ -403,6 +551,8 @@ def main():
     if DSTAR.exists():
         aplicar_dstar(saida, avisos)
     remover_duplicatas(saida, avisos)
+    if ANATEL.exists():
+        aplicar_anatel(saida, avisos)
     antes = len(saida)
     saida[:] = [r for r in saida if (r["indicativo"], round(r["tx"], 4)) not in REMOVER]
     avisos.append(f"removidas por correção manual: {antes - len(saida)}")
