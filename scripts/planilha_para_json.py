@@ -396,6 +396,8 @@ def main():
 
     for r in saida:
         r["modo"] = r.get("modo") or "FM"  # sem modo indicado = FM (decisão do Alex, 15/12)
+        if "D-STAR" in r["modo"]:
+            r["modo"] = "D-STAR"  # "FM + D-STAR" fica só D-STAR (decisão do Alex, 15/12)
         for c in ("_sem_tom", "_dstar", "_labre"):
             r.pop(c, None)
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
