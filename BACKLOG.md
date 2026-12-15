@@ -75,3 +75,4 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
     app na Play Store. Desde a 0.7.0 o app já pergunta pela atualização da Play (In-App Updates), mas isso depende
     da Play reconhecer a instalação e não oferece o botão para a loja; conferir por que não apareceu e, se preciso,
     usar também a versão publicada pelo site (update.php) como fonte. (Alex, 15/12)
+23. Mostrar a versão do app (ex.: "versão 0.8.0") na tela de abertura (splash). (Alex, 15/12)
