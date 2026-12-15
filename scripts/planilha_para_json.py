@@ -347,6 +347,13 @@ def remover_duplicatas(saida, avisos):
     if duvidas:
         avisos.append(f"duplicatas não juntadas, mais de uma candidata: {', '.join(duvidas)}")
 
+# Repetidoras licenciadas na Anatel (tabela anatel_radioamador) que não estão na planilha. Sem coordenadas na Anatel:
+# posição no centro da cidade, marcada como aproximada. (indicativo, rx da estação, tx da estação, lat, lon, cidade, UF)
+EXTRAS_ANATEL = [
+    ("PY6TXF", 146.25, 146.85, -17.5399, -39.7419, "Teixeira de Freitas", "BA"),  # licenciada em 07/2026
+]
+
+
 def main():
     ws = openpyxl.load_workbook(ENTRADA, read_only=True).active
     linhas = ws.iter_rows(values_only=True)
@@ -382,6 +389,12 @@ def main():
             "cidade": str(campo(linha, "Município Estação") or "").strip(),
             "uf": str(campo(linha, "UF Estação") or "").strip().upper(),
         })
+
+    for ind, rx, tx, lat, lon, cidade, uf in EXTRAS_ANATEL:
+        if not any(r["indicativo"] == ind and abs(r["tx"] - tx) < 0.0005 for r in saida):
+            saida.append({"id": ind + "-ANATEL", "indicativo": ind, "rx": rx, "tx": tx, "satelite": False,
+                          "potencia": None, "altura": None, "altitude": None, "lat": lat, "lon": lon,
+                          "cidade": cidade, "uf": uf, "fonte": "Anatel; posição aproximada"})
 
     if COMPLEMENTOS.exists():
         aplicar_complementos(saida, avisos)
