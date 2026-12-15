@@ -67,6 +67,8 @@ CREATE TABLE IF NOT EXISTS repetidoras (
   criado_em        DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   atualizado_em    DATETIME(3)  NOT NULL DEFAULT CURRENT_TIMESTAMP(3) ON UPDATE CURRENT_TIMESTAMP(3),
   removida         TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'remoção lógica, para o app apagar na sincronização',
+  licenca_validade DATE         NULL COMMENT 'validade da licença na Anatel; NULL = não achada (banco/anatel_licencas.sql)',
+  licenciada_em    DATE         NULL COMMENT 'primeiro licenciamento na Anatel (repetidora nova)',
   -- Um indicativo pode ter várias estações (outras bandas, ou a mesma frequência em outra cidade).
   UNIQUE KEY uk_estacao (indicativo, tx_estacao, rx_estacao, uf, cidade),
   KEY ix_atualizado (atualizado_em),
@@ -120,4 +122,13 @@ CREATE TABLE IF NOT EXISTS confirmacoes (
   PRIMARY KEY (historico_id, indicativo),
   CONSTRAINT fk_conf_hist FOREIGN KEY (historico_id) REFERENCES historico(id) ON DELETE CASCADE,
   CONSTRAINT fk_conf_usuario FOREIGN KEY (indicativo) REFERENCES usuarios(indicativo) ON UPDATE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
+-- Consultas de indicativo pelo app (callbook.php, item 21): limite por conta por dia
+CREATE TABLE IF NOT EXISTS consultas_indicativo (
+  id          INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY,
+  conta       VARCHAR(12)  NOT NULL,
+  consultado  VARCHAR(12)  NOT NULL,
+  criado_em   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
+  KEY ix_cons_conta (conta, criado_em)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

@@ -23,5 +23,6 @@ CREATE TABLE IF NOT EXISTS anatel_radioamador (
   validade               DATE         NULL,
   status_validade        VARCHAR(20)  NULL COMMENT 'Ativa, Vencida ou NULL (N/I)',
   atualizado_em          DATE         NOT NULL COMMENT 'data da carga',
-  KEY ix_anatel_indicativo (indicativo)
+  KEY ix_anatel_indicativo (indicativo),
+  KEY ix_anatel_tipo (indicativo, tipo_estacao)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;

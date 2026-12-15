@@ -161,6 +161,9 @@ def main():
                 f"AND v.indicativo = {sql(r['verificada_por'])} AND DATE(v.criado_em) = {sql(r['verificada_em'])});")
     partes.append("INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' "
                   "FROM repetidoras r WHERE NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);")
+    licencas = RAIZ / "banco" / "anatel_licencas.sql"
+    if licencas.exists():  # validade e data da licença da Anatel (itens 18 e 19)
+        partes.append("\n".join(l for l in licencas.read_text(encoding="utf-8").splitlines() if not l.startswith("--")))
     partes.append("COMMIT;")
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
     SAIDA.write_text("\n".join(partes) + "\n", encoding="utf-8")

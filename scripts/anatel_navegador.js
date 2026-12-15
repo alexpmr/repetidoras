@@ -75,7 +75,17 @@
     partes.push(`INSERT INTO anatel_radioamador (${cols}) VALUES\n${vals.slice(i, i + 1000).join(',\n')};`);
   partes.push('DELETE FROM indicativos_anatel;',
     "INSERT INTO indicativos_anatel (indicativo, atualizado_em) SELECT DISTINCT indicativo, atualizado_em FROM anatel_radioamador " +
-    "WHERE indicativo REGEXP '^(P[P-Y]|Z[V-Z])[0-9][A-Z]{1,3}$';", 'COMMIT;');
+    "WHERE indicativo REGEXP '^(P[P-Y]|Z[V-Z])[0-9][A-Z]{1,3}$';",
+    // validade e data da licença de cada repetidora: mesmo texto de banco/anatel_licencas.sql (itens 18 e 19)
+    'UPDATE repetidoras r SET ' +
+    '  r.licenca_validade = (SELECT a.validade FROM anatel_radioamador a WHERE a.tipo_estacao = \'Repetidora\' ' +
+    '    AND a.indicativo = r.indicativo AND a.uf_estacao = r.uf ' +
+    '    ORDER BY a.frequencias LIKE CONCAT(\'%\', FORMAT(r.tx_estacao, 3, \'de_DE\'), \' %\') DESC, a.validade IS NULL, a.validade DESC LIMIT 1), ' +
+    '  r.licenciada_em = (SELECT a.primeiro_licenciamento FROM anatel_radioamador a WHERE a.tipo_estacao = \'Repetidora\' ' +
+    '    AND a.indicativo = r.indicativo AND a.uf_estacao = r.uf ' +
+    '    ORDER BY a.frequencias LIKE CONCAT(\'%\', FORMAT(r.tx_estacao, 3, \'de_DE\'), \' %\') DESC, a.validade IS NULL, a.validade DESC LIMIT 1) ' +
+    'WHERE r.removida = 0; ',
+    'COMMIT;');
   window.__sql = partes.join('\n') + '\n';
   if (!document.getElementById('__abrir')) {
     const b = document.createElement('button'); b.id = '__abrir'; b.textContent = 'ABRIR PMA';

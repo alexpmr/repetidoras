@@ -1318,4 +1318,12 @@ INSERT INTO verificacoes (repetidora_id, indicativo, resultado, tom_usado, comen
 INSERT INTO verificacoes (repetidora_id, indicativo, resultado, tom_usado, comentario, criado_em) SELECT r.id, 'PT2VHF', 'no_ar', NULL, 'LABRE-DF', '2026-12-14' FROM repetidoras r WHERE r.indicativo='PP2ECM' AND r.tx_estacao=147.33 AND r.rx_estacao=147.93 AND r.uf='DF' AND r.cidade='Rodeador' AND NOT EXISTS (SELECT 1 FROM verificacoes v WHERE v.repetidora_id = r.id AND v.indicativo = 'PT2VHF' AND DATE(v.criado_em) = '2026-12-14');
 INSERT INTO verificacoes (repetidora_id, indicativo, resultado, tom_usado, comentario, criado_em) SELECT r.id, 'PP2RON', 'no_ar', NULL, 'LABRE-DF', '2026-12-13' FROM repetidoras r WHERE r.indicativo='PP2RPP' AND r.tx_estacao=146.67 AND r.rx_estacao=146.07 AND r.uf='GO' AND r.cidade='Pirineus' AND NOT EXISTS (SELECT 1 FROM verificacoes v WHERE v.repetidora_id = r.id AND v.indicativo = 'PP2RON' AND DATE(v.criado_em) = '2026-12-13');
 INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' FROM repetidoras r WHERE NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);
+UPDATE repetidoras r SET
+  r.licenca_validade = (SELECT a.validade FROM anatel_radioamador a WHERE a.tipo_estacao = 'Repetidora'
+    AND a.indicativo = r.indicativo AND a.uf_estacao = r.uf
+    ORDER BY a.frequencias LIKE CONCAT('%', FORMAT(r.tx_estacao, 3, 'de_DE'), ' %') DESC, a.validade IS NULL, a.validade DESC LIMIT 1),
+  r.licenciada_em = (SELECT a.primeiro_licenciamento FROM anatel_radioamador a WHERE a.tipo_estacao = 'Repetidora'
+    AND a.indicativo = r.indicativo AND a.uf_estacao = r.uf
+    ORDER BY a.frequencias LIKE CONCAT('%', FORMAT(r.tx_estacao, 3, 'de_DE'), ' %') DESC, a.validade IS NULL, a.validade DESC LIMIT 1)
+WHERE r.removida = 0;
 COMMIT;
