@@ -1,10 +1,11 @@
 package com.pt2vhf.repetidoras.core
 
+import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.abs
 
 /**
- * Uma repetidora da base. As frequências vêm do ponto de vista da estação (como na Anatel):
+ * Uma repetidora da base. As frequências vêm do ponto de vista da estação:
  * o radioamador escuta em [txEstacao] e transmite em [rxEstacao].
  */
 data class Repetidora(
@@ -24,11 +25,22 @@ data class Repetidora(
     val tomHz: Double? = null,
     /** Modo (FM, DMR…), quando conhecido. */
     val modo: String? = null,
-    /** De onde veio o complemento (tom, modo ou a própria repetidora), quando não é só da planilha da Anatel. */
+    /** De onde veio o complemento (tom, modo ou a própria repetidora), quando há. */
     val fonte: String? = null,
+    /** Data (AAAA-MM-DD) da última verificação no ar, quando conhecida. */
+    val verificadaEm: String? = null,
+    val verificadaPor: String? = null,
+    val obs: String? = null,
+    /** Id numérico da repetidora no banco do site; null na base empacotada antes da primeira sincronização. */
+    val num: Long? = null,
+    /** Situação na base colaborativa: desconhecida, no_ar, fora_do_ar ou desativada. */
+    val situacao: String? = null,
 ) {
-    /** Chave única: o mesmo indicativo pode ter mais de uma estação ou frequência. */
-    val chave: String get() = "$id|$txEstacao|$rxEstacao"
+    /**
+     * Chave única e estável entre a base empacotada e a do site (favoritas usam esta chave):
+     * o mesmo indicativo pode ter mais de uma frequência ou cidade.
+     */
+    val chave: String get() = "$indicativo|$txEstacao|$rxEstacao|$uf|$cidade"
 
     /** Frequência que o radioamador escuta (saída da repetidora). */
     val escuta: Double get() = txEstacao
@@ -40,6 +52,9 @@ data class Repetidora(
     val shift: Double get() = transmite - escuta
 
     val banda: Banda get() = Banda.de(escuta)
+
+    /** Modos separados: "FM + D-STAR" -> [FM, D-STAR]. Vazio quando não informado. */
+    val modos: List<String> get() = modo?.split('+')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
 }
 
 enum class Banda(val nome: String, val minMhz: Double, val maxMhz: Double) {
@@ -73,29 +88,75 @@ fun formatarShift(mhz: Double): String {
 
 fun formatarTom(hz: Double): String = String.format(java.util.Locale("pt", "BR"), "%.1f Hz", hz)
 
+/** "2026-12-10" ou "2026-12-10T18:00:00Z" -> "10/12/2026"; outro formato volta como veio. */
+fun formatarData(iso: String): String {
+    val p = iso.take(10).split('-')
+    return if (p.size == 3 && p.all { it.isNotEmpty() && it.all(Char::isDigit) }) "${p[2]}/${p[1]}/${p[0]}" else iso
+}
+
 object BaseRepetidoras {
-    fun ler(json: String): List<Repetidora> {
-        val lista = JSONObject(json).getJSONArray("repetidoras")
-        return (0 until lista.length()).map { i ->
-            val o = lista.getJSONObject(i)
-            fun num(n: String): Double? = if (o.isNull(n) || !o.has(n)) null else o.getDouble(n)
-            Repetidora(
-                id = o.getString("id"),
-                indicativo = o.getString("indicativo"),
-                rxEstacao = o.getDouble("rx"),
-                txEstacao = o.getDouble("tx"),
-                satelite = o.optBoolean("satelite", false),
-                potenciaW = num("potencia"),
-                alturaM = num("altura"),
-                altitudeM = num("altitude"),
-                lat = o.getDouble("lat"),
-                lon = o.getDouble("lon"),
-                cidade = o.optString("cidade"),
-                uf = o.optString("uf"),
-                tomHz = num("tom"),
-                modo = if (o.isNull("modo")) null else o.optString("modo").ifBlank { null },
-                fonte = if (o.isNull("fonte")) null else o.optString("fonte").ifBlank { null },
-            )
+    private fun texto(o: JSONObject, nome: String): String? =
+        if (!o.has(nome) || o.isNull(nome)) null else o.optString(nome).trim().ifBlank { null }
+
+    /** Lê o repetidoras.json do app ou a resposta de lista.php do site (mesmo formato, com "num"). */
+    fun ler(json: String): List<Repetidora> = lerLista(JSONObject(json).getJSONArray("repetidoras"))
+        .filter { !it.second }.map { it.first }
+
+    /** Cada repetidora com o indicador "removida" (só vem do site). */
+    fun lerLista(lista: JSONArray): List<Pair<Repetidora, Boolean>> =
+        (0 until lista.length()).map { i -> lista.getJSONObject(i).let { de(it) to it.optBoolean("removida", false) } }
+
+    fun de(o: JSONObject): Repetidora {
+        fun num(n: String): Double? = if (!o.has(n) || o.isNull(n)) null else o.getDouble(n)
+        val indicativo = o.getString("indicativo")
+        return Repetidora(
+            id = texto(o, "id") ?: indicativo,
+            indicativo = indicativo,
+            rxEstacao = o.getDouble("rx"),
+            txEstacao = o.getDouble("tx"),
+            satelite = o.optBoolean("satelite", false),
+            potenciaW = num("potencia"),
+            alturaM = num("altura"),
+            altitudeM = num("altitude"),
+            lat = o.getDouble("lat"),
+            lon = o.getDouble("lon"),
+            cidade = o.optString("cidade"),
+            uf = o.optString("uf"),
+            tomHz = num("tom"),
+            modo = texto(o, "modo"),
+            fonte = texto(o, "fonte"),
+            verificadaEm = texto(o, "verificada_em"),
+            verificadaPor = texto(o, "verificada_por"),
+            obs = texto(o, "obs"),
+            num = if (!o.has("num") || o.isNull("num")) null else o.getLong("num"),
+            situacao = texto(o, "situacao"),
+        )
+    }
+
+    /** Volta ao formato JSON da base (para o cache local). */
+    fun paraJson(r: Repetidora): JSONObject = JSONObject().apply {
+        put("id", r.id); put("indicativo", r.indicativo); put("rx", r.rxEstacao); put("tx", r.txEstacao)
+        put("satelite", r.satelite); put("potencia", r.potenciaW ?: JSONObject.NULL)
+        put("altura", r.alturaM ?: JSONObject.NULL); put("altitude", r.altitudeM ?: JSONObject.NULL)
+        put("lat", r.lat); put("lon", r.lon); put("cidade", r.cidade); put("uf", r.uf)
+        put("tom", r.tomHz ?: JSONObject.NULL); put("modo", r.modo ?: JSONObject.NULL)
+        put("fonte", r.fonte ?: JSONObject.NULL); put("verificada_em", r.verificadaEm ?: JSONObject.NULL)
+        put("verificada_por", r.verificadaPor ?: JSONObject.NULL); put("obs", r.obs ?: JSONObject.NULL)
+        put("num", r.num ?: JSONObject.NULL); put("situacao", r.situacao ?: JSONObject.NULL)
+    }
+
+    /**
+     * Junta à base local o que veio do site: substitui pelo num (ou pela chave, na primeira vez, quando a base
+     * empacotada ainda não tem num) e apaga as removidas.
+     */
+    fun mesclar(local: List<Repetidora>, doSite: List<Pair<Repetidora, Boolean>>): List<Repetidora> {
+        val porNum = local.filter { it.num != null }.associateBy { it.num }.toMutableMap()
+        val semNum = local.filter { it.num == null }.associateBy { it.chave }.toMutableMap()
+        for ((r, removida) in doSite) {
+            porNum.remove(r.num)
+            semNum.remove(r.chave)
+            if (!removida) porNum[r.num] = r
         }
+        return porNum.values.toList() + semNum.values
     }
 }

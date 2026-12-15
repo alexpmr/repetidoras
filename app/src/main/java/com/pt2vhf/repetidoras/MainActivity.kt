@@ -15,6 +15,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
 import com.pt2vhf.repetidoras.core.Posicao
+import com.pt2vhf.repetidoras.data.Registro
 import com.pt2vhf.repetidoras.ui.AppRepetidoras
 import com.pt2vhf.repetidoras.ui.TemaPt2vhf
 import org.osmdroid.config.Configuration
@@ -23,6 +24,8 @@ class MainActivity : ComponentActivity() {
     private var posicao by mutableStateOf<Posicao?>(null)
     private var melhor: Location? = null
     private var temPermissao by mutableStateOf(false)
+    private val registro by lazy { Registro(this) }
+    private var indicativo by mutableStateOf<String?>(null)
     private val gerenciador by lazy { getSystemService(LOCATION_SERVICE) as LocationManager }
 
     // Objeto com todos os métodos: no Android 8–10 a interface ainda não tem implementações padrão.
@@ -46,6 +49,8 @@ class MainActivity : ComponentActivity() {
         Configuration.getInstance().osmdroidBasePath = filesDir
         Configuration.getInstance().osmdroidTileCache = filesDir.resolve("tiles")
 
+        indicativo = registro.indicativo
+        if (savedInstanceState == null) registro.informarSite()
         temPermissao = verificarPermissao()
         if (!temPermissao && savedInstanceState == null) pedirLocalizacao()
 
@@ -55,6 +60,12 @@ class MainActivity : ComponentActivity() {
                     posicao = posicao,
                     temPermissao = temPermissao,
                     onPedirLocalizacao = ::pedirLocalizacao,
+                    indicativo = indicativo,
+                    onIndicativo = { novo ->
+                        registro.indicativo = novo
+                        indicativo = novo
+                        registro.informarSite()
+                    },
                 )
             }
         }

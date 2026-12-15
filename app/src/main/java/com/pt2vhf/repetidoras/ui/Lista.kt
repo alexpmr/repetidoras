@@ -51,6 +51,7 @@ import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.Resultado
+import com.pt2vhf.repetidoras.core.anguloSeta
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.core.formatarShift
 import com.pt2vhf.repetidoras.core.formatarTom
@@ -58,7 +59,7 @@ import com.pt2vhf.repetidoras.core.formatarTom
 private val RAIOS = listOf(null, 10, 25, 50, 100, 200, 500)
 
 @Composable
-fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMudar: (Filtro) -> Unit) {
+fun PainelFiltros(filtro: Filtro, ufs: List<String>, modos: List<String>, temPosicao: Boolean, onMudar: (Filtro) -> Unit) {
     Column(Modifier.fillMaxWidth().background(Barra).padding(horizontal = 12.dp, vertical = 6.dp)) {
         OutlinedTextField(
             value = filtro.texto,
@@ -85,6 +86,13 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMuda
                     label = { Text(b.nome) },
                 )
             }
+            modos.forEach { m ->
+                FilterChip(
+                    selected = m in filtro.modos,
+                    onClick = { onMudar(filtro.copy(modos = if (m in filtro.modos) filtro.modos - m else filtro.modos + m)) },
+                    label = { Text(m) },
+                )
+            }
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
@@ -105,6 +113,11 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMuda
                     onEscolher = { onMudar(filtro.copy(raioKm = it)) },
                 )
             }
+            FilterChip(
+                selected = filtro.soFavoritas,
+                onClick = { onMudar(filtro.copy(soFavoritas = !filtro.soFavoritas)) },
+                label = { Text("★ Favoritas") },
+            )
             FilterChip(
                 selected = filtro.soSatelite,
                 onClick = { onMudar(filtro.copy(soSatelite = !filtro.soSatelite)) },
@@ -138,8 +151,11 @@ fun TelaLista(
     posicao: Posicao?,
     temPermissao: Boolean,
     onPedirLocalizacao: () -> Unit,
+    favoritas: Set<String>,
     onAbrir: (Repetidora) -> Unit,
 ) {
+    // Seta de cada repetidora em relação ao topo do aparelho (bússola); sem bússola, em relação ao norte.
+    val rumoAparelho by rememberRumoAparelho(posicao)
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(12.dp),
@@ -159,7 +175,9 @@ fun TelaLista(
                 )
             }
         }
-        items(resultados, key = { it.repetidora.chave }) { r -> ItemRepetidora(r, onAbrir) }
+        items(resultados, key = { it.repetidora.chave }) { r ->
+            ItemRepetidora(r, r.repetidora.chave in favoritas, rumoAparelho, onAbrir)
+        }
     }
 }
 
@@ -181,7 +199,7 @@ private fun AvisoLocalizacao(temPermissao: Boolean, onPedirLocalizacao: () -> Un
 }
 
 @Composable
-private fun ItemRepetidora(r: Resultado, onAbrir: (Repetidora) -> Unit) {
+private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?, onAbrir: (Repetidora) -> Unit) {
     val rep = r.repetidora
     Card(
         Modifier.fillMaxWidth().clickable { onAbrir(rep) },
@@ -190,9 +208,18 @@ private fun ItemRepetidora(r: Resultado, onAbrir: (Repetidora) -> Unit) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (favorita) Text("★ ", color = Amarelo, style = MaterialTheme.typography.titleMedium)
                     Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
                     Selo(rep.banda.nome)
+                    rep.modos.filter { it != "FM" }.forEach {
+                        Spacer(Modifier.width(4.dp))
+                        Selo(it)
+                    }
+                    if (rep.verificadaEm != null) {
+                        Spacer(Modifier.width(4.dp))
+                        Selo("Verificada")
+                    }
                     if (rep.satelite) {
                         Spacer(Modifier.width(4.dp))
                         Selo("Satélite")
@@ -216,7 +243,11 @@ private fun ItemRepetidora(r: Resultado, onAbrir: (Repetidora) -> Unit) {
             if (r.distanciaKm != null && r.rumoGraus != null) {
                 Column(horizontalAlignment = Alignment.End) {
                     Text(Geo.formatarDistancia(r.distanciaKm), fontWeight = FontWeight.Bold)
-                    Text(Geo.pontoCardeal(r.rumoGraus), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Seta(anguloSeta(r.rumoGraus, rumoAparelho?.toDouble()).toFloat())
+                        Spacer(Modifier.width(4.dp))
+                        Text(Geo.pontoCardeal(r.rumoGraus), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
                 }
             }
         }

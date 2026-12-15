@@ -25,7 +25,13 @@ import org.osmdroid.views.overlay.mylocation.GpsMyLocationProvider
 import org.osmdroid.views.overlay.mylocation.MyLocationNewOverlay
 
 @Composable
-fun TelaMapa(resultados: List<Resultado>, posicao: Posicao?, temPermissao: Boolean, onAbrir: (Repetidora) -> Unit) {
+fun TelaMapa(
+    resultados: List<Resultado>,
+    posicao: Posicao?,
+    temPermissao: Boolean,
+    favoritas: Set<String>,
+    onAbrir: (Repetidora) -> Unit,
+) {
     val contexto = LocalContext.current
     val abrir by rememberUpdatedState(onAbrir)
     var centrado by remember { mutableStateOf(false) }
@@ -56,7 +62,7 @@ fun TelaMapa(resultados: List<Resultado>, posicao: Posicao?, temPermissao: Boole
         }
     }
 
-    LaunchedEffect(resultados, minhaPosicao) {
+    LaunchedEffect(resultados, minhaPosicao, favoritas) {
         mapa.overlays.clear()
         minhaPosicao?.let { mapa.overlays.add(it) }
         resultados.forEach { res ->
@@ -64,8 +70,12 @@ fun TelaMapa(resultados: List<Resultado>, posicao: Posicao?, temPermissao: Boole
             mapa.overlays.add(Marker(mapa).apply {
                 position = GeoPoint(r.lat, r.lon)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                title = r.indicativo
+                title = (if (r.chave in favoritas) "★ " else "") + r.indicativo
                 snippet = "${formatarMhz(r.escuta)} MHz ${formatarShift(r.shift)} · ${r.cidade}-${r.uf}"
+                if (r.chave in favoritas) {
+                    // Favoritas em amarelo no mapa.
+                    icone(contexto)?.let { icon = it }
+                }
                 setOnMarkerClickListener { _, _ -> abrir(r); true }
             })
         }
@@ -74,3 +84,7 @@ fun TelaMapa(resultados: List<Resultado>, posicao: Posicao?, temPermissao: Boole
 
     AndroidView(factory = { mapa }, modifier = Modifier.fillMaxSize())
 }
+
+private fun icone(contexto: android.content.Context): android.graphics.drawable.Drawable? =
+    androidx.core.content.ContextCompat.getDrawable(contexto, org.osmdroid.library.R.drawable.marker_default)
+        ?.mutate()?.apply { setTint(0xFFF5C400.toInt()) }

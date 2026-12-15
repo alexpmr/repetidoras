@@ -51,3 +51,6 @@ object Geo {
     fun formatarDistancia(km: Double): String =
         if (km < 10) String.format(java.util.Locale("pt", "BR"), "%.1f km", km) else "${km.roundToInt()} km"
 }
+
+/** Ângulo (0–360) para desenhar uma seta que aponta de [rumoAparelho] para [rumoAlvo]; norte se não há bússola. */
+fun anguloSeta(rumoAlvo: Double, rumoAparelho: Double?): Double = ((rumoAlvo - (rumoAparelho ?: 0.0)) % 360 + 360) % 360

@@ -7,11 +7,13 @@ data class Posicao(val lat: Double, val lon: Double)
 data class Filtro(
     val texto: String = "",
     val bandas: Set<Banda> = emptySet(),
+    val modos: Set<String> = emptySet(),
     val uf: String? = null,
     val raioKm: Int? = null,
     val soSatelite: Boolean = false,
+    val soFavoritas: Boolean = false,
 ) {
-    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || uf != null || raioKm != null || soSatelite
+    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modos.isNotEmpty() || uf != null || raioKm != null || soSatelite || soFavoritas
 }
 
 data class Resultado(val repetidora: Repetidora, val distanciaKm: Double?, val rumoGraus: Double?)
@@ -23,13 +25,20 @@ fun semAcento(s: String): String =
  * Aplica o filtro e ordena: por distância quando há posição; senão por UF, cidade e indicativo.
  * O raio só vale com posição conhecida.
  */
-fun filtrar(base: List<Repetidora>, filtro: Filtro, posicao: Posicao?): List<Resultado> {
+fun filtrar(
+    base: List<Repetidora>,
+    filtro: Filtro,
+    posicao: Posicao?,
+    favoritas: Set<String> = emptySet(),
+): List<Resultado> {
     val termo = semAcento(filtro.texto.trim())
     val freq = filtro.texto.trim().replace(',', '.').takeIf { it.toDoubleOrNull() != null }
     return base.asSequence()
         .filter { filtro.bandas.isEmpty() || it.banda in filtro.bandas }
+        .filter { filtro.modos.isEmpty() || it.modos.any { m -> m in filtro.modos } }
         .filter { filtro.uf == null || it.uf == filtro.uf }
         .filter { !filtro.soSatelite || it.satelite }
+        .filter { !filtro.soFavoritas || it.chave in favoritas }
         .filter { r ->
             termo.isEmpty() ||
                 semAcento(r.indicativo).contains(termo) ||
@@ -46,8 +55,10 @@ fun filtrar(base: List<Repetidora>, filtro: Filtro, posicao: Posicao?): List<Res
         }
         .filter { filtro.raioKm == null || it.distanciaKm == null || it.distanciaKm <= filtro.raioKm }
         .let { seq ->
-            if (posicao != null) seq.sortedBy { it.distanciaKm }
-            else seq.sortedWith(compareBy({ it.repetidora.uf }, { semAcento(it.repetidora.cidade) }, { it.repetidora.indicativo }))
+            // Favoritas primeiro; depois por distância, ou por UF, cidade e indicativo sem posição.
+            val fav = compareBy<Resultado> { it.repetidora.chave !in favoritas }
+            if (posicao != null) seq.sortedWith(fav.thenBy { it.distanciaKm })
+            else seq.sortedWith(fav.thenBy { it.repetidora.uf }.thenBy { semAcento(it.repetidora.cidade) }.thenBy { it.repetidora.indicativo })
         }
         .toList()
 }
