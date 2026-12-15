@@ -133,8 +133,9 @@ fun CartaoFuncionamento(r: Repetidora, onAtualizada: (Repetidora) -> Unit) {
  * Com [onFechar] null o login é obrigatório (primeiro uso): não há Cancelar.
  */
 @Composable
-fun DialogoLogin(registro: Registro, onFechar: (() -> Unit)?, onEntrou: () -> Unit) {
+fun DialogoLogin(registro: Registro, onFechar: (() -> Unit)?, onEntrou: () -> Unit, onTrocar: (() -> Unit)? = null) {
     val escopo = rememberCoroutineScope()
+    val visitante = registro.visitante
     val indicativo = registro.indicativo ?: ""
     var email by remember { mutableStateOf(registro.email ?: "") }
     var codigo by remember { mutableStateOf("") }
@@ -160,12 +161,13 @@ fun DialogoLogin(registro: Registro, onFechar: (() -> Unit)?, onEntrou: () -> Un
 
     AlertDialog(
         onDismissRequest = { onFechar?.invoke() },
-        title = { Text("Entrar como $indicativo") },
+        title = { Text(if (visitante) "Entrar como visitante" else "Entrar como $indicativo") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!codigoEnviado) {
                     Text(
-                        if (onFechar == null) "Para baixar as repetidoras do Brasil, confirme o seu indicativo com um código enviado por e-mail. É só na primeira vez."
+                        if (visitante) "Para baixar as repetidoras do Brasil, confirme o seu e-mail com um código. É só na primeira vez."
+                        else if (onFechar == null) "Para baixar as repetidoras do Brasil, confirme o seu indicativo com um código enviado por e-mail. É só na primeira vez."
                         else "Para indicar o funcionamento, confirme o seu indicativo com um código enviado por e-mail.",
                     )
                     OutlinedTextField(
@@ -190,13 +192,17 @@ fun DialogoLogin(registro: Registro, onFechar: (() -> Unit)?, onEntrou: () -> Un
                 onClick = {
                     if (!codigoEnviado) {
                         executar {
-                            withContext(Dispatchers.IO) { Api.pedirCodigo(indicativo, email) }
+                            withContext(Dispatchers.IO) {
+                                if (visitante) Api.pedirCodigoVisitante(email) else Api.pedirCodigo(indicativo, email)
+                            }
                             registro.email = email
                             codigoEnviado = true
                         }
                     } else {
                         executar {
-                            val resp = withContext(Dispatchers.IO) { Api.confirmarCodigo(indicativo, codigo) }
+                            val resp = withContext(Dispatchers.IO) {
+                                if (visitante) Api.confirmarCodigoVisitante(email, codigo) else Api.confirmarCodigo(indicativo, codigo)
+                            }
                             registro.token = resp.getString("token")
                             onEntrou()
                         }
@@ -204,6 +210,11 @@ fun DialogoLogin(registro: Registro, onFechar: (() -> Unit)?, onEntrou: () -> Un
                 },
             ) { Text(if (codigoEnviado) "Entrar" else "Enviar código") }
         },
-        dismissButton = if (onFechar != null) ({ TextButton(onClick = onFechar) { Text("Cancelar") } }) else null,
+        dismissButton = when {
+            onFechar != null -> ({ TextButton(onClick = onFechar) { Text("Cancelar") } })
+            // Login obrigatório: dá para voltar e trocar o indicativo (ex.: indicativo recusado pelo site).
+            onTrocar != null -> ({ TextButton(onClick = onTrocar) { Text(if (visitante) "Voltar" else "Trocar indicativo") } })
+            else -> null
+        },
     )
 }

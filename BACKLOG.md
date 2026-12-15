@@ -36,9 +36,9 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
     no painel de filtros. (Alex, 15/12)
 15. [feito na 0.4.0] Direção do aparelho (bússola do detalhe e setas da lista): usar primariamente o rumo do GPS (bearing do
     deslocamento); usar o magnetômetro só quando estiver parado. (Alex, 15/12)
-16. Aceitar só indicativos reais de radioamador no cadastro (hoje vale qualquer texto no formato de indicativo),
+16. [feito na 0.7.0] Aceitar só indicativos reais de radioamador no cadastro (hoje vale qualquer texto no formato de indicativo),
     para não aceitar qualquer coisa. Ex.: conferir numa lista de indicativos válidos. (Alex, 15/12)
-17. Na tela de entrada, junto do campo do indicativo, uma opção "Não sou radioamador": a pessoa usa o app (consulta,
+17. [feito na 0.7.0] Na tela de entrada, junto do campo do indicativo, uma opção "Não sou radioamador": a pessoa usa o app (consulta,
     lista, mapa), mas sem poder aferir nem sugerir correções, que ficam exclusivas dos radioamadores. A resolver: desde
     a 0.5.0 o download da base exige login com indicativo e e-mail, então o site precisa de outra forma de identificar
     quem não é radioamador (ex.: só e-mail confirmado, com os mesmos limites). (Alex, 15/12)

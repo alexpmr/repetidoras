@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.7.0 (versionCode 9)
+- "Não sou radioamador" na entrada: usa o app com login só por e-mail; aferir e sugerir correções ficam para os
+  radioamadores.
+- O site só aceita indicativos reais de radioamador; indicativo recusado mostra o motivo e deixa trocar.
+- Aviso de nova versão: quando uma versão nova for aprovada na Google Play, o app oferece atualizar.
 ## 0.6.0 (versionCode 8)
 - Ao aferir, dá para deixar uma observação. Novo "Sugerir correção" (frequência de escuta/transmissão, tom, modo,
   observação), que vale quando outros 2 colegas confirmarem.

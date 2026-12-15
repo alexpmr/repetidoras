@@ -26,6 +26,13 @@ object Api {
     fun confirmarCodigo(indicativo: String, codigo: String): JSONObject =
         pedir("confirmar_codigo.php", JSONObject().put("indicativo", indicativo).put("codigo", codigo), null)
 
+    /** Login de quem não é radioamador (item 17): só e-mail. */
+    fun pedirCodigoVisitante(email: String): JSONObject =
+        pedir("pedir_codigo.php", JSONObject().put("email", email).put("visitante", true), null)
+
+    fun confirmarCodigoVisitante(email: String, codigo: String): JSONObject =
+        pedir("confirmar_codigo.php", JSONObject().put("email", email).put("codigo", codigo).put("visitante", true), null)
+
     /** resultado: "no_ar" ou "fora_do_ar". */
     fun verificar(token: String, num: Long, resultado: String, comentario: String?): JSONObject =
         pedir(

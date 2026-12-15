@@ -14,6 +14,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.google.android.play.core.appupdate.AppUpdateInfo
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory
+import com.google.android.play.core.appupdate.AppUpdateOptions
+import com.google.android.play.core.install.model.AppUpdateType
+import com.google.android.play.core.install.model.UpdateAvailability
 import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.data.Registro
@@ -24,6 +29,12 @@ import org.osmdroid.config.Configuration
 class MainActivity : ComponentActivity() {
     private var posicao by mutableStateOf<Posicao?>(null)
     private var rumoGps by mutableStateOf<Float?>(null)
+    // Versão nova já aprovada e disponível na Google Play para este aparelho.
+    private var atualizacao by mutableStateOf<AppUpdateInfo?>(null)
+    private var adiada = false // "Depois": não pergunta de novo até reabrir o app
+    private val atualizador by lazy { AppUpdateManagerFactory.create(this) }
+    private val abrirAtualizacao =
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
     private val manipulador by lazy { android.os.Handler(mainLooper) }
     // Sem nova leitura do GPS em 12 s, deixa de usar o rumo dele (volta ao magnetômetro).
     private val expirarRumo = Runnable { rumoGps = null }
@@ -64,6 +75,9 @@ class MainActivity : ComponentActivity() {
                 AppRepetidoras(
                     posicao = posicao,
                     rumoGps = rumoGps,
+                    temAtualizacao = atualizacao != null,
+                    onAtualizar = ::iniciarAtualizacao,
+                    onAdiarAtualizacao = { atualizacao = null; adiada = true },
                     temPermissao = temPermissao,
                     onPedirLocalizacao = ::pedirLocalizacao,
                     indicativo = indicativo,
@@ -76,6 +90,37 @@ class MainActivity : ComponentActivity() {
                 )
             }
         }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        verificarAtualizacao()
+    }
+
+    /** Só a Play sabe se há versão nova aprovada; instalado fora da Play, não acha nada. */
+    private fun verificarAtualizacao() {
+        runCatching {
+            atualizador.appUpdateInfo.addOnSuccessListener { info ->
+                when {
+                    // Atualização já começada e interrompida: retoma.
+                    info.updateAvailability() == UpdateAvailability.DEVELOPER_TRIGGERED_UPDATE_IN_PROGRESS -> {
+                        atualizacao = info
+                        iniciarAtualizacao()
+                    }
+                    info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
+                        info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) -> if (!adiada) atualizacao = info
+                    else -> atualizacao = null
+                }
+            }
+        }
+    }
+
+    private fun iniciarAtualizacao() {
+        val info = atualizacao ?: return
+        runCatching {
+            atualizador.startUpdateFlowForResult(info, abrirAtualizacao, AppUpdateOptions.defaultOptions(AppUpdateType.IMMEDIATE))
+        }
+        atualizacao = null
     }
 
     override fun onStart() {

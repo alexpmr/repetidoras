@@ -192,7 +192,7 @@ private fun DialogoCorrecao(r: Repetidora, onFechar: () -> Unit, onEnviar: (Camp
  * Sugestões pendentes podem ser confirmadas ou recusadas por outros colegas.
  */
 @Composable
-fun CartaoHistorico(r: Repetidora, recarregar: Int, onAtualizada: (Repetidora) -> Unit) {
+fun CartaoHistorico(r: Repetidora, recarregar: Int, visitante: Boolean, onAtualizada: (Repetidora) -> Unit) {
     val contexto = LocalContext.current
     val registro = remember { Registro(contexto) }
     var itens by remember(r.num) { mutableStateOf<List<EntradaHistorico>?>(null) }
@@ -220,7 +220,7 @@ fun CartaoHistorico(r: Repetidora, recarregar: Int, onAtualizada: (Repetidora) -
                 lista.isEmpty() -> Text("Nenhuma observação ainda. Seja o primeiro a aferir!", color = TextoFraco, style = MaterialTheme.typography.bodySmall)
                 else -> lista.forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider()
-                    ItemHistorico(e, podeVotar = e.estado == "pendente" && e.id != null && e.indicativo != eu) { concorda ->
+                    ItemHistorico(e, podeVotar = !visitante && e.estado == "pendente" && e.id != null && e.indicativo != eu) { concorda ->
                         val id = e.id ?: return@ItemHistorico
                         comLogin.rodar { token ->
                             val resp = withContext(Dispatchers.IO) { Api.confirmar(token, id, concorda) }

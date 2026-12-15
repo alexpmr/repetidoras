@@ -19,6 +19,11 @@ class Registro(contexto: Context) {
         get() = prefs.getString("token", null)
         set(valor) { prefs.edit().putString("token", valor).apply() }
 
+    /** "Não sou radioamador" (item 17): usa o app com login só por e-mail, sem aferir nem sugerir. */
+    var visitante: Boolean
+        get() = prefs.getBoolean("visitante", false)
+        set(valor) { prefs.edit().putBoolean("visitante", valor).apply() }
+
     var email: String?
         get() = prefs.getString("email", null)
         set(valor) { prefs.edit().putString("email", valor).apply() }
@@ -33,6 +38,7 @@ class Registro(contexto: Context) {
      * Falhas são ignoradas: o app funciona sem internet.
      */
     fun informarSite() {
+        if (visitante) return
         val call = indicativo ?: return
         Thread {
             runCatching {

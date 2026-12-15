@@ -56,6 +56,9 @@ import kotlinx.coroutines.withContext
 fun AppRepetidoras(
     posicao: Posicao?,
     rumoGps: Float?,
+    temAtualizacao: Boolean,
+    onAtualizar: () -> Unit,
+    onAdiarAtualizacao: () -> Unit,
     temPermissao: Boolean,
     onPedirLocalizacao: () -> Unit,
     indicativo: String?,
@@ -68,6 +71,7 @@ fun AppRepetidoras(
     var base by remember { mutableStateOf<List<Repetidora>?>(null) }
     var carregada by remember { mutableStateOf(false) } // já leu a cópia salva (pode não existir)
     var token by remember { mutableStateOf(registro.token) }
+    var visitante by remember { mutableStateOf(registro.visitante) }
     var erroBase by remember { mutableStateOf<String?>(null) }
     var tentativa by remember { mutableIntStateOf(0) }
     var favoritas by remember { mutableStateOf(registro.favoritas) }
@@ -125,23 +129,30 @@ fun AppRepetidoras(
         TelaAbertura()
         return
     }
-    if (indicativo == null || trocarIndicativo) {
+    val cadastrado = indicativo != null || visitante
+    if (!cadastrado || trocarIndicativo) {
         if (trocarIndicativo) BackHandler { trocarIndicativo = false }
         TelaIndicativo(
             atual = indicativo,
             onSalvar = {
-                // Indicativo novo pede novo login (o token é de um indicativo).
-                if (it != indicativo) { registro.token = null; token = null }
+                // Indicativo novo (ou saindo de visitante) pede novo login: o token é de uma conta.
+                if (it != indicativo || visitante) { registro.token = null; token = null }
+                registro.visitante = false; visitante = false
                 onIndicativo(it); trocarIndicativo = false
             },
-            onCancelar = if (indicativo != null) ({ trocarIndicativo = false }) else null,
+            onCancelar = if (cadastrado) ({ trocarIndicativo = false }) else null,
+            onVisitante = if (visitante) null else ({
+                registro.token = null; token = null
+                registro.visitante = true; visitante = true
+                trocarIndicativo = false
+            }),
         )
         return
     }
 
     if (token == null) {
-        TelaBaixando("Entre com o seu indicativo para usar o app.")
-        DialogoLogin(registro, onFechar = null, onEntrou = { token = registro.token })
+        TelaBaixando(if (visitante) "Confirme o seu e-mail para usar o app." else "Entre com o seu indicativo para usar o app.")
+        DialogoLogin(registro, onFechar = null, onEntrou = { token = registro.token }, onTrocar = { trocarIndicativo = true })
         return
     }
     if (base == null) {
@@ -166,6 +177,7 @@ fun AppRepetidoras(
             detalhe,
             posicao,
             rumoGps,
+            visitante = visitante,
             favorita = detalhe.chave in favoritas,
             onFavorita = {
                 favoritas = if (detalhe.chave in favoritas) favoritas - detalhe.chave else favoritas + detalhe.chave
@@ -176,6 +188,16 @@ fun AppRepetidoras(
             onVoltar = { selecionada = null },
         )
         return
+    }
+
+    if (temAtualizacao) {
+        AlertDialog(
+            onDismissRequest = onAdiarAtualizacao,
+            title = { Text("Nova versão disponível") },
+            text = { Text("Há uma versão nova do PT2VHF Repetidoras na Google Play. Deseja atualizar agora?") },
+            confirmButton = { TextButton(onClick = onAtualizar) { Text("Atualizar") } },
+            dismissButton = { TextButton(onClick = onAdiarAtualizacao) { Text("Depois") } },
+        )
     }
 
     // Item 11 do backlog: voltar na tela principal pergunta se quer fechar e, confirmando, fecha de fato.
@@ -212,7 +234,7 @@ fun AppRepetidoras(
                     }
                 },
                 actions = {
-                    TextButton(onClick = { trocarIndicativo = true }) { Text(indicativo) }
+                    TextButton(onClick = { trocarIndicativo = true }) { Text(indicativo?.takeIf { !visitante } ?: "Visitante") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Barra),
             )

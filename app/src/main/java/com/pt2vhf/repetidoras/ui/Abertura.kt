@@ -57,7 +57,12 @@ fun TelaAbertura() {
  * Com [atual] preenchido, serve para trocar o indicativo, e aí pode cancelar.
  */
 @Composable
-fun TelaIndicativo(atual: String?, onSalvar: (String) -> Unit, onCancelar: (() -> Unit)? = null) {
+fun TelaIndicativo(
+    atual: String?,
+    onSalvar: (String) -> Unit,
+    onCancelar: (() -> Unit)? = null,
+    onVisitante: (() -> Unit)? = null,
+) {
     var texto by remember { mutableStateOf(atual ?: "") }
     var erro by remember { mutableStateOf(false) }
     fun salvar() {
@@ -95,6 +100,15 @@ fun TelaIndicativo(atual: String?, onSalvar: (String) -> Unit, onCancelar: (() -
                 keyboardActions = KeyboardActions(onDone = { salvar() }),
             )
             Button(onClick = { salvar() }, modifier = Modifier.fillMaxWidth()) { Text("Continuar") }
+            // Item 17: quem não é radioamador usa o app, mas sem aferir nem sugerir correções.
+            if (onVisitante != null) {
+                TextButton(onClick = onVisitante, modifier = Modifier.fillMaxWidth()) { Text("Não sou radioamador") }
+                Text(
+                    "Sem indicativo você consulta a lista e o mapa; aferir e sugerir correções é só para radioamadores.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
             if (onCancelar != null) {
                 TextButton(onClick = onCancelar, modifier = Modifier.fillMaxWidth()) { Text("Cancelar") }
             }

@@ -57,6 +57,7 @@ fun TelaDetalhe(
     r: Repetidora,
     posicao: Posicao?,
     rumoGps: Float?,
+    visitante: Boolean,
     favorita: Boolean,
     onFavorita: () -> Unit,
     onAtualizada: (Repetidora) -> Unit,
@@ -148,9 +149,21 @@ fun TelaDetalhe(
 
             // Cada aferição ou correção recarrega o histórico.
             var recarregar by remember { mutableIntStateOf(0) }
-            CartaoFuncionamento(r) { onAtualizada(it); recarregar++ }
-            CartaoCorrecao(r, onAtualizada) { recarregar++ }
-            CartaoHistorico(r, recarregar, onAtualizada)
+            if (visitante) {
+                // Item 17: aferir e sugerir correções é só para radioamadores.
+                Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+                    Text(
+                        "Aferir e sugerir correções é exclusivo para radioamadores. Para isso, toque em \"Visitante\" no topo da lista e informe o seu indicativo.",
+                        Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextoFraco,
+                    )
+                }
+            } else {
+                CartaoFuncionamento(r) { onAtualizada(it); recarregar++ }
+                CartaoCorrecao(r, onAtualizada) { recarregar++ }
+            }
+            CartaoHistorico(r, recarregar, visitante, onAtualizada)
 
             Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
