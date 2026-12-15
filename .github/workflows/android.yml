@@ -25,6 +25,23 @@ jobs:
           java-version: '17'
           cache: gradle
 
+      - name: Conferir a chave de assinatura (segredos ANDROID_*)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          if [ -z "$ANDROID_KEYSTORE_BASE64" ]; then echo "Sem segredos: o AAB sai sem assinatura."; exit 0; fi
+          ks="$RUNNER_TEMP/conferir.jks"
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | LC_ALL=C tr -cd 'A-Za-z0-9+/=' | base64 -d > "$ks"
+          esperado="3F:BC:3A:60:99:59:01:EB:F0:B2:40:DD:C5:B8:62:4A:6B:1A:E3:A9:47:92:9B:65:59:1D:55:DD:EF:B4:3F:B2"
+          obtido=$(keytool -list -v -keystore "$ks" -storepass "$ANDROID_KEYSTORE_PASSWORD" -alias "$ANDROID_KEY_ALIAS" | grep -oP 'SHA256: \K[0-9A-F:]+' | head -1 || true)
+          rm -f "$ks"
+          if [ "$obtido" != "$esperado" ]; then echo "::error::Os segredos ANDROID_* não abrem a chave do app (alias, senha ou base64 errados)."; exit 1; fi
+          echo "Chave de assinatura conferida: $obtido"
+
       - name: Testes e compilação
         run: |
           set -o pipefail
