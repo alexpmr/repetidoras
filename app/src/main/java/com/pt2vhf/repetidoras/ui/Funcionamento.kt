@@ -117,9 +117,12 @@ fun CartaoFuncionamento(r: Repetidora, onAtualizada: (Repetidora) -> Unit) {
     }
 }
 
-/** Login no site: o código de 6 dígitos vai para o e-mail; o indicativo é o do cadastro do app. */
+/**
+ * Login no site: o código de 6 dígitos vai para o e-mail; o indicativo é o do cadastro do app.
+ * Com [onFechar] null o login é obrigatório (primeiro uso): não há Cancelar.
+ */
 @Composable
-private fun DialogoLogin(registro: Registro, onFechar: () -> Unit, onEntrou: () -> Unit) {
+fun DialogoLogin(registro: Registro, onFechar: (() -> Unit)?, onEntrou: () -> Unit) {
     val escopo = rememberCoroutineScope()
     val indicativo = registro.indicativo ?: ""
     var email by remember { mutableStateOf(registro.email ?: "") }
@@ -145,12 +148,15 @@ private fun DialogoLogin(registro: Registro, onFechar: () -> Unit, onEntrou: () 
     }
 
     AlertDialog(
-        onDismissRequest = onFechar,
+        onDismissRequest = { onFechar?.invoke() },
         title = { Text("Entrar como $indicativo") },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (!codigoEnviado) {
-                    Text("Para indicar o funcionamento, confirme o seu indicativo com um código enviado por e-mail.")
+                    Text(
+                        if (onFechar == null) "Para baixar as repetidoras do Brasil, confirme o seu indicativo com um código enviado por e-mail. É só na primeira vez."
+                        else "Para indicar o funcionamento, confirme o seu indicativo com um código enviado por e-mail.",
+                    )
                     OutlinedTextField(
                         value = email, onValueChange = { email = it.trim() }, singleLine = true,
                         label = { Text("E-mail") },
@@ -187,6 +193,6 @@ private fun DialogoLogin(registro: Registro, onFechar: () -> Unit, onEntrou: () 
                 },
             ) { Text(if (codigoEnviado) "Entrar" else "Enviar código") }
         },
-        dismissButton = { TextButton(onClick = onFechar) { Text("Cancelar") } },
+        dismissButton = if (onFechar != null) ({ TextButton(onClick = onFechar) { Text("Cancelar") } }) else null,
     )
 }

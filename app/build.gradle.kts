@@ -5,8 +5,8 @@ plugins {
 }
 
 // Versão única do app.
-val appVersionName = "0.4.0"
-val appVersionCode = 6
+val appVersionName = "0.5.0"
+val appVersionCode = 7
 
 android {
     namespace = "com.pt2vhf.repetidoras"
@@ -50,6 +50,11 @@ android {
         buildConfig = true
     }
     testOptions { unitTests.isReturnDefaultValues = true }
+    // A base fica no repositório (testes, carga do site), mas não vai no APK: o app baixa do site após o login,
+    // para não ser possível extrair a base inteira do instalador.
+    androidResources {
+        ignoreAssetsPattern = "!repetidoras.json:!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
 }
 
 dependencies {

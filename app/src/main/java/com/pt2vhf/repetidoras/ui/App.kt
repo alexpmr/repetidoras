@@ -1,6 +1,12 @@
 package com.pt2vhf.repetidoras.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material3.Button
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
@@ -37,6 +43,7 @@ import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.filtrar
 import com.pt2vhf.repetidoras.data.Base
+import com.pt2vhf.repetidoras.data.ErroApi
 import com.pt2vhf.repetidoras.data.Registro
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -57,17 +64,38 @@ fun AppRepetidoras(
     val armazem = remember { Base(contexto) }
     val registro = remember { Registro(contexto) }
     var base by remember { mutableStateOf<List<Repetidora>?>(null) }
+    var carregada by remember { mutableStateOf(false) } // já leu a cópia salva (pode não existir)
+    var token by remember { mutableStateOf(registro.token) }
+    var erroBase by remember { mutableStateOf<String?>(null) }
+    var tentativa by remember { mutableIntStateOf(0) }
     var favoritas by remember { mutableStateOf(registro.favoritas) }
     var sincronizando by remember { mutableStateOf(false) }
 
-    // Base local na hora (funciona sem internet); depois busca no site o que mudou.
+    // Cópia salva na hora (funciona sem internet).
     LaunchedEffect(Unit) {
-        val local = withContext(Dispatchers.IO) { armazem.carregar() }
-        base = local
+        base = withContext(Dispatchers.IO) { armazem.carregar() }
+        carregada = true
+    }
+    // Com login: sem cópia baixa o Brasil todo; com cópia só o que mudou. Erros não atrapalham quem já tem a base.
+    LaunchedEffect(carregada, token, tentativa) {
+        val t = token ?: return@LaunchedEffect
+        if (!carregada) return@LaunchedEffect
         sincronizando = true
-        val nova = withContext(Dispatchers.IO) { runCatching { armazem.sincronizar(local) }.getOrNull() }
-        if (nova != null) base = nova
-        sincronizando = false
+        erroBase = null
+        try {
+            val nova = withContext(Dispatchers.IO) { armazem.sincronizar(base, t) }
+            if (nova != null) base = nova
+        } catch (e: ErroApi) {
+            when (e.codigo) {
+                "token" -> { registro.token = null; token = null }
+                "limite" -> if (base == null) erroBase = "Limite de downloads da base atingido para hoje. Tente de novo amanhã."
+                else -> if (base == null) erroBase = e.message
+            }
+        } catch (_: Exception) {
+            if (base == null) erroBase = "Sem conexão com o site. Conecte-se à internet para baixar as repetidoras."
+        } finally {
+            sincronizando = false
+        }
     }
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var filtro by remember { mutableStateOf(Filtro()) }
@@ -89,8 +117,26 @@ fun AppRepetidoras(
         if (trocarIndicativo) BackHandler { trocarIndicativo = false }
         TelaIndicativo(
             atual = indicativo,
-            onSalvar = { onIndicativo(it); trocarIndicativo = false },
+            onSalvar = {
+                // Indicativo novo pede novo login (o token é de um indicativo).
+                if (it != indicativo) { registro.token = null; token = null }
+                onIndicativo(it); trocarIndicativo = false
+            },
             onCancelar = if (indicativo != null) ({ trocarIndicativo = false }) else null,
+        )
+        return
+    }
+
+    if (token == null) {
+        TelaBaixando("Entre com o seu indicativo para usar o app.")
+        DialogoLogin(registro, onFechar = null, onEntrou = { token = registro.token })
+        return
+    }
+    if (base == null) {
+        TelaBaixando(
+            erroBase ?: "Baixando as repetidoras do Brasil… É só na primeira vez.",
+            carregando = erroBase == null,
+            onTentar = if (erroBase != null) ({ tentativa++ }) else null,
         )
         return
     }
@@ -192,3 +238,16 @@ fun AppRepetidoras(
 }
 
 private fun numero(n: Int): String = java.text.NumberFormat.getIntegerInstance(java.util.Locale("pt", "BR")).format(n)
+
+/** Tela de espera do primeiro download (ou do login), com erro e botão de tentar de novo. */
+@Composable
+private fun TelaBaixando(texto: String, carregando: Boolean = false, onTentar: (() -> Unit)? = null) {
+    Box(Modifier.fillMaxSize().background(Fundo).safeDrawingPadding().padding(24.dp), contentAlignment = Alignment.Center) {
+        Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Text("PT2VHF Repetidoras", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleLarge, color = Amarelo)
+            if (carregando) CircularProgressIndicator()
+            Text(texto, textAlign = TextAlign.Center)
+            onTentar?.let { Button(onClick = it) { Text("Tentar de novo") } }
+        }
+    }
+}

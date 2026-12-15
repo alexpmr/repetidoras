@@ -8,8 +8,8 @@ import org.json.JSONObject
 import java.io.File
 
 /**
- * Base local: a cópia sincronizada com o site (arquivo no aparelho) ou, antes da primeira sincronização,
- * a base empacotada no app. Funciona sem internet.
+ * Base local: a cópia baixada do site e guardada no aparelho. O APK não traz a base; ela é baixada inteira
+ * na primeira vez (com login) e depois só o que mudou. Com a cópia salva, funciona sem internet.
  */
 class Base(private val contexto: Context) {
     private val arquivo = File(contexto.filesDir, "repetidoras-sincronizadas.json")
@@ -17,26 +17,31 @@ class Base(private val contexto: Context) {
     /** "agora" da última resposta do site, para pedir só o que mudou depois. */
     private var desde: String? = null
 
-    fun carregar(): List<Repetidora> {
+    /** Cópia salva no aparelho, ou null se ainda não foi baixada (ou se perdeu). */
+    fun carregar(): List<Repetidora>? {
         runCatching {
             if (arquivo.exists()) {
                 val o = JSONObject(arquivo.readText())
                 desde = o.optString("agora").ifBlank { null }
-                return BaseRepetidoras.ler(o.toString())
+                return BaseRepetidoras.ler(o.toString()).takeIf { it.isNotEmpty() && desde != null }
             }
         }
         desde = null
-        return BaseRepetidoras.ler(contexto.assets.open("repetidoras.json").bufferedReader().use { it.readText() })
+        return null
     }
 
-    /** Baixa do site o que mudou e devolve a base nova (null se nada mudou). Lança exceção sem rede. */
-    fun sincronizar(atual: List<Repetidora>): List<Repetidora>? {
-        val resposta = Api.lista(desde)
+    /**
+     * Baixa do site: tudo, se não há cópia salva; senão só o que mudou desde o último "agora".
+     * Devolve a base nova (null se nada mudou). Lança [ErroApi] ou exceção de rede.
+     */
+    fun sincronizar(atual: List<Repetidora>?, token: String): List<Repetidora>? {
+        if (atual == null) desde = null
+        val resposta = Api.lista(desde, token)
         val doSite = BaseRepetidoras.lerLista(resposta.getJSONArray("repetidoras"))
         val agora = resposta.optString("agora").ifBlank { null }
         val nova = when {
-            // Primeira vez: a lista completa do site substitui a base empacotada.
-            desde == null -> doSite.filter { !it.second }.map { it.first }.takeIf { it.isNotEmpty() } ?: return null
+            // Primeira vez (ou cópia perdida): a lista completa do site vira a base.
+            atual == null || desde == null -> doSite.filter { !it.second }.map { it.first }.takeIf { it.isNotEmpty() } ?: return null
             doSite.isEmpty() -> { salvar(atual, agora); return null }
             else -> BaseRepetidoras.mesclar(atual, doSite)
         }

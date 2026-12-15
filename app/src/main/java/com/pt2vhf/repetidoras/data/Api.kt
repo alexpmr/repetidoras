@@ -16,8 +16,9 @@ class ErroApi(val codigo: String, mensagem: String) : Exception(mensagem)
 object Api {
     const val BASE = "https://www.pt2vhf.com/repetidoras-api/"
 
-    fun lista(desde: String?): JSONObject =
-        pedir("lista.php" + (desde?.let { "?desde=" + URLEncoder.encode(it, "UTF-8") } ?: ""), null, null)
+    /** Exige login (token). Erros: "token" (entrar de novo), "limite" (tente mais tarde), "app". */
+    fun lista(desde: String?, token: String): JSONObject =
+        pedir("lista.php" + (desde?.let { "?desde=" + URLEncoder.encode(it, "UTF-8") } ?: ""), null, token)
 
     fun pedirCodigo(indicativo: String, email: String): JSONObject =
         pedir("pedir_codigo.php", JSONObject().put("indicativo", indicativo).put("email", email), null)
