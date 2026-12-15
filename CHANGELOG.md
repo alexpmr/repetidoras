@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.4.0 (versionCode 6)
+- "Ver no mapa" no detalhe abre o mapa do próprio app, centrado na repetidora, em vez do navegador.
+- Voltar na tela principal pergunta "Fechar o app?" e, confirmando, fecha de fato (sai também dos recentes).
+- Repetidoras aferidas mostram um sinal verde (✔ no ar) ou vermelho (✖ fora do ar), na lista, no detalhe e no mapa.
+- Fora do ar fica esmaecida na lista e no mapa (marcador vermelho).
+- Novo filtro de situação: todas (padrão), no ar ou desligadas.
+- Filtro de modo abaixo das bandas, um modo por vez: FM, D-STAR, DMR e C4FM. Sem modo informado conta como FM.
+- Direção (bússola e setas): em movimento usa o rumo do GPS; parado, o magnetômetro.
 ## 0.3.0 (versionCode 5)
 - Sincronização com o site www.pt2vhf.com: o app baixa só o que mudou e apaga as removidas; sem internet usa a
   cópia local.

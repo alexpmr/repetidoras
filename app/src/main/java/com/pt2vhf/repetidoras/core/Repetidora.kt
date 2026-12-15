@@ -54,7 +54,31 @@ data class Repetidora(
     val banda: Banda get() = Banda.de(escuta)
 
     /** Modos separados: "FM + D-STAR" -> [FM, D-STAR]. Vazio quando não informado. */
-    val modos: List<String> get() = modo?.split('+')?.map { it.trim() }?.filter { it.isNotEmpty() } ?: emptyList()
+    val modos: List<String> get() = modo?.split('+')?.map { normalizarModo(it) }?.filter { it.isNotEmpty() }?.distinct() ?: emptyList()
+
+    /** Modos para o filtro: sem modo informado, vale FM (a grande maioria das repetidoras analógicas). */
+    val modosFiltro: List<String> get() = modos.ifEmpty { listOf("FM") }
+
+    /** Situação pela última aferição: no ar, fora do ar (inclui desativada) ou não aferida. */
+    val estado: Estado
+        get() = when (situacao) {
+            "no_ar" -> Estado.NO_AR
+            "fora_do_ar", "desativada" -> Estado.FORA_DO_AR
+            else -> if (verificadaEm != null) Estado.NO_AR else Estado.NAO_AFERIDA
+        }
+}
+
+enum class Estado { NO_AR, FORA_DO_AR, NAO_AFERIDA }
+
+/** Modos oferecidos no filtro, sempre nesta ordem (um por vez). */
+val MODOS = listOf("FM", "D-STAR", "DMR", "C4FM")
+
+fun normalizarModo(m: String): String = when (val t = m.trim().uppercase()) {
+    "DSTAR", "D STAR", "D-STAR" -> "D-STAR"
+    "YSF", "FUSION", "SYSTEM FUSION", "C4FM" -> "C4FM"
+    "DMR" -> "DMR"
+    "FM", "ANALOGICO", "ANALÓGICO" -> "FM"
+    else -> t
 }
 
 enum class Banda(val nome: String, val minMhz: Double, val maxMhz: Double) {

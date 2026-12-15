@@ -8,6 +8,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -45,10 +46,12 @@ import kotlinx.coroutines.withContext
 @Composable
 fun AppRepetidoras(
     posicao: Posicao?,
+    rumoGps: Float?,
     temPermissao: Boolean,
     onPedirLocalizacao: () -> Unit,
     indicativo: String?,
     onIndicativo: (String) -> Unit,
+    onFechar: () -> Unit,
 ) {
     val contexto = LocalContext.current
     val armazem = remember { Base(contexto) }
@@ -69,6 +72,8 @@ fun AppRepetidoras(
     var aba by rememberSaveable { mutableIntStateOf(0) }
     var filtro by remember { mutableStateOf(Filtro()) }
     var selecionada by remember { mutableStateOf<String?>(null) }
+    var foco by remember { mutableStateOf<String?>(null) } // repetidora a mostrar no mapa
+    var confirmarSaida by remember { mutableStateOf(false) }
     var abertura by rememberSaveable { mutableStateOf(true) }
     var trocarIndicativo by remember { mutableStateOf(false) }
 
@@ -94,7 +99,6 @@ fun AppRepetidoras(
     val resultados = remember(lista, filtro, posicao, favoritas) {
         lista?.let { filtrar(it, filtro, posicao, favoritas) } ?: emptyList()
     }
-    val modos = remember(lista) { lista?.flatMap { it.modos }?.distinct()?.sorted() ?: emptyList() }
     val ufs = remember(lista) { lista?.map { it.uf }?.filter { it.isNotBlank() }?.distinct()?.sorted() ?: emptyList() }
     val detalhe = selecionada?.let { chave -> lista?.firstOrNull { it.chave == chave } }
 
@@ -103,15 +107,29 @@ fun AppRepetidoras(
         TelaDetalhe(
             detalhe,
             posicao,
+            rumoGps,
             favorita = detalhe.chave in favoritas,
             onFavorita = {
                 favoritas = if (detalhe.chave in favoritas) favoritas - detalhe.chave else favoritas + detalhe.chave
                 registro.favoritas = favoritas
             },
             onAtualizada = { nova -> base = base?.let { armazem.atualizar(it, nova) } },
+            onVerNoMapa = { foco = detalhe.chave; aba = 1; selecionada = null },
             onVoltar = { selecionada = null },
         )
         return
+    }
+
+    // Item 11 do backlog: voltar na tela principal pergunta se quer fechar e, confirmando, fecha de fato.
+    BackHandler { confirmarSaida = true }
+    if (confirmarSaida) {
+        AlertDialog(
+            onDismissRequest = { confirmarSaida = false },
+            title = { Text("Fechar o app?") },
+            text = { Text("Deseja fechar o PT2VHF Repetidoras?") },
+            confirmButton = { TextButton(onClick = { confirmarSaida = false; onFechar() }) { Text("Fechar") } },
+            dismissButton = { TextButton(onClick = { confirmarSaida = false }) { Text("Cancelar") } },
+        )
     }
 
     Scaffold(
@@ -144,7 +162,7 @@ fun AppRepetidoras(
         bottomBar = {
             NavigationBar(containerColor = Barra) {
                 NavigationBarItem(
-                    selected = aba == 0, onClick = { aba = 0 },
+                    selected = aba == 0, onClick = { aba = 0; foco = null },
                     icon = { Icon(Icons.AutoMirrored.Filled.List, null) }, label = { Text("Lista") },
                 )
                 NavigationBarItem(
@@ -160,11 +178,12 @@ fun AppRepetidoras(
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    PainelFiltros(filtro, ufs, modos, temPosicao = posicao != null, onMudar = { filtro = it })
+                    PainelFiltros(filtro, ufs, temPosicao = posicao != null, onMudar = { filtro = it })
                     if (aba == 0) {
-                        TelaLista(resultados, posicao, temPermissao, onPedirLocalizacao, favoritas, onAbrir = { selecionada = it.chave })
+                        TelaLista(resultados, posicao, rumoGps, temPermissao, onPedirLocalizacao, favoritas, onAbrir = { selecionada = it.chave })
                     } else {
-                        TelaMapa(resultados, posicao, temPermissao, favoritas, onAbrir = { selecionada = it.chave })
+                        val repFoco = foco?.let { chave -> lista.firstOrNull { it.chave == chave } }
+                        TelaMapa(resultados, posicao, temPermissao, favoritas, repFoco, onAbrir = { selecionada = it.chave })
                     }
                 }
             }

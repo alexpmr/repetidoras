@@ -50,6 +50,16 @@ object Geo {
 
     fun formatarDistancia(km: Double): String =
         if (km < 10) String.format(java.util.Locale("pt", "BR"), "%.1f km", km) else "${km.roundToInt()} km"
+
+    /** Acima disso (≈ 5 km/h) o rumo do GPS vale como direção; abaixo, considera parado. */
+    const val VELOCIDADE_MIN_MS = 1.4
+
+    /**
+     * Rumo do deslocamento pelo GPS, quando em movimento e com leitura recente (até 10 s); senão null,
+     * e a direção passa para o magnetômetro.
+     */
+    fun rumoGps(temRumo: Boolean, rumo: Float, velocidadeMs: Float?, idadeMs: Long): Float? =
+        if (temRumo && velocidadeMs != null && velocidadeMs >= VELOCIDADE_MIN_MS && idadeMs in 0..10_000) rumo else null
 }
 
 /** Ângulo (0–360) para desenhar uma seta que aponta de [rumoAparelho] para [rumoAlvo]; norte se não há bússola. */

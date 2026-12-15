@@ -1,8 +1,6 @@
 package com.pt2vhf.repetidoras.ui
 
-import android.content.ActivityNotFoundException
 import android.content.Intent
-import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -55,12 +53,14 @@ import kotlin.math.roundToInt
 fun TelaDetalhe(
     r: Repetidora,
     posicao: Posicao?,
+    rumoGps: Float?,
     favorita: Boolean,
     onFavorita: () -> Unit,
     onAtualizada: (Repetidora) -> Unit,
+    onVerNoMapa: () -> Unit,
     onVoltar: () -> Unit,
 ) {
-    val rumoAparelho by rememberRumoAparelho(posicao)
+    val rumoAparelho by rememberRumoAparelho(posicao, rumoGps)
     val contexto = LocalContext.current
     val area = LocalClipboardManager.current
     val resumo = "${r.indicativo} ${r.cidade}-${r.uf}: escuta ${formatarMhz(r.escuta)} MHz, " +
@@ -96,7 +96,10 @@ fun TelaDetalhe(
             Modifier.padding(margens).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Text("${r.cidade} – ${r.uf}", style = MaterialTheme.typography.titleMedium)
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text("${r.cidade} – ${r.uf}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                SinalEstado(r.estado, comTexto = true)
+            }
 
             Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
@@ -130,6 +133,7 @@ fun TelaDetalhe(
                         when {
                             rumo == null -> "Ative a localização para a seta apontar para a repetidora."
                             rumoAparelho == null -> "Rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (aparelho sem bússola: norte para cima)"
+                            rumoGps != null -> "Siga a seta amarela: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (direção pelo GPS, em movimento)"
                             else -> "Siga a seta amarela: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}"
                         },
                         Modifier.padding(top = 8.dp),
@@ -165,14 +169,8 @@ fun TelaDetalhe(
                     area.setText(AnnotatedString(formatarMhz(r.escuta)))
                     Toast.makeText(contexto, "Frequência copiada", Toast.LENGTH_SHORT).show()
                 }) { Text("Copiar frequência") }
-                OutlinedButton(onClick = {
-                    val uri = Uri.parse("geo:${r.lat},${r.lon}?q=${r.lat},${r.lon}(${Uri.encode(r.indicativo)})")
-                    try {
-                        contexto.startActivity(Intent(Intent.ACTION_VIEW, uri))
-                    } catch (_: ActivityNotFoundException) {
-                        Toast.makeText(contexto, "Nenhum app de mapas instalado", Toast.LENGTH_SHORT).show()
-                    }
-                }) { Text("Abrir no mapa") }
+                // Item 10 do backlog: abre o mapa do próprio app, centrado na repetidora.
+                OutlinedButton(onClick = onVerNoMapa) { Text("Ver no mapa") }
             }
 
             r.fonte?.let {

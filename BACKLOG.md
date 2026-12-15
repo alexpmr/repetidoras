@@ -23,16 +23,16 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
    usando o app, como nos outros apps PT2VHF.
 9. [feito na 0.2.0] Na parte superior do app, mostrar a quantidade de repetidoras cadastradas. A 0.1.0 já mostra "X de Y repetidoras"
    abaixo do título; conferir se atende ou se deve ficar mais destacado.
-10. "Abrir no mapa" no detalhe abre o navegador padrão do celular em vez de um app de mapas com a repetidora
+10. [feito na 0.4.0] "Abrir no mapa" no detalhe abre o navegador padrão do celular em vez de um app de mapas com a repetidora
     marcada. Abrir o app de mapas (ou o mapa do próprio app) já com a repetidora plotada. (Alex, 15/12)
-11. Ao fechar o app (voltar na tela principal), ele continua em segundo plano. Pedir confirmação ("Deseja fechar o
+11. [feito na 0.4.0] Ao fechar o app (voltar na tela principal), ele continua em segundo plano. Pedir confirmação ("Deseja fechar o
     app?") e, confirmando, encerrar de fato. (Alex, 15/12)
-12. Quando uma repetidora for sinalizada como fora do ar, mostrá-la esmaecida (lista e mapa) com uma indicação
+12. [feito na 0.4.0] Quando uma repetidora for sinalizada como fora do ar, mostrá-la esmaecida (lista e mapa) com uma indicação
     negativa. (Alex, 15/12)
-13. Toda repetidora aferida mostra um sinal: verde de positivo (no ar) ou vermelho de negativo (fora do ar). Incluir
+13. [feito na 0.4.0] Toda repetidora aferida mostra um sinal: verde de positivo (no ar) ou vermelho de negativo (fora do ar). Incluir
     um filtro com as opções "todas", "no ar" e "desligadas"; padrão "todas". (Alex, 15/12)
-14. Filtro de modo: FM e D-STAR são coisas distintas, mas hoje o filtro permite escolher ambas ao mesmo tempo.
+14. [feito na 0.4.0] Filtro de modo: FM e D-STAR são coisas distintas, mas hoje o filtro permite escolher ambas ao mesmo tempo.
     Separar os modos (escolha de um modo por vez) e incluir também DMR e C4FM. Os modos ficam abaixo das bandas
     no painel de filtros. (Alex, 15/12)
-15. Direção do aparelho (bússola do detalhe e setas da lista): usar primariamente o rumo do GPS (bearing do
+15. [feito na 0.4.0] Direção do aparelho (bússola do detalhe e setas da lista): usar primariamente o rumo do GPS (bearing do
     deslocamento); usar o magnetômetro só quando estiver parado. (Alex, 15/12)

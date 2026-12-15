@@ -38,9 +38,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
-private val Verde = Color(0xFF3FB950)
-private val Vermelho = Color(0xFFE5484D)
-
 /** Situação da repetidora e botões para indicar se está no ar (com login por indicativo + código por e-mail). */
 @Composable
 fun CartaoFuncionamento(r: Repetidora, onAtualizada: (Repetidora) -> Unit) {

@@ -41,12 +41,16 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pt2vhf.repetidoras.core.Banda
+import com.pt2vhf.repetidoras.core.Estado
 import com.pt2vhf.repetidoras.core.Filtro
+import com.pt2vhf.repetidoras.core.FiltroSituacao
+import com.pt2vhf.repetidoras.core.MODOS
 import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
@@ -59,7 +63,7 @@ import com.pt2vhf.repetidoras.core.formatarTom
 private val RAIOS = listOf(null, 10, 25, 50, 100, 200, 500)
 
 @Composable
-fun PainelFiltros(filtro: Filtro, ufs: List<String>, modos: List<String>, temPosicao: Boolean, onMudar: (Filtro) -> Unit) {
+fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMudar: (Filtro) -> Unit) {
     Column(Modifier.fillMaxWidth().background(Barra).padding(horizontal = 12.dp, vertical = 6.dp)) {
         OutlinedTextField(
             value = filtro.texto,
@@ -86,10 +90,17 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, modos: List<String>, temPos
                     label = { Text(b.nome) },
                 )
             }
-            modos.forEach { m ->
+        }
+        // Modos abaixo das bandas, um por vez (tocar de novo desmarca).
+        Row(
+            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            MODOS.forEach { m ->
                 FilterChip(
-                    selected = m in filtro.modos,
-                    onClick = { onMudar(filtro.copy(modos = if (m in filtro.modos) filtro.modos - m else filtro.modos + m)) },
+                    selected = filtro.modo == m,
+                    onClick = { onMudar(filtro.copy(modo = if (filtro.modo == m) null else m)) },
                     label = { Text(m) },
                 )
             }
@@ -99,6 +110,12 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, modos: List<String>, temPos
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
+            Seletor(
+                rotulo = "Situação: " + filtro.situacao.nome.lowercase(),
+                opcoes = FiltroSituacao.entries,
+                nome = { it.nome },
+                onEscolher = { onMudar(filtro.copy(situacao = it)) },
+            )
             Seletor(
                 rotulo = filtro.uf ?: "Todos os estados",
                 opcoes = listOf<String?>(null) + ufs,
@@ -149,13 +166,14 @@ private fun <T> Seletor(rotulo: String, opcoes: List<T>, nome: (T) -> String, on
 fun TelaLista(
     resultados: List<Resultado>,
     posicao: Posicao?,
+    rumoGps: Float?,
     temPermissao: Boolean,
     onPedirLocalizacao: () -> Unit,
     favoritas: Set<String>,
     onAbrir: (Repetidora) -> Unit,
 ) {
-    // Seta de cada repetidora em relação ao topo do aparelho (bússola); sem bússola, em relação ao norte.
-    val rumoAparelho by rememberRumoAparelho(posicao)
+    // Seta de cada repetidora em relação à direção do aparelho (GPS em movimento, bússola parado).
+    val rumoAparelho by rememberRumoAparelho(posicao, rumoGps)
     LazyColumn(
         Modifier.fillMaxSize(),
         contentPadding = PaddingValues(12.dp),
@@ -201,24 +219,22 @@ private fun AvisoLocalizacao(temPermissao: Boolean, onPedirLocalizacao: () -> Un
 @Composable
 private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?, onAbrir: (Repetidora) -> Unit) {
     val rep = r.repetidora
+    // Fora do ar: esmaecida (item 12 do backlog).
     Card(
-        Modifier.fillMaxWidth().clickable { onAbrir(rep) },
+        Modifier.fillMaxWidth().alpha(if (rep.estado == Estado.FORA_DO_AR) 0.45f else 1f).clickable { onAbrir(rep) },
         colors = CardDefaults.cardColors(containerColor = Cartao),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (favorita) Text("★ ", color = Amarelo, style = MaterialTheme.typography.titleMedium)
+                    SinalEstado(rep.estado)
                     Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
                     Selo(rep.banda.nome)
                     rep.modos.filter { it != "FM" }.forEach {
                         Spacer(Modifier.width(4.dp))
                         Selo(it)
-                    }
-                    if (rep.verificadaEm != null) {
-                        Spacer(Modifier.width(4.dp))
-                        Selo("Verificada")
                     }
                     if (rep.satelite) {
                         Spacer(Modifier.width(4.dp))
@@ -260,5 +276,28 @@ fun Selo(texto: String) {
         texto,
         Modifier.background(Azul.copy(alpha = 0.25f), RoundedCornerShape(6.dp)).padding(horizontal = 6.dp, vertical = 1.dp),
         style = MaterialTheme.typography.labelSmall,
+    )
+}
+
+/**
+ * Sinal da última aferição (item 13 do backlog): verde de positivo no ar, vermelho de negativo fora do ar.
+ * Não aferida não mostra nada.
+ */
+@Composable
+fun SinalEstado(estado: Estado, comTexto: Boolean = false) {
+    val (simbolo, texto, cor) = when (estado) {
+        Estado.NO_AR -> Triple("✔", "No ar", Verde)
+        Estado.FORA_DO_AR -> Triple("✖", "Fora do ar", Vermelho)
+        Estado.NAO_AFERIDA -> return
+    }
+    Text(
+        if (comTexto) "$simbolo $texto" else simbolo,
+        Modifier
+            .padding(end = 6.dp)
+            .background(cor.copy(alpha = 0.22f), RoundedCornerShape(6.dp))
+            .padding(horizontal = 6.dp, vertical = 1.dp),
+        color = cor,
+        fontWeight = FontWeight.Bold,
+        style = MaterialTheme.typography.labelMedium,
     )
 }

@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.State
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
@@ -31,11 +33,19 @@ import kotlin.math.cos
 import kotlin.math.sin
 
 /**
- * Rumo do topo do aparelho em graus em relação ao norte verdadeiro (0 = norte), pelo sensor de rotação,
- * ou null se o aparelho não tem bússola. Atualiza só quando muda pelo menos 2°.
+ * Direção do aparelho em graus em relação ao norte verdadeiro (0 = norte). Em movimento vale o rumo do
+ * GPS ([rumoGps]); parado, o sensor de rotação (magnetômetro). Null se parado e sem bússola.
  */
 @Composable
-fun rememberRumoAparelho(posicao: Posicao?): State<Float?> {
+fun rememberRumoAparelho(posicao: Posicao?, rumoGps: Float?): State<Float?> {
+    val magnetico = rememberRumoMagnetico(posicao)
+    val gps = rememberUpdatedState(rumoGps)
+    return remember { derivedStateOf { gps.value ?: magnetico.value } }
+}
+
+/** Rumo pelo sensor de rotação; atualiza só quando muda pelo menos 2°. */
+@Composable
+private fun rememberRumoMagnetico(posicao: Posicao?): State<Float?> {
     val contexto = LocalContext.current
     val rumo = remember { mutableStateOf<Float?>(null) }
     val declinacao = remember(posicao?.lat?.toInt(), posicao?.lon?.toInt()) {

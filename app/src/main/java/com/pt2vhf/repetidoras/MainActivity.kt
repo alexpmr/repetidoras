@@ -14,6 +14,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.core.content.ContextCompat
+import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.data.Registro
 import com.pt2vhf.repetidoras.ui.AppRepetidoras
@@ -22,6 +23,10 @@ import org.osmdroid.config.Configuration
 
 class MainActivity : ComponentActivity() {
     private var posicao by mutableStateOf<Posicao?>(null)
+    private var rumoGps by mutableStateOf<Float?>(null)
+    private val manipulador by lazy { android.os.Handler(mainLooper) }
+    // Sem nova leitura do GPS em 12 s, deixa de usar o rumo dele (volta ao magnetômetro).
+    private val expirarRumo = Runnable { rumoGps = null }
     private var melhor: Location? = null
     private var temPermissao by mutableStateOf(false)
     private val registro by lazy { Registro(this) }
@@ -58,6 +63,7 @@ class MainActivity : ComponentActivity() {
             TemaPt2vhf {
                 AppRepetidoras(
                     posicao = posicao,
+                    rumoGps = rumoGps,
                     temPermissao = temPermissao,
                     onPedirLocalizacao = ::pedirLocalizacao,
                     indicativo = indicativo,
@@ -66,6 +72,7 @@ class MainActivity : ComponentActivity() {
                         indicativo = novo
                         registro.informarSite()
                     },
+                    onFechar = { gerenciador.removeUpdates(ouvinte); finishAndRemoveTask() },
                 )
             }
         }
@@ -80,6 +87,8 @@ class MainActivity : ComponentActivity() {
     override fun onStop() {
         super.onStop()
         gerenciador.removeUpdates(ouvinte)
+        manipulador.removeCallbacks(expirarRumo)
+        rumoGps = null
     }
 
     private fun pedirLocalizacao() {
@@ -101,17 +110,32 @@ class MainActivity : ComponentActivity() {
         for (p in provedores) {
             runCatching { gerenciador.getLastKnownLocation(p) }.getOrNull()?.let(::atualizar)
             if (p != LocationManager.PASSIVE_PROVIDER) {
-                runCatching { gerenciador.requestLocationUpdates(p, 30_000L, 100f, ouvinte, mainLooper) }
+                // GPS a cada 2 s para o rumo de deslocamento (item 15); rede só para a posição.
+                val (intervalo, metros) = if (p == LocationManager.GPS_PROVIDER) 2_000L to 0f else 30_000L to 100f
+                runCatching { gerenciador.requestLocationUpdates(p, intervalo, metros, ouvinte, mainLooper) }
             }
         }
     }
 
     private fun atualizar(local: Location) {
+        if (local.provider == LocationManager.GPS_PROVIDER) {
+            rumoGps = Geo.rumoGps(
+                local.hasBearing(), local.bearing,
+                if (local.hasSpeed()) local.speed else null,
+                System.currentTimeMillis() - local.time,
+            )
+            manipulador.removeCallbacks(expirarRumo)
+            if (rumoGps != null) manipulador.postDelayed(expirarRumo, 12_000L)
+        }
         val atual = melhor
         // Fica com a posição mais recente; com a mesma hora, a mais precisa.
         if (atual == null || local.time > atual.time || (local.time == atual.time && local.accuracy < atual.accuracy)) {
             melhor = local
-            posicao = Posicao(local.latitude, local.longitude)
+            // Só republica a posição depois de 50 m, para não refazer lista e mapa a cada leitura do GPS.
+            val antes = posicao
+            if (antes == null || Geo.distanciaKm(antes.lat, antes.lon, local.latitude, local.longitude) >= 0.05) {
+                posicao = Posicao(local.latitude, local.longitude)
+            }
         }
     }
 }

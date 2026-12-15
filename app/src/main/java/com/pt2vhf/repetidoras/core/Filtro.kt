@@ -7,14 +7,18 @@ data class Posicao(val lat: Double, val lon: Double)
 data class Filtro(
     val texto: String = "",
     val bandas: Set<Banda> = emptySet(),
-    val modos: Set<String> = emptySet(),
+    /** Um modo por vez (FM, D-STAR, DMR, C4FM); null = todos. */
+    val modo: String? = null,
+    val situacao: FiltroSituacao = FiltroSituacao.TODAS,
     val uf: String? = null,
     val raioKm: Int? = null,
     val soSatelite: Boolean = false,
     val soFavoritas: Boolean = false,
 ) {
-    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modos.isNotEmpty() || uf != null || raioKm != null || soSatelite || soFavoritas
+    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modo != null || situacao != FiltroSituacao.TODAS || uf != null || raioKm != null || soSatelite || soFavoritas
 }
+
+enum class FiltroSituacao(val nome: String) { TODAS("Todas"), NO_AR("No ar"), DESLIGADAS("Desligadas") }
 
 data class Resultado(val repetidora: Repetidora, val distanciaKm: Double?, val rumoGraus: Double?)
 
@@ -35,7 +39,14 @@ fun filtrar(
     val freq = filtro.texto.trim().replace(',', '.').takeIf { it.toDoubleOrNull() != null }
     return base.asSequence()
         .filter { filtro.bandas.isEmpty() || it.banda in filtro.bandas }
-        .filter { filtro.modos.isEmpty() || it.modos.any { m -> m in filtro.modos } }
+        .filter { filtro.modo == null || filtro.modo in it.modosFiltro }
+        .filter {
+            when (filtro.situacao) {
+                FiltroSituacao.TODAS -> true
+                FiltroSituacao.NO_AR -> it.estado == Estado.NO_AR
+                FiltroSituacao.DESLIGADAS -> it.estado == Estado.FORA_DO_AR
+            }
+        }
         .filter { filtro.uf == null || it.uf == filtro.uf }
         .filter { !filtro.soSatelite || it.satelite }
         .filter { !filtro.soFavoritas || it.chave in favoritas }

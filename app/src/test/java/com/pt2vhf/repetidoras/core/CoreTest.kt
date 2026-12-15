@@ -86,8 +86,30 @@ class CoreTest {
         val dstar = uhf.copy(modo = "FM + D-STAR")
         assertEquals(listOf("FM", "D-STAR"), dstar.modos)
         val base = listOf(maceio, dstar)
-        assertEquals(listOf(dstar), filtrar(base, Filtro(modos = setOf("D-STAR")), null).map { it.repetidora })
+        assertEquals(listOf(dstar), filtrar(base, Filtro(modo = "D-STAR"), null).map { it.repetidora })
         assertEquals(emptyList<String>(), maceio.modos)
+        // Sem modo informado conta como FM; FM + D-STAR aparece nos dois.
+        assertEquals(listOf(maceio, dstar), filtrar(base, Filtro(modo = "FM"), null).map { it.repetidora })
+        assertEquals(emptyList<Repetidora>(), filtrar(base, Filtro(modo = "DMR"), null).map { it.repetidora })
+        assertEquals(listOf("C4FM"), uhf.copy(modo = "YSF").modos)
+    }
+
+    @Test fun filtroPorSituacao() {
+        val noAr = maceio.copy(situacao = "no_ar")
+        val fora = brasilia.copy(situacao = "fora_do_ar")
+        val base = listOf(noAr, fora, uhf)
+        assertEquals(Estado.NAO_AFERIDA, uhf.estado)
+        assertEquals(3, filtrar(base, Filtro(), null).size)
+        assertEquals(listOf(noAr), filtrar(base, Filtro(situacao = FiltroSituacao.NO_AR), null).map { it.repetidora })
+        assertEquals(listOf(fora), filtrar(base, Filtro(situacao = FiltroSituacao.DESLIGADAS), null).map { it.repetidora })
+        assertEquals(Estado.FORA_DO_AR, brasilia.copy(situacao = "desativada").estado)
+    }
+
+    @Test fun direcaoPeloGps() {
+        assertEquals(123f, Geo.rumoGps(true, 123f, 10f, 1_000)!!, 0f)
+        assertEquals(null, Geo.rumoGps(true, 123f, 0.5f, 1_000)) // parado
+        assertEquals(null, Geo.rumoGps(true, 123f, 10f, 60_000)) // leitura velha
+        assertEquals(null, Geo.rumoGps(false, 0f, 10f, 1_000))
     }
 
     @Test fun data() {
