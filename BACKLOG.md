@@ -11,7 +11,7 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 2. [feito na 0.3.0] Indicar funcionamento da repetidora (funcionando / fora do ar / com problema), com envio para o site
    www.pt2vhf.com e contagem dos relatos recentes no app.
 3. Página www.pt2vhf.com/repetidoras e aviso de nova versão (como no PT2VHF APRS).
-4. APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).
+4. [pronto no workflow; falta o Alex criar os 4 segredos ANDROID_* no GitHub] APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).
 5. Versão iOS.
 6. [feito na 0.2.0] Mostrar em lista e em mapa onde a pessoa está e onde as repetidoras estão; permitir filtros e mostrar tudo por
    padrão (sem filtro ativo). Em boa parte já atendido na 0.1.0 (lista, mapa com a posição, filtros, tudo por padrão);
@@ -42,11 +42,11 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
     lista, mapa), mas sem poder aferir nem sugerir correções, que ficam exclusivas dos radioamadores. A resolver: desde
     a 0.5.0 o download da base exige login com indicativo e e-mail, então o site precisa de outra forma de identificar
     quem não é radioamador (ex.: só e-mail confirmado, com os mesmos limites). (Alex, 15/12)
-18. Marcar as repetidoras com licença vencida na Anatel (dados da tabela anatel_radioamador do site, atualizada toda
+18. [feito na 0.8.0] Marcar as repetidoras com licença vencida na Anatel (dados da tabela anatel_radioamador do site, atualizada toda
     segunda-feira). (Alex, 15/12)
-19. Avisar, a cada semana, quando a Anatel licenciar uma repetidora nova (mesma fonte da tabela anatel_radioamador).
+19. [feito na 0.8.0] Avisar, a cada semana, quando a Anatel licenciar uma repetidora nova (mesma fonte da tabela anatel_radioamador).
     (Alex, 15/12)
-20. Selo de confiança em cada repetidora (lista e detalhe), calculado com o que o banco já tem:
+20. [feito na 0.8.0] Selo de confiança em cada repetidora (lista e detalhe), calculado com o que o banco já tem:
     - Verde, "confirmada": a maioria das aferições recentes diz no ar (ex.: "No ar, confirmada por 3 colegas, a última
       há 5 dias").
     - Amarelo, "sem confirmação recente": nenhuma aferição na janela, ou dados só das fontes (Anatel, LABRE, dstar);
@@ -56,7 +56,7 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
     Regra: contam só as aferições dos últimos 30 dias, uma por indicativo (a mais recente de cada um); vale a maioria
     nessa janela; empate decide a aferição mais recente. No detalhe, mostrar a contagem quando houver divergência
     (ex.: "2 no ar, 1 fora"). Filtro "só confirmadas" na lista. Prazo de 30 dias ajustável. (Alex, 15/12)
-21. Consulta de radioamadores (callbook), com os dados da tabela anatel_radioamador do site:
+21. [feito na 0.8.0] Consulta de radioamadores (callbook), com os dados da tabela anatel_radioamador do site:
     - Consulta só por indicativo exato (ex.: PT2ABC) mostra nome, cidade, UF, classe e situação da licença. Sem busca
       por nome e sem listagem, para não dar para copiar a base.
     - Só para quem está logado como radioamador (não visitante), com limite de consultas por conta.

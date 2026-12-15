@@ -95,14 +95,48 @@ class CoreTest {
     }
 
     @Test fun filtroPorSituacao() {
-        val noAr = maceio.copy(situacao = "no_ar")
-        val fora = brasilia.copy(situacao = "fora_do_ar")
+        val agora = java.time.Instant.parse("2026-12-15T12:00:00Z")
+        val noAr = maceio.copy(situacao = "no_ar", verificadaEm = "2026-12-10T10:00:00Z")
+        val fora = brasilia.copy(situacao = "fora_do_ar", verificadaEm = "2026-12-14")
         val base = listOf(noAr, fora, uhf)
-        assertEquals(Estado.NAO_AFERIDA, uhf.estado)
-        assertEquals(3, filtrar(base, Filtro(), null).size)
-        assertEquals(listOf(noAr), filtrar(base, Filtro(situacao = FiltroSituacao.NO_AR), null).map { it.repetidora })
-        assertEquals(listOf(fora), filtrar(base, Filtro(situacao = FiltroSituacao.DESLIGADAS), null).map { it.repetidora })
-        assertEquals(Estado.FORA_DO_AR, brasilia.copy(situacao = "desativada").estado)
+        assertEquals(3, filtrar(base, Filtro(), null, agora = agora).size)
+        assertEquals(listOf(noAr), filtrar(base, Filtro(situacao = FiltroSituacao.NO_AR), null, agora = agora).map { it.repetidora })
+        assertEquals(listOf(fora), filtrar(base, Filtro(situacao = FiltroSituacao.DESLIGADAS), null, agora = agora).map { it.repetidora })
+    }
+
+    @Test fun seloDeConfianca() {
+        val agora = java.time.Instant.parse("2026-12-15T12:00:00Z")
+        fun c(r: Repetidora) = Confiabilidade.calcular(r, agora)
+        assertEquals(Selo.NUNCA_AFERIDA, c(uhf).selo)
+        // Maioria recente, um voto por indicativo (o mais recente de cada um).
+        val votos = listOf(
+            Afericao("PT2AAA", true, "2026-12-10T10:00:00Z"),
+            Afericao("PT2BBB", true, "2026-12-11T10:00:00Z"),
+            Afericao("PT2CCC", false, "2026-12-14T10:00:00Z"),
+            Afericao("PT2AAA", false, "2026-12-01T10:00:00Z"), // voto antigo do mesmo indicativo: não conta
+        )
+        val r = c(uhf.copy(afericoes = votos))
+        assertEquals(Selo.CONFIRMADA, r.selo); assertEquals(2, r.noAr); assertEquals(1, r.fora)
+        // Dez no ar em março e três fora ontem: vale a janela recente.
+        val marco = (1..10).map { Afericao("PY$it", true, "2026-03-01") }
+        val ontem = (1..3).map { Afericao("PU$it", false, "2026-12-14") }
+        assertEquals(Selo.PROVAVELMENTE_FORA, c(uhf.copy(afericoes = marco + ontem)).selo)
+        // Empate: decide a mais recente.
+        val empate = listOf(Afericao("PT2AAA", false, "2026-12-01"), Afericao("PT2BBB", true, "2026-12-12"))
+        assertEquals(Selo.CONFIRMADA, c(uhf.copy(afericoes = empate)).selo)
+        // Só aferições antigas: sem confirmação recente.
+        assertEquals(Selo.SEM_RECENTE, c(uhf.copy(afericoes = marco)).selo)
+        // Licença vencida: provavelmente fora, mesmo confirmada.
+        val vencida = c(uhf.copy(afericoes = votos, licencaValidade = "2026-12-01"))
+        assertEquals(Selo.PROVAVELMENTE_FORA, vencida.selo); assertEquals(true, vencida.licencaVencida)
+        // Nova: licenciada há até 7 dias.
+        val hoje = java.time.LocalDate.parse("2026-12-15")
+        assertEquals(true, Confiabilidade.nova(uhf.copy(licenciadaEm = "2026-12-10"), hoje))
+        assertEquals(false, Confiabilidade.nova(uhf.copy(licenciadaEm = "2026-11-01"), hoje))
+        assertEquals(1, filtrar(listOf(uhf.copy(licenciadaEm = "2026-12-10"), maceio), Filtro(soNovas = true), null, agora = agora).size)
+        // Ida e volta no JSON.
+        val ida = BaseRepetidoras.de(BaseRepetidoras.paraJson(uhf.copy(afericoes = votos, licencaValidade = "2027-01-01")))
+        assertEquals(4, ida.afericoes.size); assertEquals("2027-01-01", ida.licencaValidade)
     }
 
     @Test fun direcaoPeloGps() {

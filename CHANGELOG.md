@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.8.0 (versionCode 10)
+- Selo de confiança em cada repetidora: confirmada (verde), sem confirmação recente (amarelo), provavelmente fora
+  (vermelho) e nunca aferida. Vale a maioria das aferições dos últimos 30 dias, um voto por indicativo; empate decide a
+  mais recente. O detalhe mostra a contagem quando há divergência. Filtro "Situação: só confirmadas".
+- Licença vencida conta como provavelmente fora.
+- Repetidoras licenciadas nos últimos 7 dias ganham o selo "Nova", com aviso e filtro "Novas".
+- Consulta de radioamadores pelo indicativo (ícone no topo ou tocando no indicativo do histórico): nome, cidade, classe e
+  licença, com "Fonte: Anatel". Só para radioamadores.
+- GitHub Actions confere a chave quando assina o AAB (item 4).
 ## 0.7.0 (versionCode 9)
 - "Não sou radioamador" na entrada: usa o app com login só por e-mail; aferir e sugerir correções ficam para os
   radioamadores.

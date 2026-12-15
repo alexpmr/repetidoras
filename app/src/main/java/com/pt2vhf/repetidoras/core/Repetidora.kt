@@ -35,6 +35,12 @@ data class Repetidora(
     val num: Long? = null,
     /** Situação na base colaborativa: desconhecida, no_ar, fora_do_ar ou desativada. */
     val situacao: String? = null,
+    /** Validade da licença na Anatel (AAAA-MM-DD), quando casou com a base da Anatel. */
+    val licencaValidade: String? = null,
+    /** Data da licença na Anatel (AAAA-MM-DD): repetidora nova quando recente. */
+    val licenciadaEm: String? = null,
+    /** Aferições recentes, a última de cada indicativo (para o selo de confiança). */
+    val afericoes: List<Afericao> = emptyList(),
 ) {
     /**
      * Chave única e estável entre a base empacotada e a do site (favoritas usam esta chave):
@@ -154,6 +160,15 @@ object BaseRepetidoras {
             obs = texto(o, "obs"),
             num = if (!o.has("num") || o.isNull("num")) null else o.getLong("num"),
             situacao = texto(o, "situacao"),
+            licencaValidade = texto(o, "licenca_validade"),
+            licenciadaEm = texto(o, "licenciada_em"),
+            afericoes = o.optJSONArray("afericoes")?.let { a ->
+                (0 until a.length()).mapNotNull { i ->
+                    val x = a.optJSONObject(i) ?: return@mapNotNull null
+                    val em = texto(x, "em") ?: return@mapNotNull null
+                    Afericao(texto(x, "indicativo") ?: "?", x.optString("resultado") == "no_ar", em)
+                }
+            } ?: emptyList(),
         )
     }
 
@@ -167,6 +182,10 @@ object BaseRepetidoras {
         put("fonte", r.fonte ?: JSONObject.NULL); put("verificada_em", r.verificadaEm ?: JSONObject.NULL)
         put("verificada_por", r.verificadaPor ?: JSONObject.NULL); put("obs", r.obs ?: JSONObject.NULL)
         put("num", r.num ?: JSONObject.NULL); put("situacao", r.situacao ?: JSONObject.NULL)
+        put("licenca_validade", r.licencaValidade ?: JSONObject.NULL); put("licenciada_em", r.licenciadaEm ?: JSONObject.NULL)
+        put("afericoes", JSONArray().apply {
+            r.afericoes.forEach { put(JSONObject().put("indicativo", it.indicativo).put("resultado", if (it.noAr) "no_ar" else "fora_do_ar").put("em", it.em)) }
+        })
     }
 
     /**

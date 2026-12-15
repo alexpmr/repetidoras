@@ -77,6 +77,12 @@ jobs:
           cp app/build/outputs/bundle/release/app-release.aab "dist/PT2VHF_Repetidoras_v${version}_${code}_${sufixo}.aab"
           apk=$(ls app/build/outputs/apk/release/*.apk | head -1)
           cp "$apk" "dist/PT2VHF_Repetidoras_v${version}_${code}_${sufixo}.apk"
+          if [ "$sufixo" = assinado ]; then
+            # Item 4: confere que saiu com a chave única do app (a mesma de todas as versões).
+            esperado="3F:BC:3A:60:99:59:01:EB:F0:B2:40:DD:C5:B8:62:4A:6B:1A:E3:A9:47:92:9B:65:59:1D:55:DD:EF:B4:3F:B2"
+            obtido=$(keytool -printcert -jarfile dist/*.aab | grep -oP 'SHA256: \K[0-9A-F:]+' | head -1)
+            if [ "$obtido" != "$esperado" ]; then echo "::error::AAB assinado com outra chave: $obtido"; exit 1; fi
+          fi
           sha256sum dist/*.aab dist/*.apk > dist/SHA256SUMS.txt
           rm -f "$RUNNER_TEMP/upload.jks"
           echo "VERSION=$version" >> "$GITHUB_ENV"

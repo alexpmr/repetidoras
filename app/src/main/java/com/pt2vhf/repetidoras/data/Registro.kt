@@ -28,6 +28,11 @@ class Registro(contexto: Context) {
         get() = prefs.getString("email", null)
         set(valor) { prefs.edit().putString("email", valor).apply() }
 
+    /** Repetidoras novas (licenciadas na semana) já avisadas, para não repetir o aviso. */
+    var novasAvisadas: Set<String>
+        get() = prefs.getStringSet("novas_avisadas", emptySet())?.toSet() ?: emptySet()
+        set(valor) { prefs.edit().putStringSet("novas_avisadas", valor).apply() }
+
     /** Chaves (Repetidora.chave) das repetidoras favoritas. */
     var favoritas: Set<String>
         get() = prefs.getStringSet("favoritas", emptySet())?.toSet() ?: emptySet()

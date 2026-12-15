@@ -14,13 +14,21 @@ data class Filtro(
     val raioKm: Int? = null,
     val soSatelite: Boolean = false,
     val soFavoritas: Boolean = false,
+    /** Só as licenciadas pela Anatel nos últimos 7 dias (item 19). */
+    val soNovas: Boolean = false,
 ) {
-    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modo != null || situacao != FiltroSituacao.TODAS || uf != null || raioKm != null || soSatelite || soFavoritas
+    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modo != null || situacao != FiltroSituacao.TODAS || uf != null || raioKm != null || soSatelite || soFavoritas || soNovas
 }
 
-enum class FiltroSituacao(val nome: String) { TODAS("Todas"), NO_AR("No ar"), DESLIGADAS("Desligadas") }
+/** Filtro pelo selo de confiança (itens 13 e 20): todas, só confirmadas no ar ou provavelmente fora. */
+enum class FiltroSituacao(val nome: String) { TODAS("todas"), NO_AR("só confirmadas"), DESLIGADAS("provavelmente fora") }
 
-data class Resultado(val repetidora: Repetidora, val distanciaKm: Double?, val rumoGraus: Double?)
+data class Resultado(
+    val repetidora: Repetidora,
+    val distanciaKm: Double?,
+    val rumoGraus: Double?,
+    val confianca: Confianca = Confianca(Selo.NUNCA_AFERIDA),
+)
 
 fun semAcento(s: String): String =
     Normalizer.normalize(s, Normalizer.Form.NFD).replace(Regex("\\p{M}+"), "").lowercase()
@@ -34,19 +42,15 @@ fun filtrar(
     filtro: Filtro,
     posicao: Posicao?,
     favoritas: Set<String> = emptySet(),
+    agora: java.time.Instant = java.time.Instant.now(),
 ): List<Resultado> {
+    val hoje = agora.atOffset(java.time.ZoneOffset.UTC).toLocalDate()
     val termo = semAcento(filtro.texto.trim())
     val freq = filtro.texto.trim().replace(',', '.').takeIf { it.toDoubleOrNull() != null }
     return base.asSequence()
         .filter { filtro.bandas.isEmpty() || it.banda in filtro.bandas }
         .filter { filtro.modo == null || filtro.modo in it.modosFiltro }
-        .filter {
-            when (filtro.situacao) {
-                FiltroSituacao.TODAS -> true
-                FiltroSituacao.NO_AR -> it.estado == Estado.NO_AR
-                FiltroSituacao.DESLIGADAS -> it.estado == Estado.FORA_DO_AR
-            }
-        }
+        .filter { !filtro.soNovas || Confiabilidade.nova(it, hoje) }
         .filter { filtro.uf == null || it.uf == filtro.uf }
         .filter { !filtro.soSatelite || it.satelite }
         .filter { !filtro.soFavoritas || it.chave in favoritas }
@@ -56,12 +60,21 @@ fun filtrar(
                 semAcento(r.cidade).contains(termo) ||
                 (freq != null && (formatarMhz(r.escuta).startsWith(freq) || formatarMhz(r.transmite).startsWith(freq)))
         }
-        .map { r ->
-            if (posicao == null) Resultado(r, null, null)
+        .map { r -> r to Confiabilidade.calcular(r, agora) }
+        .filter { (_, c) ->
+            when (filtro.situacao) {
+                FiltroSituacao.TODAS -> true
+                FiltroSituacao.NO_AR -> c.selo == Selo.CONFIRMADA
+                FiltroSituacao.DESLIGADAS -> c.selo == Selo.PROVAVELMENTE_FORA
+            }
+        }
+        .map { (r, c) ->
+            if (posicao == null) Resultado(r, null, null, c)
             else Resultado(
                 r,
                 Geo.distanciaKm(posicao.lat, posicao.lon, r.lat, r.lon),
                 Geo.rumoGraus(posicao.lat, posicao.lon, r.lat, r.lon),
+                c,
             )
         }
         .filter { filtro.raioKm == null || it.distanciaKm == null || it.distanciaKm <= filtro.raioKm }

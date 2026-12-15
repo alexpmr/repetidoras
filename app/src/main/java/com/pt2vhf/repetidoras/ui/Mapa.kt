@@ -12,7 +12,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.viewinterop.AndroidView
-import com.pt2vhf.repetidoras.core.Estado
+import com.pt2vhf.repetidoras.core.Confiabilidade
+import com.pt2vhf.repetidoras.core.Selo
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.Resultado
@@ -74,25 +75,29 @@ fun TelaMapa(
         mapa.overlays.clear()
         minhaPosicao?.let { mapa.overlays.add(it) }
         // A repetidora em foco aparece mesmo que o filtro a esconda.
-        val todas = resultados.map { it.repetidora }.let { l -> if (foco != null && l.none { it.chave == foco.chave }) l + foco else l }
+        val agora = java.time.Instant.now()
+        val todas = resultados.map { it.repetidora to it.confianca }.let { l ->
+            if (foco != null && l.none { it.first.chave == foco.chave }) l + (foco to Confiabilidade.calcular(foco, agora)) else l
+        }
         var marcadorFoco: Marker? = null
-        todas.forEach { r ->
+        todas.forEach { (r, conf) ->
+            val selo = conf.selo
             val m = Marker(mapa).apply {
                 position = GeoPoint(r.lat, r.lon)
                 setAnchor(Marker.ANCHOR_CENTER, Marker.ANCHOR_BOTTOM)
-                val sinal = when (r.estado) { Estado.NO_AR -> "✔ "; Estado.FORA_DO_AR -> "✖ "; else -> "" }
+                val sinal = when (selo) { Selo.CONFIRMADA -> "✔ "; Selo.PROVAVELMENTE_FORA -> "✖ "; Selo.SEM_RECENTE -> "? "; else -> "" }
                 title = (if (r.chave in favoritas) "★ " else "") + sinal + r.indicativo
                 snippet = "${formatarMhz(r.escuta)} MHz ${formatarShift(r.shift)} · ${r.cidade}-${r.uf}" +
-                    if (r.estado == Estado.FORA_DO_AR) " · fora do ar" else ""
+                    if (selo == Selo.PROVAVELMENTE_FORA) " · provavelmente fora" else ""
                 // Cor: fora do ar vermelho e esmaecido, no ar verde, favorita amarela.
                 val cor = when {
-                    r.estado == Estado.FORA_DO_AR -> 0xFFE5484D.toInt()
-                    r.estado == Estado.NO_AR -> 0xFF3FB950.toInt()
+                    selo == Selo.PROVAVELMENTE_FORA -> 0xFFE5484D.toInt()
+                    selo == Selo.CONFIRMADA -> 0xFF3FB950.toInt()
                     r.chave in favoritas -> 0xFFF5C400.toInt()
                     else -> null
                 }
                 cor?.let { c -> icone(contexto, c)?.let { icon = it } }
-                if (r.estado == Estado.FORA_DO_AR) alpha = 0.45f
+                if (selo == Selo.PROVAVELMENTE_FORA) alpha = 0.45f
                 setOnMarkerClickListener { _, _ -> abrir(r); true }
             }
             if (foco != null && r.chave == foco.chave) marcadorFoco = m

@@ -57,6 +57,10 @@ object Api {
     fun confirmar(token: String, historicoId: Long, concorda: Boolean): JSONObject =
         pedir("confirmar.php", JSONObject().put("historico_id", historicoId).put("concorda", concorda), token)
 
+    /** Ficha de um radioamador pelo indicativo exato (item 21). Erros: nao_encontrado, radioamador, limite. */
+    fun callbook(token: String, indicativo: String): JSONObject =
+        pedir("callbook.php?indicativo=" + URLEncoder.encode(indicativo, "UTF-8"), null, token)
+
     private fun pedir(caminho: String, corpo: JSONObject?, token: String?): JSONObject {
         val conn = URL(BASE + caminho).openConnection() as HttpURLConnection
         conn.instanceFollowRedirects = false

@@ -47,7 +47,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.pt2vhf.repetidoras.core.Banda
-import com.pt2vhf.repetidoras.core.Estado
+import com.pt2vhf.repetidoras.core.Confiabilidade
+import com.pt2vhf.repetidoras.core.Selo as SeloConfianca
 import com.pt2vhf.repetidoras.core.Filtro
 import com.pt2vhf.repetidoras.core.FiltroSituacao
 import com.pt2vhf.repetidoras.core.MODOS
@@ -63,7 +64,7 @@ import com.pt2vhf.repetidoras.core.formatarTom
 private val RAIOS = listOf(null, 10, 25, 50, 100, 200, 500)
 
 @Composable
-fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMudar: (Filtro) -> Unit) {
+fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNovas: Boolean, onMudar: (Filtro) -> Unit) {
     Column(Modifier.fillMaxWidth().background(Barra).padding(horizontal = 12.dp, vertical = 6.dp)) {
         OutlinedTextField(
             value = filtro.texto,
@@ -135,6 +136,13 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, onMuda
                 onClick = { onMudar(filtro.copy(soFavoritas = !filtro.soFavoritas)) },
                 label = { Text("★ Favoritas") },
             )
+            if (temNovas || filtro.soNovas) {
+                FilterChip(
+                    selected = filtro.soNovas,
+                    onClick = { onMudar(filtro.copy(soNovas = !filtro.soNovas)) },
+                    label = { Text("Novas") },
+                )
+            }
             FilterChip(
                 selected = filtro.soSatelite,
                 onClick = { onMudar(filtro.copy(soSatelite = !filtro.soSatelite)) },
@@ -221,20 +229,24 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
     val rep = r.repetidora
     // Fora do ar: esmaecida (item 12 do backlog).
     Card(
-        Modifier.fillMaxWidth().alpha(if (rep.estado == Estado.FORA_DO_AR) 0.45f else 1f).clickable { onAbrir(rep) },
+        Modifier.fillMaxWidth().alpha(if (r.confianca.selo == SeloConfianca.PROVAVELMENTE_FORA) 0.45f else 1f).clickable { onAbrir(rep) },
         colors = CardDefaults.cardColors(containerColor = Cartao),
     ) {
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     if (favorita) Text("★ ", color = Amarelo, style = MaterialTheme.typography.titleMedium)
-                    SinalEstado(rep.estado)
+                    SinalSelo(r.confianca.selo)
                     Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
                     Selo(rep.banda.nome)
                     rep.modos.filter { it != "FM" }.forEach {
                         Spacer(Modifier.width(4.dp))
                         Selo(it)
+                    }
+                    if (Confiabilidade.nova(rep, java.time.LocalDate.now())) {
+                        Spacer(Modifier.width(4.dp))
+                        Selo("Nova")
                     }
                     if (rep.satelite) {
                         Spacer(Modifier.width(4.dp))
@@ -280,15 +292,16 @@ fun Selo(texto: String) {
 }
 
 /**
- * Sinal da última aferição (item 13 do backlog): verde de positivo no ar, vermelho de negativo fora do ar.
- * Não aferida não mostra nada.
+ * Selo de confiança (itens 13 e 20 do backlog): verde confirmada, amarelo sem confirmação recente,
+ * vermelho provavelmente fora. Nunca aferida só aparece com texto (cinza).
  */
 @Composable
-fun SinalEstado(estado: Estado, comTexto: Boolean = false) {
-    val (simbolo, texto, cor) = when (estado) {
-        Estado.NO_AR -> Triple("✔", "No ar", Verde)
-        Estado.FORA_DO_AR -> Triple("✖", "Fora do ar", Vermelho)
-        Estado.NAO_AFERIDA -> return
+fun SinalSelo(selo: SeloConfianca, comTexto: Boolean = false) {
+    val (simbolo, texto, cor) = when (selo) {
+        SeloConfianca.CONFIRMADA -> Triple("✔", "Confirmada", Verde)
+        SeloConfianca.SEM_RECENTE -> Triple("?", "Sem confirmação recente", Amarelo)
+        SeloConfianca.PROVAVELMENTE_FORA -> Triple("✖", "Provavelmente fora", Vermelho)
+        SeloConfianca.NUNCA_AFERIDA -> if (comTexto) Triple("–", "Nunca aferida", TextoFraco) else return
     }
     Text(
         if (comTexto) "$simbolo $texto" else simbolo,

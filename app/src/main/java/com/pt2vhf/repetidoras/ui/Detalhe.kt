@@ -42,7 +42,9 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Geo
+import com.pt2vhf.repetidoras.core.formatarData
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.formatarMhz
@@ -100,9 +102,20 @@ fun TelaDetalhe(
             Modifier.padding(margens).fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            val agora = remember(r) { java.time.Instant.now() }
+            val confianca = remember(r) { Confiabilidade.calcular(r, agora) }
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("${r.cidade} – ${r.uf}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
-                SinalEstado(r.estado, comTexto = true)
+                SinalSelo(confianca.selo, comTexto = true)
+            }
+            // Selo de confiança (item 20) e licença (item 18).
+            Text(
+                Confiabilidade.descrever(confianca, r, agora),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (Confiabilidade.nova(r, java.time.LocalDate.now())) {
+                Text("Nova: licenciada em ${formatarData(r.licenciadaEm ?: "")}", style = MaterialTheme.typography.bodySmall, color = Amarelo)
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {

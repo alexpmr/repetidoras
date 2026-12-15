@@ -13,11 +13,13 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -40,6 +42,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.font.FontWeight
+import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Filtro
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
@@ -118,6 +121,7 @@ fun AppRepetidoras(
     var selecionada by remember { mutableStateOf<String?>(null) }
     var foco by remember { mutableStateOf<String?>(null) } // repetidora a mostrar no mapa
     var confirmarSaida by remember { mutableStateOf(false) }
+    var consulta by remember { mutableStateOf(false) } // item 21: consulta de indicativo
     var abertura by rememberSaveable { mutableStateOf(true) }
     var trocarIndicativo by remember { mutableStateOf(false) }
 
@@ -168,6 +172,13 @@ fun AppRepetidoras(
     val resultados = remember(lista, filtro, posicao, favoritas) {
         lista?.let { filtrar(it, filtro, posicao, favoritas) } ?: emptyList()
     }
+    // Item 19: aviso das repetidoras licenciadas nos últimos 7 dias, uma vez para cada leva.
+    val novas = remember(lista) { val hoje = java.time.LocalDate.now(); lista?.filter { Confiabilidade.nova(it, hoje) } ?: emptyList() }
+    var avisoNovas by remember { mutableStateOf<List<Repetidora>>(emptyList()) }
+    LaunchedEffect(novas) {
+        val vistas = registro.novasAvisadas
+        avisoNovas = novas.filter { it.chave !in vistas }
+    }
     val ufs = remember(lista) { lista?.map { it.uf }?.filter { it.isNotBlank() }?.distinct()?.sorted() ?: emptyList() }
     val detalhe = selecionada?.let { chave -> lista?.firstOrNull { it.chave == chave } }
 
@@ -197,6 +208,25 @@ fun AppRepetidoras(
             text = { Text("Há uma versão nova do PT2VHF Repetidoras na Google Play. Deseja atualizar agora?") },
             confirmButton = { TextButton(onClick = onAtualizar) { Text("Atualizar") } },
             dismissButton = { TextButton(onClick = onAdiarAtualizacao) { Text("Depois") } },
+        )
+    }
+
+    if (consulta) DialogoConsulta(onFechar = { consulta = false })
+
+    if (avisoNovas.isNotEmpty() && !temAtualizacao) {
+        val n = avisoNovas.size
+        fun marcar() { registro.novasAvisadas = registro.novasAvisadas + novas.map { it.chave }; avisoNovas = emptyList() }
+        AlertDialog(
+            onDismissRequest = { marcar() },
+            title = { Text(if (n == 1) "Repetidora nova" else "$n repetidoras novas") },
+            text = {
+                Text(
+                    (if (n == 1) "Uma repetidora foi licenciada" else "$n repetidoras foram licenciadas") + " nesta semana: " +
+                        avisoNovas.take(5).joinToString(", ") { "${it.indicativo} (${it.cidade}-${it.uf})" } + if (n > 5) "…" else ".",
+                )
+            },
+            confirmButton = { TextButton(onClick = { marcar(); filtro = Filtro(soNovas = true); aba = 0 }) { Text("Ver") } },
+            dismissButton = { TextButton(onClick = { marcar() }) { Text("OK") } },
         )
     }
 
@@ -234,6 +264,9 @@ fun AppRepetidoras(
                     }
                 },
                 actions = {
+                    if (!visitante) {
+                        IconButton(onClick = { consulta = true }) { Icon(Icons.Filled.Person, "Consultar indicativo") }
+                    }
                     TextButton(onClick = { trocarIndicativo = true }) { Text(indicativo?.takeIf { !visitante } ?: "Visitante") }
                 },
                 colors = TopAppBarDefaults.topAppBarColors(containerColor = Barra),
@@ -258,7 +291,7 @@ fun AppRepetidoras(
                 CircularProgressIndicator(Modifier.align(Alignment.Center))
             } else {
                 Column(Modifier.fillMaxSize()) {
-                    PainelFiltros(filtro, ufs, temPosicao = posicao != null, onMudar = { filtro = it })
+                    PainelFiltros(filtro, ufs, temPosicao = posicao != null, temNovas = novas.isNotEmpty(), onMudar = { filtro = it })
                     if (aba == 0) {
                         TelaLista(resultados, posicao, rumoGps, temPermissao, onPedirLocalizacao, favoritas, onAbrir = { selecionada = it.chave })
                     } else {

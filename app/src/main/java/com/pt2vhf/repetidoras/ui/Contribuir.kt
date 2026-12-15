@@ -1,5 +1,6 @@
 package com.pt2vhf.repetidoras.ui
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -200,7 +201,9 @@ fun CartaoHistorico(r: Repetidora, recarregar: Int, visitante: Boolean, onAtuali
     var versao by remember { mutableIntStateOf(0) }
     val comLogin = rememberComLogin(registro) { aviso = it }
     val eu = registro.indicativo
+    var ficha by remember { mutableStateOf<String?>(null) }
     comLogin.Dialogo()
+    ficha?.let { DialogoConsulta(it) { ficha = null } }
 
     LaunchedEffect(r.num, recarregar, versao) {
         val num = r.num ?: return@LaunchedEffect
@@ -220,7 +223,11 @@ fun CartaoHistorico(r: Repetidora, recarregar: Int, visitante: Boolean, onAtuali
                 lista.isEmpty() -> Text("Nenhuma observação ainda. Seja o primeiro a aferir!", color = TextoFraco, style = MaterialTheme.typography.bodySmall)
                 else -> lista.forEachIndexed { i, e ->
                     if (i > 0) HorizontalDivider()
-                    ItemHistorico(e, podeVotar = !visitante && e.estado == "pendente" && e.id != null && e.indicativo != eu) { concorda ->
+                    ItemHistorico(
+                        e,
+                        podeVotar = !visitante && e.estado == "pendente" && e.id != null && e.indicativo != eu,
+                        onAutor = if (visitante) null else ({ ficha = e.indicativo }),
+                    ) { concorda ->
                         val id = e.id ?: return@ItemHistorico
                         comLogin.rodar { token ->
                             val resp = withContext(Dispatchers.IO) { Api.confirmar(token, id, concorda) }
@@ -237,7 +244,7 @@ fun CartaoHistorico(r: Repetidora, recarregar: Int, visitante: Boolean, onAtuali
 }
 
 @Composable
-private fun ItemHistorico(e: EntradaHistorico, podeVotar: Boolean, onVotar: (Boolean) -> Unit) {
+private fun ItemHistorico(e: EntradaHistorico, podeVotar: Boolean, onAutor: (() -> Unit)?, onVotar: (Boolean) -> Unit) {
     val cor = when {
         e.tipo == "verificacao" && e.resultado == "no_ar" -> Verde
         e.tipo == "verificacao" && e.resultado == "fora_do_ar" -> Vermelho
@@ -247,6 +254,7 @@ private fun ItemHistorico(e: EntradaHistorico, podeVotar: Boolean, onVotar: (Boo
     Column(Modifier.fillMaxWidth().padding(vertical = 4.dp)) {
         Text(
             Historico.autor(e) + (if (e.criadoEm.isNotEmpty()) " · " + formatarData(e.criadoEm) else ""),
+            modifier = if (onAutor != null) Modifier.clickable(onClick = onAutor) else Modifier,
             style = MaterialTheme.typography.labelMedium,
             color = Amarelo,
             fontWeight = FontWeight.Bold,
