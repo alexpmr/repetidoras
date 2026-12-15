@@ -109,6 +109,10 @@ def distancia_km(lat1, lon1, lat2, lon2):
     return 12742 * math.asin(math.sqrt(a))
 
 
+# Erros de digitação de indicativo no dstar.com.br, confirmados pelo Alex: (indicativo, UF) -> correto
+CORRECOES_DSTAR = {("PT2GPE", "DF"): "PT2GPF"}  # 147,21 em Brasília é a PT2GPF da Anatel (15/12)
+
+
 def aplicar_dstar(saida, avisos):
     """Mescla data/dstar_rpt.csv (lista do dstar.com.br): completa tom e modo (FM / D-STAR) das repetidoras
     já existentes e inclui as que faltam. Casa pelo indicativo + frequência de escuta; sem indicativo,
@@ -126,6 +130,8 @@ def aplicar_dstar(saida, avisos):
             except ValueError:
                 continue
             partes = ind.split()
+            if partes and (partes[0], uf) in CORRECOES_DSTAR:
+                partes[0] = CORRECOES_DSTAR[(partes[0], uf)]
             # "PT2MTD C" = módulo D-STAR da mesma estação; "PY2APU 3" = outra estação do mesmo indicativo
             sufixo = partes[1] if len(partes) > 1 and not (len(partes[1]) == 1 and partes[1].isalpha()) else ""
             linhas.append({"uf": uf, "cidade": cidade, "ind": partes[0] if partes else "", "sufixo": sufixo,
