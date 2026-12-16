@@ -5,17 +5,17 @@ plugins {
 }
 
 // Versão única do app.
-val appVersionName = "0.1.0"
-val appVersionCode = 1
+val appVersionName = "0.11.0"
+val appVersionCode = 13
 
 android {
     namespace = "com.pt2vhf.repetidoras"
-    compileSdk = 35
+    compileSdk = 36
 
     defaultConfig {
         applicationId = "com.pt2vhf.repetidoras"
         minSdk = 26
-        targetSdk = 35
+        targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
     }
@@ -50,12 +50,21 @@ android {
         buildConfig = true
     }
     testOptions { unitTests.isReturnDefaultValues = true }
+    // A base fica no repositório (testes, carga do site), mas não vai no APK: o app baixa do site após o login,
+    // para não ser possível extrair a base inteira do instalador.
+    androidResources {
+        ignoreAssetsPattern = "!repetidoras.json:!.svn:!.git:!.ds_store:!*.scc:.*:<dir>_*:!CVS:!thumbs.db:!picasa.ini:!*~"
+    }
 }
 
 dependencies {
     val composeBom = platform("androidx.compose:compose-bom:2024.12.01")
     implementation(composeBom)
     implementation("androidx.core:core-ktx:1.15.0")
+    // Aviso de versão nova aprovada na Google Play (In-App Updates).
+    implementation("com.google.android.play:app-update-ktx:2.1.0")
+    // A biblioteca da Play traz um Fragment antigo; o registerForActivityResult exige 1.3.0 ou mais.
+    implementation("androidx.fragment:fragment-ktx:1.8.5")
     implementation("androidx.activity:activity-compose:1.9.3")
     implementation("androidx.lifecycle:lifecycle-runtime-compose:2.8.7")
     implementation("androidx.compose.ui:ui")

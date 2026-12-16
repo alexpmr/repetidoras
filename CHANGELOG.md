@@ -1,0 +1,85 @@
+# Changelog
+
+## 0.11.0 (versionCode 13)
+- Corrige a direção invertida (180°) das setas e da bússola com o celular em pé ou num suporte de carro: o rumo do
+  sensor agora usa para onde o usuário olha (topo da tela somado ao verso do aparelho), não só o topo da tela.
+- Rumo do GPS em movimento não é mais descartado quando o relógio do celular está atrás da hora do GPS.
+- Bússola com visual de bússola antiga: aro de latão, mostrador de pergaminho, rosa dos ventos de 16 pontas e agulha
+  clássica (carmim na ponta, azul-aço na cauda), também nas setas da lista.
+## 0.10.0 (versionCode 12)
+- Endereço aproximado da repetidora no detalhe, pelas coordenadas (© OpenStreetMap), sem substituir cidade e UF.
+  Chega pela sincronização assim que o site gerar.
+- Topo reorganizado: o título não quebra mais e a contagem de repetidoras aparece inteira.
+- Botões "Consulta radioamadores" e "Incluir repetidora" com texto, logo abaixo da contagem.
+## 0.9.0 (versionCode 11)
+- Incluir repetidora nova pelo app (botão "+" no topo, ou "Há outra repetidora neste local?" no detalhe): indicativo,
+  escuta e shift (ou transmissão), modo, tom, cidade/UF, posição por coordenadas, grid locator ou "usar a minha
+  posição", satélite, potência, altura e observação. Fica pendente até outros 2 colegas confirmarem; as inclusões
+  pendentes aparecem num cartão acima da lista, com "Confirmo" e "Não confere".
+- Quem incluiu a repetidora não afere nem confirma a própria inclusão (contraprova).
+- Filtro "Situação": Todas, Não verificadas, No ar e Desligada.
+- Ao abrir, o app confere no site se há versão nova aprovada na Google Play e mostra o botão "Ir para a Play Store".
+- A tela de abertura mostra a versão do app.
+## 0.8.0 (versionCode 10)
+- Selo de confiança em cada repetidora: confirmada (verde), sem confirmação recente (amarelo), provavelmente fora
+  (vermelho) e nunca aferida. Vale a maioria das aferições dos últimos 30 dias, um voto por indicativo; empate decide a
+  mais recente. O detalhe mostra a contagem quando há divergência. Filtro "Situação: só confirmadas".
+- Licença vencida conta como provavelmente fora.
+- Repetidoras licenciadas nos últimos 7 dias ganham o selo "Nova", com aviso e filtro "Novas".
+- Consulta de radioamadores pelo indicativo (ícone no topo ou tocando no indicativo do histórico): nome, cidade, classe e
+  licença, com "Fonte: Anatel". Só para radioamadores.
+- GitHub Actions confere a chave quando assina o AAB (item 4).
+## 0.7.0 (versionCode 9)
+- "Não sou radioamador" na entrada: usa o app com login só por e-mail; aferir e sugerir correções ficam para os
+  radioamadores.
+- O site só aceita indicativos reais de radioamador; indicativo recusado mostra o motivo e deixa trocar.
+- Aviso de nova versão: quando uma versão nova for aprovada na Google Play, o app oferece atualizar.
+## 0.6.0 (versionCode 8)
+- Ao aferir, dá para deixar uma observação. Novo "Sugerir correção" (frequência de escuta/transmissão, tom, modo,
+  observação), que vale quando outros 2 colegas confirmarem.
+- "Observações e histórico" no detalhe: o changelog da repetidora com o indicativo de quem fez cada coisa, e botões
+  para confirmar ou recusar as sugestões pendentes.
+
+## 0.5.0 (versionCode 7)
+- A base não vem mais dentro do app: no primeiro uso, depois do indicativo, o app pede o login (código por e-mail),
+  baixa as repetidoras do Brasil todo e guarda no aparelho. Depois busca só o que mudou; sem internet usa a cópia salva.
+- Trocar o indicativo pede novo login.
+- Com o app aberto, sincroniza com o site a cada 5 minutos: aferições feitas por outros chegam sem reabrir o app.
+## 0.4.0 (versionCode 6)
+- "Ver no mapa" no detalhe abre o mapa do próprio app, centrado na repetidora, em vez do navegador.
+- Voltar na tela principal pergunta "Fechar o app?" e, confirmando, fecha de fato (sai também dos recentes).
+- Repetidoras aferidas mostram um sinal verde (✔ no ar) ou vermelho (✖ fora do ar), na lista, no detalhe e no mapa.
+- Fora do ar fica esmaecida na lista e no mapa (marcador vermelho).
+- Novo filtro de situação: todas (padrão), no ar ou desligadas.
+- Filtro de modo abaixo das bandas, um modo por vez: FM, D-STAR, DMR e C4FM. Sem modo informado conta como FM.
+- Direção (bússola e setas): em movimento usa o rumo do GPS; parado, o magnetômetro.
+## 0.3.0 (versionCode 5)
+- Sincronização com o site www.pt2vhf.com: o app baixa só o que mudou e apaga as removidas; sem internet usa a
+  cópia local.
+- Indicar funcionamento ("Está no ar" / "Fora do ar") na tela de detalhe, com login pelo indicativo e código por e-mail.
+- Favoritas: estrela no detalhe, filtro "★ Favoritas", favoritas no topo da lista e em amarelo no mapa.
+- Bússola na tela de detalhe, com a seta apontando para a repetidora.
+- Seta de direção em cada repetidora da lista (relativa ao aparelho quando há bússola).
+- Nome do app no telefone: "Repetidoras".
+- Base com 1.290 repetidoras.
+
+## 0.2.2 (versionCode 4)
+- Cadastro do indicativo: o teclado não esconde mais o campo nem o botão, e o texto da tela ficou legível.
+- O app mostra só o indicativo (ex.: PT2DIG), sem o código interno (-000, -DSTAR, -LABREDF).
+- Tiradas as menções à Anatel do app.
+- Base com 1.301 repetidoras: duplicatas juntadas e frequências corrigidas.
+
+## 0.2.1 (versionCode 3), primeira versão no teste fechado da Google Play
+- Alvo Android 16 (targetSdk 36), exigido pela Google Play. A 0.2.0 foi recusada por usar o 35.
+
+## 0.2.0 (versionCode 2), primeira versão no teste fechado da Google Play
+- Tela de abertura com a arte do PT2VHF Repetidoras.
+- Cadastro obrigatório do indicativo no primeiro uso; só o indicativo é enviado ao site www.pt2vhf.com
+  (`update.php?product=repetidoras&call=`). Dá para trocar tocando no indicativo no topo.
+- Quantidade de repetidoras cadastradas em destaque no topo, com o total do filtro quando há filtro.
+- Filtro por modo (FM, D-STAR) e selos de modo e de "Verificada" na lista.
+- Detalhe com tom (CTCSS), modo, data e autor da última verificação no ar e observações.
+- Base com 1.310 repetidoras: Anatel + CHIRP + dstar.com.br + LABRE-DF.
+
+## 0.1.0
+- Primeira versão: lista por distância, filtros por banda/estado/raio/satélite, detalhe e mapa.
