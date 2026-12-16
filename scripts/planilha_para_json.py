@@ -178,12 +178,12 @@ def aplicar_dstar(saida, avisos):
             for r in iguais:
                 r["_dstar"] = True
                 r["modo"] = junta_modo(r.get("modo"), d["dstar"])
-                if d["tom"] is not None and not r.get("_sem_tom"):
-                    if r.get("tom") is None:
-                        r["tom"] = d["tom"]
-                    elif abs(r["tom"] - d["tom"]) > 0.05:
+                if d["tom"] is not None:  # dstar > LABRE-DF > Anatel (Alex, 16/12)
+                    if r.get("tom") is not None and abs(r["tom"] - d["tom"]) > 0.05:
                         conflitos += 1
-                        avisos.append(f"dstar {r['indicativo']} {r['tx']}: tom {d['tom']} difere do conhecido {r['tom']}, mantido")
+                        avisos.append(f"dstar {r['indicativo']} {r['tx']}: tom {r['tom']} trocado por {d['tom']}")
+                    r["tom"] = d["tom"]
+                    r.pop("_sem_tom", None)
             completadas += 1
             continue
         if not d["ind"] or not no_brasil(d["lat"], d["lon"]):
@@ -203,7 +203,7 @@ def aplicar_dstar(saida, avisos):
             "modo": "D-STAR" if d["dstar"] else "FM", "fonte": "dstar.com.br; posição aproximada",
         })
         novas += 1
-    avisos.append(f"dstar.com.br: {completadas} completadas, {novas} novas, {conflitos} tons divergentes mantidos")
+    avisos.append(f"dstar.com.br: {completadas} completadas, {novas} novas, {conflitos} tons trocados pelo do dstar")
 
 
 def grid_para_latlon(grid):
@@ -270,19 +270,19 @@ def aplicar_labredf(saida, avisos):
 
 
 def fonte(r):
-    """3 = LABRE-DF (ou verificada pelos colegas), 2 = dstar.com.br, 1 = Anatel."""
-    if r["id"].endswith("-LABREDF") or r.get("verificada_em"):
+    """Tom: 3 = dstar.com.br, 2 = LABRE-DF (ou verificada pelos colegas), 1 = Anatel (Alex, 16/12: dstar > LABRE > Anatel)."""
+    if r["id"].endswith("-DSTAR") or r.get("_dstar"):
         return 3
-    if r["id"].endswith("-DSTAR"):
+    if r["id"].endswith("-LABREDF") or r.get("verificada_em"):
         return 2
     return 1
 
 
 def prioridade_freq(r):
-    """Frequências: Anatel > LABRE-DF > dstar.com.br (decisão do Alex, 15/12; antes era LABRE > dstar > Anatel)."""
-    if r["id"].endswith("-LABREDF"):
-        return 2
-    return 1 if r["id"].endswith("-DSTAR") else 3
+    """Frequências: dstar.com.br > LABRE-DF > Anatel (decisão do Alex, 16/12; substitui Anatel > LABRE > dstar)."""
+    if r["id"].endswith("-DSTAR"):
+        return 3
+    return 2 if r["id"].endswith("-LABREDF") else 1
 
 
 def mesma_estacao(a, b):
@@ -300,17 +300,18 @@ def mesma_estacao(a, b):
 
 
 def juntar(a, b):
-    """Junta b em a (a fica). Frequências da fonte de maior prioridade (Anatel > LABRE-DF > dstar, decisão do
-    Alex de 15/12); tom e aferição da LABRE-DF > dstar (a Anatel não informa tom); posição e dados da estação,
+    """Junta b em a (a fica). Frequências e tom da fonte de maior prioridade (dstar > LABRE-DF > Anatel, decisão do
+    Alex de 16/12); aferição de quem tiver (LABRE-DF); posição e dados da estação,
     do registro com posição exata (Anatel)."""
     if prioridade_freq(b) > prioridade_freq(a):
         a["tx"], a["rx"] = b["tx"], b["rx"]
     tom_alta, tom_baixa = (a, b) if fonte(a) >= fonte(b) else (b, a)
     if fonte(tom_alta) > fonte(tom_baixa) and (tom_alta.get("tom") is not None or tom_alta.get("_sem_tom")):
         a["tom"] = tom_alta.get("tom")
-    for c in ("verificada_em", "verificada_por", "obs"):
-        if tom_alta.get(c):
-            a[c] = tom_alta[c]
+    for c in ("verificada_em", "verificada_por", "obs"):  # aferição de quem tiver (LABRE-DF)
+        quem = tom_alta if tom_alta.get(c) else tom_baixa
+        if quem.get(c):
+            a[c] = quem[c]
     if a.get("tom") is None and b.get("tom") is not None and not tom_alta.get("_sem_tom"):
         a["tom"] = b["tom"]
     modos = [m for x in (a, b) for m in (x.get("modo") or "").split(" + ") if m]
@@ -428,7 +429,9 @@ def aplicar_anatel(saida, avisos):
     cidade_ok = lambda r, l: l["uf"].upper() == r["uf"] and (
         sem_acento(l["municipio"]) == sem_acento(r["cidade"]) or nome_igual(r["cidade"], l["municipio"]))
     for ind, linhas in anatel.items():
-        nossas = [r for r in saida if r["indicativo"] == ind]
+        # a Anatel é a última fonte (Alex, 16/12): não corrige o que veio do dstar ou da LABRE-DF
+        nossas = [r for r in saida if r["indicativo"] == ind and not (r.get("_dstar") or r.get("_labre")
+                                                                      or r["id"].endswith(("-DSTAR", "-LABREDF")))]
         if not nossas:
             continue
         pares, brutos = [], []  # (saída, entrada, linha)
@@ -569,7 +572,7 @@ def so_novas(base, saida, avisos):
                               fonte=r.get("fonte") or r["id"], base_tom=b.get("tom"), fonte_tom=r.get("tom"),
                               km=round(distancia_km(b["lat"], b["lon"], r["lat"], r["lon"]), 1)))
     salvar_conflitos(conflitos, avisos)
-    novas = [r for r in saida if not any(b["indicativo"] == r["indicativo"] and banda(b["tx"]) == banda(r["tx"])
+    novas = [r for r in saida if banda(r["tx"]) is not None and banda(r["rx"]) is not None and not any(b["indicativo"] == r["indicativo"] and banda(b["tx"]) == banda(r["tx"])
                                          and distancia_km(b["lat"], b["lon"], r["lat"], r["lon"]) <= 30 for b in base)]
     for r in novas:
         avisos.append(f"nova: {r['indicativo']} {r['tx']} {r.get('cidade', '')}/{r.get('uf', '')} ({r.get('fonte') or r['id']})")
@@ -610,6 +613,44 @@ def aplicar_decisoes(saida, avisos, silencioso=False):
                 r["cidade"] = d["nova_cidade"]
             elif d["acao"] == "frequencia":
                 r["tx"], r["rx"], r["cidade"] = float(d["novo_tx"]), float(d["novo_rx"]), d["nova_cidade"]
+
+
+MUNICIPIOS = RAIZ / "data" / "municipios_ibge.csv"
+
+
+def anatel_novas(saida, avisos):
+    """Repetidora Ativa na Anatel que não está na base entra, no centro da cidade (Alex, 16/12: "Se a labre, anatel
+    ou dstar publicarem uma repetidora nova, absorva"). Já existe = mesmo indicativo e mesma saída, ou mesmo
+    indicativo, banda e cidade."""
+    centro = {}
+    with MUNICIPIOS.open(encoding="utf-8") as f:
+        for m in csv.DictReader([l for l in f if not l.startswith("#")], delimiter=";"):
+            centro[(sem_acento(m["municipio"]), m["uf"])] = (float(m["lat"]), float(m["lon"]), m["municipio"])
+    novas = []
+    with ANATEL.open(encoding="utf-8") as f:
+        for l in csv.DictReader(f, delimiter=";"):
+            if l["status"] != "Ativa":
+                continue
+            for txt in filter(None, (x.strip() for x in l["frequencias"].split(";"))):
+                par = par_anatel(txt)
+                c = centro.get((sem_acento(l["municipio"]), l["uf"].upper()))
+                if not par or not c:
+                    continue
+                tx, rx = par
+                if any(r["indicativo"] == l["indicativo"] and (abs(r["tx"] - tx) < 0.0005 or (
+                        banda(r["tx"]) == banda(tx) and sem_acento(r.get("cidade", "")) == sem_acento(l["municipio"])))
+                       for r in saida):
+                    continue
+                irma = next((r for r in saida if r["indicativo"] == l["indicativo"]
+                             and sem_acento(r.get("cidade", "")) == sem_acento(l["municipio"])), None)
+                lat, lon = (irma["lat"], irma["lon"]) if irma else c[:2]  # outra banda da mesma estação: mesma posição
+                r = {"id": l["indicativo"] + "-ANATEL", "indicativo": l["indicativo"], "rx": rx, "tx": tx,
+                     "satelite": False, "potencia": None, "altura": None, "altitude": None, "lat": lat, "lon": lon,
+                     "cidade": c[2], "uf": l["uf"].upper(),
+                     "fonte": "Anatel" + ("" if irma else "; posição aproximada (centro da cidade)")}
+                saida.append(r)
+                novas.append(f"{r['indicativo']} {tx} {c[2]}/{r['uf']}")
+    avisos.append(f"Anatel: {len(novas)} repetidoras ativas novas ({', '.join(novas)})")
 
 
 EXTRAS_ANATEL = [
@@ -668,6 +709,8 @@ def main():
     remover_duplicatas(saida, avisos)
     if ANATEL.exists():
         aplicar_anatel(saida, avisos)
+        if MUNICIPIOS.exists():
+            anatel_novas(saida, avisos)
     base = [] if "--reconstruir" in sys.argv else base_anterior()
     if base:
         saida[:] = so_novas(base, saida, avisos)
