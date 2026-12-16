@@ -73,4 +73,177 @@ class CoreTest {
         // A lista usa a chave como identificador: não pode repetir
         assertEquals(base.size, base.map { it.chave }.toSet().size)
     }
+
+    @Test fun indicativo() {
+        assertEquals("PT2VHF", Indicativo.normalizar(" pt2vhf-9 "))
+        assertEquals("CT/PY2XYZ/P", Indicativo.normalizar("ct/py2xyz/p"))
+        assertEquals(null, Indicativo.normalizar("NOCALL"))
+        assertEquals(null, Indicativo.normalizar("ABC"))
+        assertEquals(null, Indicativo.normalizar(""))
+    }
+
+    @Test fun filtroPorModo() {
+        val dstar = uhf.copy(modo = "FM + D-STAR")
+        assertEquals(listOf("FM", "D-STAR"), dstar.modos)
+        val base = listOf(maceio, dstar)
+        assertEquals(listOf(dstar), filtrar(base, Filtro(modo = "D-STAR"), null).map { it.repetidora })
+        assertEquals(emptyList<String>(), maceio.modos)
+        // Sem modo informado conta como FM; FM + D-STAR aparece nos dois.
+        assertEquals(listOf(maceio, dstar), filtrar(base, Filtro(modo = "FM"), null).map { it.repetidora })
+        assertEquals(emptyList<Repetidora>(), filtrar(base, Filtro(modo = "DMR"), null).map { it.repetidora })
+        assertEquals(listOf("C4FM"), uhf.copy(modo = "YSF").modos)
+    }
+
+    @Test fun filtroPorSituacao() {
+        val agora = java.time.Instant.parse("2026-12-15T12:00:00Z")
+        val noAr = maceio.copy(situacao = "no_ar", verificadaEm = "2026-12-10T10:00:00Z")
+        val fora = brasilia.copy(situacao = "fora_do_ar", verificadaEm = "2026-12-14")
+        val base = listOf(noAr, fora, uhf)
+        assertEquals(3, filtrar(base, Filtro(), null, agora = agora).size)
+        assertEquals(listOf(noAr), filtrar(base, Filtro(situacao = FiltroSituacao.NO_AR), null, agora = agora).map { it.repetidora })
+        assertEquals(listOf(fora), filtrar(base, Filtro(situacao = FiltroSituacao.DESLIGADAS), null, agora = agora).map { it.repetidora })
+    }
+
+    @Test fun seloDeConfianca() {
+        val agora = java.time.Instant.parse("2026-12-15T12:00:00Z")
+        fun c(r: Repetidora) = Confiabilidade.calcular(r, agora)
+        assertEquals(Selo.NUNCA_AFERIDA, c(uhf).selo)
+        // Maioria recente, um voto por indicativo (o mais recente de cada um).
+        val votos = listOf(
+            Afericao("PT2AAA", true, "2026-12-10T10:00:00Z"),
+            Afericao("PT2BBB", true, "2026-12-11T10:00:00Z"),
+            Afericao("PT2CCC", false, "2026-12-14T10:00:00Z"),
+            Afericao("PT2AAA", false, "2026-12-01T10:00:00Z"), // voto antigo do mesmo indicativo: não conta
+        )
+        val r = c(uhf.copy(afericoes = votos))
+        assertEquals(Selo.CONFIRMADA, r.selo); assertEquals(2, r.noAr); assertEquals(1, r.fora)
+        // Dez no ar em março e três fora ontem: vale a janela recente.
+        val marco = (1..10).map { Afericao("PY$it", true, "2026-03-01") }
+        val ontem = (1..3).map { Afericao("PU$it", false, "2026-12-14") }
+        assertEquals(Selo.PROVAVELMENTE_FORA, c(uhf.copy(afericoes = marco + ontem)).selo)
+        // Empate: decide a mais recente.
+        val empate = listOf(Afericao("PT2AAA", false, "2026-12-01"), Afericao("PT2BBB", true, "2026-12-12"))
+        assertEquals(Selo.CONFIRMADA, c(uhf.copy(afericoes = empate)).selo)
+        // Só aferições antigas: sem confirmação recente.
+        assertEquals(Selo.SEM_RECENTE, c(uhf.copy(afericoes = marco)).selo)
+        // Licença vencida: provavelmente fora, mesmo confirmada.
+        val vencida = c(uhf.copy(afericoes = votos, licencaValidade = "2026-12-01"))
+        assertEquals(Selo.PROVAVELMENTE_FORA, vencida.selo); assertEquals(true, vencida.licencaVencida)
+        // Nova: licenciada há até 7 dias.
+        val hoje = java.time.LocalDate.parse("2026-12-15")
+        assertEquals(true, Confiabilidade.nova(uhf.copy(licenciadaEm = "2026-12-10"), hoje))
+        assertEquals(false, Confiabilidade.nova(uhf.copy(licenciadaEm = "2026-11-01"), hoje))
+        assertEquals(1, filtrar(listOf(uhf.copy(licenciadaEm = "2026-12-10"), maceio), Filtro(soNovas = true), null, agora = agora).size)
+        // Ida e volta no JSON.
+        val ida = BaseRepetidoras.de(BaseRepetidoras.paraJson(uhf.copy(afericoes = votos, licencaValidade = "2027-01-01")))
+        assertEquals(4, ida.afericoes.size); assertEquals("2027-01-01", ida.licencaValidade)
+    }
+
+    @Test fun direcaoPeloGps() {
+        assertEquals(123f, Geo.rumoGps(true, 123f, 10f, 1_000)!!, 0f)
+        assertEquals(null, Geo.rumoGps(true, 123f, 0.5f, 1_000)) // parado
+        assertEquals(null, Geo.rumoGps(true, 123f, 10f, 60_000)) // leitura velha
+        assertEquals(null, Geo.rumoGps(false, 0f, 10f, 1_000))
+    }
+
+    @Test fun data() {
+        assertEquals("10/12/2026", formatarData("2026-12-10"))
+    }
+
+    @Test fun dataIso() {
+        assertEquals("14/12/2026", formatarData("2026-12-14T18:00:00Z"))
+    }
+
+    @Test fun setaRelativaAoAparelho() {
+        assertEquals(90.0, anguloSeta(90.0, null), 1e-9)
+        assertEquals(350.0, anguloSeta(10.0, 20.0), 1e-9)
+        assertEquals(0.0, anguloSeta(45.0, 45.0), 1e-9)
+    }
+
+    @Test fun favoritasPrimeiroEFiltro() {
+        val base = listOf(maceio, brasilia, uhf)
+        val aqui = Posicao(-15.79, -47.88)
+        val fav = setOf(maceio.chave)
+        assertEquals(maceio, filtrar(base, Filtro(), aqui, fav).first().repetidora)
+        assertEquals(listOf(maceio), filtrar(base, Filtro(soFavoritas = true), aqui, fav).map { it.repetidora })
+    }
+
+    @Test fun mesclaSincronizacao() {
+        val a = brasilia.copy(num = 1)
+        val b = uhf.copy(num = 2)
+        val local = listOf(a, b, maceio)
+        val novoTom = a.copy(tomHz = 100.0)
+        val r = BaseRepetidoras.mesclar(local, listOf(novoTom to false, b to true, maceio.copy(num = 3) to false))
+        assertEquals(setOf(1L, 3L), r.map { it.num }.toSet())
+        assertEquals(100.0, r.first { it.num == 1L }.tomHz!!, 1e-9)
+    }
+
+    @Test fun jsonIdaEVolta() {
+        val r = brasilia.copy(num = 7, situacao = "no_ar", tomHz = 88.5, endereco = "Setor de Rádio e TV Norte, Asa Norte")
+        val de = BaseRepetidoras.de(BaseRepetidoras.paraJson(r))
+        assertEquals(r, de)
+        // Formato da API: sem "id", com "num" e "removida"
+        val api = org.json.JSONObject(
+            "{\"num\":5,\"indicativo\":\"PT2AAA\",\"rx\":146.71,\"tx\":147.31,\"lat\":-15.7,\"lon\":-47.8," +
+                "\"cidade\":\"Brasília\",\"uf\":\"DF\",\"removida\":true}"
+        )
+        val lista = BaseRepetidoras.lerLista(org.json.JSONArray().put(api))
+        assertEquals(5L, lista[0].first.num)
+        assertEquals(true, lista[0].second)
+        assertEquals("PT2AAA", lista[0].first.id)
+    }
+
+    @Test fun historicoEValidacao() {
+        val o = org.json.JSONObject(
+            """{"historico_id":7,"criado_em":"2026-12-15T02:00:00Z","indicativo":"PT2VHF","acao":"sugestao",""" +
+                """"campo":"tom","valor_antigo":"67.0","valor_novo":"88.5","comentario":"testado","sim":1,"nao":0}""",
+        )
+        val e = Historico.de(o)
+        assertEquals(7L, e.id)
+        assertEquals("pendente", e.estado)
+        assertEquals("Sugeriu tom ctcss: 88.5 (era 67.0)", Historico.descrever(e))
+        assertEquals("Aferiu: fora do ar", Historico.descrever(e.copy(tipo = "verificacao", resultado = "fora_do_ar")))
+        assertEquals("147.330", Historico.validar(CampoCorrecao.ESCUTA, "147,33"))
+        assertEquals("88.5", Historico.validar(CampoCorrecao.TOM, "88,5 Hz"))
+        assertEquals("D-STAR", Historico.validar(CampoCorrecao.MODO, "dstar"))
+        assertEquals(true, runCatching { Historico.validar(CampoCorrecao.ESCUTA, "120") }.isFailure)
+        assertEquals(true, runCatching { Historico.validar(CampoCorrecao.TOM, "10") }.isFailure)
+        assertEquals("tx", CampoCorrecao.ESCUTA.campo) // escuta = tx da estação
+        val labre = e.copy(tipo = "verificacao", resultado = "no_ar", indicativo = "PT2PAG", comentario = "LABRE-DF")
+        assertEquals("PT2PAG (LABRE-DF)", Historico.autor(labre))
+        assertEquals(null, Historico.comentario(labre))
+    }
+
+    @Test fun gridParaCoordenadas() {
+        val p = Geo.deLocator("gh64be")!!
+        assertEquals("GH64be", Geo.locator(p.lat, p.lon))
+        assertEquals(null, Geo.deLocator("ZZ99"))
+        val q = Geo.deLocator("GH64")!!
+        assertEquals("GH64", Geo.locator(q.lat, q.lon).take(4))
+    }
+
+    @Test fun filtroNaoVerificadas() {
+        val agora = java.time.Instant.parse("2026-12-15T12:00:00Z")
+        val antiga = maceio.copy(situacao = "no_ar", verificadaEm = "2026-01-01")
+        val base = listOf(antiga, uhf, brasilia.copy(situacao = "no_ar", verificadaEm = "2026-12-14"))
+        assertEquals(2, filtrar(base, Filtro(situacao = FiltroSituacao.NAO_VERIFICADAS), null, agora = agora).size)
+    }
+
+    @Test fun incluirRepetidora() {
+        val n = NovaRepetidora("py2xyz", "146,850", "146,250", tom = "88,5", cidade = "Teixeira de Freitas", uf = "ba", posicao = "-17,53, -39,74")
+        val c = Inclusao.corpo(n)
+        assertEquals("PY2XYZ", c.getString("indicativo"))
+        assertEquals(146.85, c.getDouble("tx"), 1e-9) // escuta = tx da estação
+        assertEquals(146.25, c.getDouble("rx"), 1e-9)
+        assertEquals(88.5, c.getDouble("tom"), 1e-9)
+        assertEquals("BA", c.getString("uf"))
+        assertEquals(-17.53, c.getDouble("lat"), 1e-9)
+        val g = Inclusao.corpo(n.copy(posicao = "GH64be"))
+        assertEquals("GH64be", Geo.locator(g.getDouble("lat"), g.getDouble("lon")))
+        assertEquals("146.250", Inclusao.comShift("146,85", -0.6))
+        assertEquals(true, runCatching { Inclusao.corpo(n.copy(posicao = "")) }.isFailure)
+        assertEquals(true, runCatching { Inclusao.corpo(n.copy(escuta = "100")) }.isFailure)
+        assertEquals(true, runCatching { Inclusao.corpo(n.copy(uf = "XX")) }.isFailure)
+        assertEquals(Posicao(-15.79, -47.88), Inclusao.lerPosicao("-15.79 -47.88"))
+    }
 }
