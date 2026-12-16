@@ -18,7 +18,7 @@ planilha da Anatel embutida.
    www.pt2vhf.com e contagem dos relatos recentes no app.
 3. Página www.pt2vhf.com/repetidoras e aviso de nova versão (como no PT2VHF APRS).
 4. APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).
-5. Versão iOS.
+5. ~~Versão iOS.~~ Retirado do backlog a pedido do Alex (16/12).
 6. Mostrar em lista e em mapa onde a pessoa está e onde as repetidoras estão; permitir filtros e mostrar tudo por
    padrão (sem filtro ativo). Em boa parte já atendido na 0.1.0 (lista, mapa com a posição, filtros, tudo por padrão);
    conferir no aparelho.
