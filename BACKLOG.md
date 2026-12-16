@@ -5,7 +5,7 @@
 ### Não fica claro como incluir uma repetidora nova na base (15/12/2026)
 - **Relato:** Celivaldo Dal Canalli, PP5CF (formulário do site, testador do Repetidoras). Perguntou como é o processo de inclusão de novas repetidoras. Já marcou como "fora do ar" 2 repetidoras próximas, mas informou que há 2 repetidoras nesses mesmos locais (aguardando ele confirmar se são repetidoras novas que substituíram as antigas e mandar os dados).
 - **Causa provável:** o app e a página /repetidoras não explicam como sugerir a inclusão de uma repetidora que não está na base; a página só cita "inclusões ou ajustes aprovados" no ranking de colaboradores e o recurso "Em breve: está no ar?". Quem marca "fora do ar" não tem, no mesmo lugar, a opção de informar que outra repetidora entrou no local.
-- **Resolver:** deixar visível no app um caminho para sugerir repetidora nova (ou explicar que é pelo formulário de contato), informando que a sugestão passa por aprovação; ao marcar "fora do ar", oferecer "há outra repetidora neste local"; descrever o processo na página /repetidoras. Avaliar a inclusão das 2 repetidoras quando o Celivaldo enviar os dados.
+- **Resolver (ver item 25):** deixar visível no app um caminho para sugerir repetidora nova (ou explicar que é pelo formulário de contato), informando que a sugestão passa por aprovação; ao marcar "fora do ar", oferecer "há outra repetidora neste local"; descrever o processo na página /repetidoras. Avaliar a inclusão das 2 repetidoras quando o Celivaldo enviar os dados.
 
 ## Onde estamos
 Versão 0.2.0 (primeira na Google Play, teste fechado): itens 1 (filtro por modo), 6, 7, 8 e 9 feitos; tom e
@@ -79,3 +79,9 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 24. Filtro "Situação" com as opções Todas, Não verificadas, No ar e Desligada (hoje: todas, só confirmadas,
     provavelmente fora). Mapeamento sugerido pelo selo do item 20: Não verificadas = nunca aferida ou sem confirmação
     recente; No ar = confirmada; Desligada = provavelmente fora. (Alex, 15/12)
+25. Incluir repetidora nova pelo app (incluir.php do site): indicativo, frequência de escuta e shift (ou transmissão),
+    tom CTCSS, modo, cidade/UF, satélite, potência, altura e observação, e a posição por coordenadas, grid locator
+    (ex.: GH64be) ou "usar minha posição". Entra como pendente e aparece para todos quando aprovada (2 confirmações ou
+    moderador). Resolve também o relato do Celivaldo (seção "Não fica claro como incluir uma repetidora nova", acima):
+    botão visível "Incluir repetidora" e, ao marcar "fora do ar", a opção "há outra repetidora neste local".
+    (Alex, 16/12)
