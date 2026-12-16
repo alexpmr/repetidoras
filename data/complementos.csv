@@ -6,3 +6,4 @@ escuta,shift,tom,modo,indicativo,cidade,uf,lat,lon,fonte
 145.21,-0.6,,FM,,Brasília,DF,,,CHIRP Baofeng UV-32 (canal LABRE-DF)
 146.65,-0.6,88.5,FM,,Brasília,DF,,,CHIRP Baofeng UV-32 (canal 146.65RPT)
 147.33,0.6,,FM,PP2ECM,Lago Oeste (Sobradinho),DF,-15.55,-48.0,CHIRP Baofeng UV-32 (canal Lago Oeste1); posição aproximada
+439.5,0,,D-STAR,PT2VHF,Brasília,DF,-15.846011,-47.809458,informada por PT2VHF (Alex) em 16/12
