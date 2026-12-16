@@ -6,6 +6,7 @@
 - Rumo do GPS em movimento não é mais descartado quando o relógio do celular está atrás da hora do GPS.
 - Bússola com visual de bússola antiga: aro de latão, mostrador de pergaminho, rosa dos ventos de 16 pontas e agulha
   clássica (carmim na ponta, azul-aço na cauda), também nas setas da lista.
+- Distância até a repetidora em destaque acima da bússola, no detalhe.
 ## 0.10.0 (versionCode 12)
 - Endereço aproximado da repetidora no detalhe, pelas coordenadas (© OpenStreetMap), sem substituir cidade e UF.
   Chega pela sincronização assim que o site gerar.

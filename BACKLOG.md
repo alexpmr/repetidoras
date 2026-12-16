@@ -105,5 +105,6 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
     tela, e cobrir com teste. (Alex, 16/12, por voz)
 30. [feito na 0.11.0] Redesenhar a agulha: o ponteiro atual é simples demais. Usar o visual de uma bússola antiga, com agulha clássica
     (losango, ponta destacada) e rosa dos ventos no estilo. (Alex, 16/12, por voz)
+31. [feito na 0.11.0] Mostrar a distância até a repetidora na tela da bússola (detalhe), não só na lista. (Alex, 16/12)
 Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a produção ser aprovada; depois pediu a
 0.11.0 com os itens 29 e 30 por causa da direção invertida.

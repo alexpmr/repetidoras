@@ -153,6 +153,16 @@ fun TelaDetalhe(
             Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val rumo = posicao?.let { Geo.rumoGraus(it.lat, it.lon, r.lat, r.lon) }
+                    // Distância junto da bússola (pedido do Alex, 16/12), em destaque.
+                    posicao?.let {
+                        Text(
+                            Geo.formatarDistancia(Geo.distanciaKm(it.lat, it.lon, r.lat, r.lon)),
+                            Modifier.padding(bottom = 8.dp),
+                            style = MaterialTheme.typography.headlineSmall,
+                            color = Amarelo,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                     Bussola(rumoAparelho, rumo?.toFloat())
                     Text(
                         when {
