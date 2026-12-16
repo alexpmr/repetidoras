@@ -1,7 +1,10 @@
 #!/usr/bin/env python3
 """Converte data/repetidoras.xlsx (export no formato da Anatel) em app/src/main/assets/repetidoras.json.
 
-Uso: python3 scripts/planilha_para_json.py [entrada.xlsx] [saida.json]
+Uso: python3 scripts/planilha_para_json.py [entrada.xlsx] [saida.json] [--reconstruir]
+
+Sem --reconstruir, mantém a base atual (JSON do git HEAD) e só acrescenta repetidoras novas das fontes
+(regra do Alex, 16/12). --reconstruir refaz tudo das fontes.
 Requer: pip install openpyxl
 """
 import csv
@@ -10,16 +13,18 @@ import re
 import sys
 from pathlib import Path
 
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+
 import openpyxl
 
 RAIZ = Path(__file__).resolve().parent.parent
-ENTRADA = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "data" / "repetidoras.xlsx"
+ENTRADA = Path(ARGS[0]) if len(ARGS) > 0 else RAIZ / "data" / "repetidoras.xlsx"
 COMPLEMENTOS = RAIZ / "data" / "complementos.csv"
 DSTAR = RAIZ / "data" / "dstar_rpt.csv"
 LABREDF = RAIZ / "data" / "labredf.csv"
 ANATEL = RAIZ / "data" / "anatel_repetidoras.csv"
 DECISOES = RAIZ / "data" / "decisoes_anatel.csv"
-SAIDA = Path(sys.argv[2]) if len(sys.argv) > 2 else RAIZ / "app" / "src" / "main" / "assets" / "repetidoras.json"
+SAIDA = Path(ARGS[1]) if len(ARGS) > 1 else RAIZ / "app" / "src" / "main" / "assets" / "repetidoras.json"
 
 COORD = re.compile(r"^(\d{2,3})([NSEW])(\d{2})(\d{2})(\d{2})$")
 
@@ -499,7 +504,80 @@ def aplicar_anatel(saida, avisos):
 
 # Repetidoras licenciadas na Anatel (tabela anatel_radioamador) que não estão na planilha. Sem coordenadas na Anatel:
 # posição no centro da cidade, marcada como aproximada. (indicativo, rx da estação, tx da estação, lat, lon, cidade, UF)
-def aplicar_decisoes(saida, avisos):
+def base_anterior():
+    """Repetidoras do JSON do último commit (git HEAD): a base atual. Vazio se não houver."""
+    import subprocess
+    try:
+        rel = SAIDA.resolve().relative_to(RAIZ)
+        txt = subprocess.run(["git", "-C", str(RAIZ), "show", f"HEAD:{rel.as_posix()}"], capture_output=True,
+                             check=True, text=True).stdout
+        return json.loads(txt)["repetidoras"]
+    except (subprocess.CalledProcessError, ValueError, OSError):
+        return []
+
+
+CONFLITOS = RAIZ / "data" / "conflitos.csv"
+
+
+def salvar_conflitos(conflitos, avisos):
+    """Frequência diferente entre a base e as fontes, para o Alex escolher à mão (16/12). Tira os já decididos."""
+    decididos = set()
+    if DECISOES.exists():
+        with open(DECISOES, encoding="utf-8") as f:
+            for d in csv.DictReader([l for l in f if not l.startswith("#")], delimiter=";"):
+                for tx, cid in ((d["tx"], d["cidade"]), (d.get("novo_tx") or d["tx"], d.get("nova_cidade") or d["cidade"])):
+                    decididos.add((d["indicativo"], round(float(tx), 4), sem_acento(cid)))
+    unicos = {}
+    for c in conflitos:
+        if ((c["indicativo"], round(c["base_tx"], 4), sem_acento(c["base_cidade"])) in decididos
+                or (c["indicativo"], round(c["fonte_tx"], 4), sem_acento(c["fonte_cidade"])) in decididos
+                or (c["indicativo"], round(c["fonte_tx"], 4)) in REMOVER):
+            continue
+        unicos[(c["indicativo"], c["base_tx"], c["base_cidade"], c["fonte_tx"], c["fonte_rx"])] = c
+    cols = ["indicativo", "uf", "base_tx", "base_rx", "base_cidade", "fonte_tx", "fonte_rx", "fonte_cidade", "base_tom", "fonte_tom", "fonte", "km"]
+    with open(CONFLITOS, "w", newline="", encoding="utf-8") as f:
+        w = csv.DictWriter(f, cols, delimiter=";")
+        w.writeheader()
+        w.writerows(sorted(unicos.values(), key=lambda c: (c["uf"], c["indicativo"], c["base_tx"])))
+    avisos.append(f"conflitos para o Alex escolher: {len(unicos)} (data/conflitos.csv)")
+
+
+def so_novas(base, saida, avisos):
+    """Regra do Alex (16/12): a sincronização só acrescenta repetidoras novas; o que já está na base não muda.
+
+    Nova = nenhuma da base com o mesmo indicativo, na mesma banda, a até 30 km. Correções e remoções de
+    registros existentes só por decisão do Alex (decisoes_anatel.csv, REMOVER) ou pelos usuários no app.
+    """
+    conflitos = []
+    for r in saida:
+        perto = [b for b in base if b["indicativo"] == r["indicativo"] and banda(b["tx"]) == banda(r["tx"])
+                 and distancia_km(b["lat"], b["lon"], r["lat"], r["lon"]) <= 30]
+        if not perto:
+            continue
+        igual = [b for b in perto if abs(b["tx"] - r["tx"]) < 0.0005 and abs(b["rx"] - r["rx"]) < 0.0005]
+        if igual:
+            b = igual[0]
+            if r.get("tom") is not None and b.get("tom") != r["tom"]:
+                conflitos.append(dict(indicativo=r["indicativo"], uf=b["uf"], base_tx=b["tx"], base_rx=b["rx"],
+                                      base_cidade=b["cidade"], fonte_tx=r["tx"], fonte_rx=r["rx"],
+                                      fonte_cidade=r.get("cidade", ""), fonte=r.get("fonte") or r["id"], km=0,
+                                      base_tom=b.get("tom"), fonte_tom=r["tom"]))
+            continue
+        b = min(perto, key=lambda b: distancia_km(b["lat"], b["lon"], r["lat"], r["lon"]))
+        conflitos.append(dict(indicativo=r["indicativo"], uf=b["uf"], base_tx=b["tx"], base_rx=b["rx"], base_cidade=b["cidade"],
+                              fonte_tx=r["tx"], fonte_rx=r["rx"], fonte_cidade=r.get("cidade", ""),
+                              fonte=r.get("fonte") or r["id"], base_tom=b.get("tom"), fonte_tom=r.get("tom"),
+                              km=round(distancia_km(b["lat"], b["lon"], r["lat"], r["lon"]), 1)))
+    salvar_conflitos(conflitos, avisos)
+    novas = [r for r in saida if not any(b["indicativo"] == r["indicativo"] and banda(b["tx"]) == banda(r["tx"])
+                                         and distancia_km(b["lat"], b["lon"], r["lat"], r["lon"]) <= 30 for b in base)]
+    for r in novas:
+        avisos.append(f"nova: {r['indicativo']} {r['tx']} {r.get('cidade', '')}/{r.get('uf', '')} ({r.get('fonte') or r['id']})")
+    avisos.append(f"base mantida: {len(base)}; novas: {len(novas)}")
+    return [dict(b) for b in base] + novas
+
+
+def aplicar_decisoes(saida, avisos, silencioso=False):
     """Aplica data/decisoes_anatel.csv: as escolhas do Alex nas divergências com a Anatel (16/12).
 
     Cada linha acha o nosso registro por indicativo, escuta (tx) e cidade e faz: remover; cidade (só o nome);
@@ -521,6 +599,8 @@ def aplicar_decisoes(saida, avisos):
                               "fonte": "Anatel; posição aproximada (centro da cidade)"})
             continue
         if not achados:
+            if silencioso:
+                continue
             avisos.append(f"decisão {d['acao']} {d['indicativo']} {tx} {d['cidade']}: registro não encontrado")
             continue
         for r in achados:
@@ -588,8 +668,11 @@ def main():
     remover_duplicatas(saida, avisos)
     if ANATEL.exists():
         aplicar_anatel(saida, avisos)
+    base = [] if "--reconstruir" in sys.argv else base_anterior()
+    if base:
+        saida[:] = so_novas(base, saida, avisos)
     if DECISOES.exists():
-        aplicar_decisoes(saida, avisos)
+        aplicar_decisoes(saida, avisos, silencioso=bool(base))
     antes = len(saida)
     saida[:] = [r for r in saida if (r["indicativo"], round(r["tx"], 4)) not in REMOVER]
     avisos.append(f"removidas por correção manual: {antes - len(saida)}")

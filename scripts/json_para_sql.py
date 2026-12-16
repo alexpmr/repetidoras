@@ -7,16 +7,21 @@ Linhas de carga anterior que não estão mais no JSON (ex.: duplicatas juntadas)
 Repetidora que mudou de frequência ou de nome de cidade (ex.: correção pela Anatel) mantém a mesma linha no banco:
 compara com o JSON do último commit (git HEAD) pelo "id" interno e gera UPDATE da chave antes da carga, com
 histórico, para não perder aferições nem histórico. Linhas criadas ou ajustadas por usuários não são renomeadas.
-Uso: python3 scripts/json_para_sql.py [entrada.json] [saida.sql]
+Sem --completa (regra do Alex, 16/12): só entram as repetidoras que não estão no JSON do git HEAD, com INSERT IGNORE;
+nada do que já está no banco muda nem é removido. Só a validade da licença da Anatel segue atualizada.
+--completa gera a carga inteira (atualiza, renomeia e remove como acima), para remontar o banco.
+Uso: python3 scripts/json_para_sql.py [entrada.json] [saida.sql] [--completa]
 """
 import json
 import subprocess
 import sys
 from pathlib import Path
 
+ARGS = [a for a in sys.argv[1:] if not a.startswith("--")]
+
 RAIZ = Path(__file__).resolve().parent.parent
-ENTRADA = Path(sys.argv[1]) if len(sys.argv) > 1 else RAIZ / "app" / "src" / "main" / "assets" / "repetidoras.json"
-SAIDA = Path(sys.argv[2]) if len(sys.argv) > 2 else RAIZ / "banco" / "carga_inicial.sql"
+ENTRADA = Path(ARGS[0]) if len(ARGS) > 0 else RAIZ / "app" / "src" / "main" / "assets" / "repetidoras.json"
+SAIDA = Path(ARGS[1]) if len(ARGS) > 1 else RAIZ / "banco" / "carga_inicial.sql"
 
 COLUNAS = ["indicativo", "rx_estacao", "tx_estacao", "satelite", "potencia_w", "altura_m",
            "altitude_m", "lat", "lon", "cidade", "uf", "modo", "tom_tx", "observacao", "situacao", "verificada_por", "verificada_em"]
@@ -102,8 +107,16 @@ def renomeacoes(reps):
     return partes
 
 
+def chave_rep(r):
+    return (r["indicativo"], round(r["tx"], 5), round(r["rx"], 5), r.get("uf", ""), r.get("cidade", ""))
+
+
 def main():
     reps = json.loads(ENTRADA.read_text(encoding="utf-8"))["repetidoras"]
+    completa = "--completa" in sys.argv
+    if not completa:
+        ja = {chave_rep(r) for r in anteriores()}
+        reps = [r for r in reps if chave_rep(r) not in ja]
     linhas = []
     for r in reps:
         valores = [r["indicativo"], r["rx"], r["tx"], r.get("satelite", False), r.get("potencia"),
@@ -134,21 +147,26 @@ def main():
     atualiza += (",removida=IF(removida=1 AND criado_por IS NULL AND NOT EXISTS (SELECT 1 FROM historico u WHERE "
                  "u.repetidora_id=id AND u.indicativo IS NOT NULL AND u.acao='remocao'),0,removida)")
     partes = ["-- Gerado por scripts/json_para_sql.py; não editar à mão.", "SET NAMES utf8mb4;", "START TRANSACTION;"]
-    partes += renomeacoes(reps)
+    if completa:
+        partes += renomeacoes(reps)
     # Aferidores da LABRE-DF ("última verificação por"): entram como usuários sem e-mail, para contar no ranking
     aferidores = sorted({r["verificada_por"] for r in reps if r.get("verificada_por")})
     if aferidores:
         partes.append("INSERT IGNORE INTO usuarios (indicativo) VALUES " + ",".join(f"({sql(a)})" for a in aferidores) + ";")
     for i in range(0, len(linhas), 200):
-        partes.append(f"INSERT INTO repetidoras ({','.join(COLUNAS)}) VALUES\n" + ",\n".join(linhas[i:i + 200])
-                      + f"\nON DUPLICATE KEY UPDATE {atualiza};")
+        if completa:
+            partes.append(f"INSERT INTO repetidoras ({','.join(COLUNAS)}) VALUES\n" + ",\n".join(linhas[i:i + 200])
+                          + f"\nON DUPLICATE KEY UPDATE {atualiza};")
+        else:
+            partes.append(f"INSERT IGNORE INTO repetidoras ({','.join(COLUNAS)}) VALUES\n" + ",\n".join(linhas[i:i + 200]) + ";")
     # Linhas vindas de carga (criado_por NULL) que saíram da base, como duplicatas juntadas pelo
     # planilha_para_json.py, são marcadas como removidas (o app recebe a remoção na sincronização).
-    chaves = ",".join(f"({sql(r['indicativo'])},{sql(r['tx'])},{sql(r['rx'])},{sql(r.get('uf', ''))},{sql(r.get('cidade', ''))})" for r in reps)
+    chaves = completa and ",".join(f"({sql(r['indicativo'])},{sql(r['tx'])},{sql(r['rx'])},{sql(r.get('uf', ''))},{sql(r.get('cidade', ''))})" for r in reps)
     fora = (f"r.removida = 0 AND r.criado_por IS NULL AND (r.indicativo, r.tx_estacao, r.rx_estacao, r.uf, r.cidade) NOT IN ({chaves})")
-    partes.append("INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'remocao', "
-                  f"'fora da base importada (duplicata ou removida da fonte)' FROM repetidoras r WHERE {fora};")
-    partes.append(f"UPDATE repetidoras r SET r.removida = 1 WHERE {fora};")
+    if completa:
+        partes.append("INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'remocao', "
+                      f"'fora da base importada (duplicata ou removida da fonte)' FROM repetidoras r WHERE {fora};")
+        partes.append(f"UPDATE repetidoras r SET r.removida = 1 WHERE {fora};")
     # Cada verificação da LABRE-DF vira uma linha em verificacoes (uma só por repetidora, aferidor e data)
     for r in reps:
         if r.get("verificada_por") and r.get("verificada_em"):
@@ -167,7 +185,7 @@ def main():
     partes.append("COMMIT;")
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
     SAIDA.write_text("\n".join(partes) + "\n", encoding="utf-8")
-    print(f"{len(linhas)} repetidoras -> {SAIDA}")
+    print(f"{len(linhas)} repetidoras {'(carga completa)' if completa else 'novas'} -> {SAIDA}")
 
 
 if __name__ == "__main__":
