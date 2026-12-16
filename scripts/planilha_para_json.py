@@ -111,7 +111,8 @@ def distancia_km(lat1, lon1, lat2, lon2):
 
 
 # Frequências que não existem, confirmadas pelo Alex: (indicativo, escuta em MHz)
-REMOVER = {("PT2RPT", 439.875), ("PT2RPT", 439.9)}  # na banda de 70 cm a PT2RPT é só a 439,850 (15/12)
+REMOVER = {("PT2RPT", 439.875), ("PT2RPT", 439.9),  # na banda de 70 cm a PT2RPT é só a 439,850 (15/12)
+           ("PP2EMC", 147.33)}  # 147,33 de Luziânia/GO é a PP2ECM do Rodeador/DF (Alex, 16/12)
 
 # Erros de digitação de indicativo no dstar.com.br, confirmados pelo Alex: (indicativo, UF) -> correto
 CORRECOES_DSTAR = {("PT2GPE", "DF"): "PT2GPF"}  # 147,21 em Brasília é a PT2GPF da Anatel (15/12)
