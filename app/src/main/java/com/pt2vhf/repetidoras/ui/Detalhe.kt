@@ -111,6 +111,8 @@ fun TelaDetalhe(
                 Text("${r.cidade} – ${r.uf}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 SinalSelo(confianca.selo, comTexto = true)
             }
+            // Item 26: endereço aproximado pelas coordenadas (OSM), sem substituir cidade/UF.
+            r.endereco?.let { Text("Endereço: $it", style = MaterialTheme.typography.bodyMedium) }
             // Selo de confiança (item 20) e licença (item 18).
             Text(
                 Confiabilidade.descrever(confianca, r, agora),

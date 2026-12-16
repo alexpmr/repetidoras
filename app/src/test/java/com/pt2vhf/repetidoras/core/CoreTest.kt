@@ -179,7 +179,7 @@ class CoreTest {
     }
 
     @Test fun jsonIdaEVolta() {
-        val r = brasilia.copy(num = 7, situacao = "no_ar", tomHz = 88.5)
+        val r = brasilia.copy(num = 7, situacao = "no_ar", tomHz = 88.5, endereco = "Setor de Rádio e TV Norte, Asa Norte")
         val de = BaseRepetidoras.de(BaseRepetidoras.paraJson(r))
         assertEquals(r, de)
         // Formato da API: sem "id", com "num" e "removida"

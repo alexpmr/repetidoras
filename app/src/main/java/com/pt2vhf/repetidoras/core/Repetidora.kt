@@ -43,6 +43,8 @@ data class Repetidora(
     val afericoes: List<Afericao> = emptyList(),
     /** Indicativo de quem incluiu a repetidora pelo app (não afere a própria, item 25); null nas das fontes. */
     val incluidaPor: String? = null,
+    /** Endereço aproximado pelas coordenadas (OpenStreetMap, gerado pelo site), item 26; não substitui cidade/UF. */
+    val endereco: String? = null,
 ) {
     /**
      * Chave única e estável entre a base empacotada e a do site (favoritas usam esta chave):
@@ -165,6 +167,7 @@ object BaseRepetidoras {
             licencaValidade = texto(o, "licenca_validade"),
             licenciadaEm = texto(o, "licenciada_em"),
             incluidaPor = texto(o, "incluida_por"),
+            endereco = texto(o, "endereco"),
             afericoes = o.optJSONArray("afericoes")?.let { a ->
                 (0 until a.length()).mapNotNull { i ->
                     val x = a.optJSONObject(i) ?: return@mapNotNull null
@@ -187,6 +190,7 @@ object BaseRepetidoras {
         put("num", r.num ?: JSONObject.NULL); put("situacao", r.situacao ?: JSONObject.NULL)
         put("licenca_validade", r.licencaValidade ?: JSONObject.NULL); put("licenciada_em", r.licenciadaEm ?: JSONObject.NULL)
         put("incluida_por", r.incluidaPor ?: JSONObject.NULL)
+        put("endereco", r.endereco ?: JSONObject.NULL)
         put("afericoes", JSONArray().apply {
             r.afericoes.forEach { put(JSONObject().put("indicativo", it.indicativo).put("resultado", if (it.noAr) "no_ar" else "fora_do_ar").put("em", it.em)) }
         })

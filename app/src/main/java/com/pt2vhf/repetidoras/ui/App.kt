@@ -11,6 +11,13 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.filled.Add
@@ -20,14 +27,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.material3.AssistChip
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -279,34 +284,54 @@ fun AppRepetidoras(
 
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Column {
-                        Text("PT2VHF Repetidoras", fontWeight = FontWeight.Bold)
-                        if (lista != null) {
-                            // Item 9 do backlog: quantidade de repetidoras cadastradas em destaque no topo.
-                            Text(
-                                "${numero(lista.size)} repetidoras cadastradas" +
-                                    if (filtro.ativo) " · ${numero(resultados.size)} no filtro" else "",
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = Amarelo,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                            if (sincronizando) {
-                                Text("Atualizando com o site…", style = MaterialTheme.typography.labelSmall, color = TextoFraco)
-                            }
-                        }
+            // Itens 27 e 28: topo em linhas próprias (não quebra em telas estreitas) e botões com texto.
+            Column(Modifier.fillMaxWidth().background(Barra).statusBarsPadding().padding(start = 16.dp, end = 4.dp, top = 6.dp, bottom = 6.dp)) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        "PT2VHF Repetidoras",
+                        Modifier.weight(1f),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    TextButton(onClick = { trocarIndicativo = true }) {
+                        Text(indicativo?.takeIf { !visitante } ?: "Visitante", maxLines = 1)
                     }
-                },
-                actions = {
-                    if (!visitante) {
-                        IconButton(onClick = { incluir = null; incluirAberto = true }) { Icon(Icons.Filled.Add, "Incluir repetidora") }
-                        IconButton(onClick = { consulta = true }) { Icon(Icons.Filled.Person, "Consultar indicativo") }
+                }
+                if (lista != null) {
+                    // Item 9 do backlog: quantidade de repetidoras cadastradas em destaque no topo.
+                    Text(
+                        "${numero(lista.size)} repetidoras cadastradas" +
+                            if (filtro.ativo) " · ${numero(resultados.size)} no filtro" else "",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = Amarelo,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                    if (sincronizando) {
+                        Text("Atualizando com o site…", style = MaterialTheme.typography.labelSmall, color = TextoFraco)
                     }
-                    TextButton(onClick = { trocarIndicativo = true }) { Text(indicativo?.takeIf { !visitante } ?: "Visitante") }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(containerColor = Barra),
-            )
+                }
+                if (!visitante) {
+                    Row(
+                        Modifier.horizontalScroll(rememberScrollState()).padding(top = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        AssistChip(
+                            onClick = { consulta = true },
+                            label = { Text("Consulta radioamadores") },
+                            leadingIcon = { Icon(Icons.Filled.Person, null, Modifier.size(18.dp)) },
+                        )
+                        AssistChip(
+                            onClick = { incluir = null; incluirAberto = true },
+                            label = { Text("Incluir repetidora") },
+                            leadingIcon = { Icon(Icons.Filled.Add, null, Modifier.size(18.dp)) },
+                        )
+                    }
+                }
+            }
         },
         bottomBar = {
             NavigationBar(containerColor = Barra) {

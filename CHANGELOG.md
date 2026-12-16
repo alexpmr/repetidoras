@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.0 (versionCode 12)
+- Endereço aproximado da repetidora no detalhe, pelas coordenadas (OpenStreetMap), sem substituir cidade e UF.
+- Topo reorganizado: o título não quebra mais e a contagem de repetidoras aparece inteira.
+- Botões "Consulta radioamadores" e "Incluir repetidora" com texto, logo abaixo da contagem.
+- A cópia da base no aparelho é baixada de novo uma vez, para trazer os endereços.
 ## 0.9.0 (versionCode 11)
 - Incluir repetidora nova pelo app (botão "+" no topo, ou "Há outra repetidora neste local?" no detalhe): indicativo,
   escuta e shift (ou transmissão), modo, tom, cidade/UF, posição por coordenadas, grid locator ou "usar a minha

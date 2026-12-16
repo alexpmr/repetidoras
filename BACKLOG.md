@@ -87,15 +87,15 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
     botão visível "Incluir repetidora" e, ao marcar "fora do ar", a opção "há outra repetidora neste local".
     Regra de negócio: quem incluiu a repetidora não afere nem confirma essa mesma repetidora, para haver contraprova
     (o app esconde os botões para ele; a API do site também recusa). (Alex, 16/12)
-26. Campo "Endereço" no detalhe da repetidora, obtido das coordenadas pelo OpenStreetMap (geocodificação reversa),
+26. [feito na 0.10.0] Campo "Endereço" no detalhe da repetidora, obtido das coordenadas pelo OpenStreetMap (geocodificação reversa),
     para dar uma noção mais precisa de onde ela está. Não substitui cidade e UF. O endereço é gerado e guardado na
     base do site (thread do banco) e chega ao app pela sincronização; o app só mostra. (Alex, 16/12)
-27. A parte superior da tela está "partindo" (barra do topo quebrando ou cortando no celular do Alex, POCO
+27. [feito na 0.10.0] A parte superior da tela está "partindo" (barra do topo quebrando ou cortando no celular do Alex, POCO
     22101320G), depois que entraram os ícones "+" (incluir) e de consulta ao lado do indicativo e do título com a
     contagem. Reorganizar o topo para caber em telas estreitas. (Alex, 16/12)
     - Print do Alex (0.9.0): o título "PT2VHF Repetidoras" quebra em duas linhas e a linha "1.505 repetidoras
       cadastradas" fica cortada atrás do campo de busca. À direita ficam "+", o ícone de pessoa (consulta, item 28)
       e o indicativo "PT2VHF". Na mesma tela, a linha de filtros (Situação, Todos os estados, Qu...) também corta à
       direita.
-28. A consulta de radioamadores está discreta como ícone: trocar por um botão com o texto "Consulta radioamadores".
+28. [feito na 0.10.0] A consulta de radioamadores está discreta como ícone: trocar por um botão com o texto "Consulta radioamadores".
     (Alex, 16/12)
