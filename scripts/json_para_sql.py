@@ -135,6 +135,31 @@ def origem(r, triagem):
     return "carga inicial"
 
 
+def afericoes_labre():
+    """Aferições da LABRE-DF ("última verificação por") entram sempre, também nas repetidoras que já estão na base:
+    é uma aferição nova (linha em verificacoes), não uma mudança nos dados, então não vai para a triagem."""
+    arq = RAIZ / "data" / "labredf.csv"
+    out = []
+    if not arq.exists():
+        return out
+    for l in arq.read_text(encoding="utf-8").splitlines():
+        if l.startswith("#") or not l.strip():
+            continue
+        c = l.split(";")
+        if len(c) < 10 or not c[8] or not c[9]:
+            continue
+        ind, uf, tx, em, por = c[0].strip(), c[1].strip(), float(c[3]), c[8].strip(), c[9].strip()
+        out.append(f"SET @rid = (SELECT id FROM repetidoras WHERE removida = 0 AND uf = {sql(uf)} AND ABS(tx_estacao - {tx}) < 0.0005 "
+                   f"AND ({sql(ind)} = '' OR indicativo = {sql(ind)}) ORDER BY indicativo = {sql(ind)} DESC, id LIMIT 1);")
+        out.append(f"INSERT IGNORE INTO usuarios (indicativo) VALUES ({sql(por)});")
+        out.append("INSERT INTO verificacoes (repetidora_id, indicativo, resultado, comentario, criado_em) "
+                   f"SELECT @rid, {sql(por)}, 'no_ar', 'LABRE-DF', {sql(em)} FROM DUAL WHERE @rid IS NOT NULL AND NOT EXISTS "
+                   f"(SELECT 1 FROM verificacoes v WHERE v.repetidora_id = @rid AND v.indicativo = {sql(por)} AND DATE(v.criado_em) = {sql(em)});")
+        out.append(f"UPDATE repetidoras SET situacao = 'no_ar', verificada_em = {sql(em)}, verificada_por = {sql(por)}, atualizado_em = NOW(3) "
+                   f"WHERE id = @rid AND COALESCE(verificada_em, '1970-01-01') < {sql(em)};")
+    return out
+
+
 def chave_rep(r):
     return (r["indicativo"], round(r["tx"], 5), round(r["rx"], 5), r.get("uf", ""), r.get("cidade", ""))
 
@@ -214,6 +239,8 @@ def main():
             "AND NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);")
     partes.append("INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' "
                   "FROM repetidoras r WHERE NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);")
+    if not completa:
+        partes += afericoes_labre()
     licencas = RAIZ / "banco" / "anatel_licencas.sql"
     if licencas.exists():  # validade e data da licença da Anatel (itens 18 e 19)
         partes.append("\n".join(l for l in licencas.read_text(encoding="utf-8").splitlines() if not l.startswith("--")))
