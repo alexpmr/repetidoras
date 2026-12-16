@@ -107,6 +107,34 @@ def renomeacoes(reps):
     return partes
 
 
+def decisoes_incluir():
+    """Inclusões decididas pelo Alex na triagem (data/decisoes_anatel.csv, ação incluir = "Manter as duas")."""
+    arq = RAIZ / "data" / "decisoes_anatel.csv"
+    out = set()
+    if arq.exists():
+        for l in arq.read_text(encoding="utf-8").splitlines():
+            c = l.split(";")
+            if len(c) >= 8 and c[0] == "incluir":
+                out.add((c[1], round(float(c[5]), 5), c[7]))
+    return out
+
+
+def origem(r, triagem):
+    """Comentário da inclusão no histórico: diz se veio da triagem do Alex ou da sincronização com uma fonte."""
+    if (r["indicativo"], round(r["tx"], 5), r.get("cidade", "")) in triagem:
+        return "triagem do Alex (PT2VHF): manter as duas"
+    rid, fonte = r.get("id", ""), r.get("fonte") or ""
+    if rid.endswith("-DSTAR") or r.get("_dstar"):
+        return "importação do dstar.com.br (sincronização)"
+    if rid.endswith("-LABREDF") or r.get("_labre"):
+        return "importação da LABRE-DF (sincronização)"
+    if rid.endswith("-ANATEL") or fonte.startswith("Anatel"):
+        return "importação da Anatel (sincronização)"
+    if fonte.startswith("informada por"):
+        return fonte
+    return "carga inicial"
+
+
 def chave_rep(r):
     return (r["indicativo"], round(r["tx"], 5), round(r["rx"], 5), r.get("uf", ""), r.get("cidade", ""))
 
@@ -177,6 +205,13 @@ def main():
                 f"SELECT r.id, {sql(r['verificada_por'])}, 'no_ar', {sql(r.get('tom'))}, 'LABRE-DF', {sql(r['verificada_em'])} "
                 f"FROM repetidoras r WHERE {chave} AND NOT EXISTS (SELECT 1 FROM verificacoes v WHERE v.repetidora_id = r.id "
                 f"AND v.indicativo = {sql(r['verificada_por'])} AND DATE(v.criado_em) = {sql(r['verificada_em'])});")
+    triagem = decisoes_incluir()
+    for r in reps if not completa else []:  # novas: o histórico diz de onde vieram
+        partes.append(
+            f"INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', {sql(origem(r, triagem))} "
+            f"FROM repetidoras r WHERE r.indicativo={sql(r['indicativo'])} AND r.tx_estacao={sql(r['tx'])} "
+            f"AND r.rx_estacao={sql(r['rx'])} AND r.uf={sql(r.get('uf', ''))} AND r.cidade={sql(r.get('cidade', ''))} "
+            "AND NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);")
     partes.append("INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' "
                   "FROM repetidoras r WHERE NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);")
     licencas = RAIZ / "banco" / "anatel_licencas.sql"
