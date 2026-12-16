@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Place
 import androidx.compose.material3.AlertDialog
@@ -59,7 +60,8 @@ import kotlinx.coroutines.withContext
 fun AppRepetidoras(
     posicao: Posicao?,
     rumoGps: Float?,
-    temAtualizacao: Boolean,
+    /** Versão nova disponível na Play ("" quando só a Play sabe o número); null = nenhuma. */
+    novaVersao: String?,
     onAtualizar: () -> Unit,
     onAdiarAtualizacao: () -> Unit,
     temPermissao: Boolean,
@@ -122,6 +124,10 @@ fun AppRepetidoras(
     var foco by remember { mutableStateOf<String?>(null) } // repetidora a mostrar no mapa
     var confirmarSaida by remember { mutableStateOf(false) }
     var consulta by remember { mutableStateOf(false) } // item 21: consulta de indicativo
+    var incluir by remember { mutableStateOf<Repetidora?>(null) } // item 25: modelo (mesmo local) ou VAZIA
+    var incluirAberto by remember { mutableStateOf(false) }
+    var inclusoes by remember { mutableIntStateOf(0) }
+    var avisoInclusao by remember { mutableStateOf<String?>(null) }
     var abertura by rememberSaveable { mutableStateOf(true) }
     var trocarIndicativo by remember { mutableStateOf(false) }
 
@@ -196,24 +202,53 @@ fun AppRepetidoras(
             },
             onAtualizada = { nova -> base = base?.let { armazem.atualizar(it, nova) } },
             onVerNoMapa = { foco = detalhe.chave; aba = 1; selecionada = null },
+            onIncluir = { incluir = detalhe; incluirAberto = true; selecionada = null },
             onVoltar = { selecionada = null },
         )
         return
     }
 
-    if (temAtualizacao) {
+    if (novaVersao != null) {
         AlertDialog(
             onDismissRequest = onAdiarAtualizacao,
             title = { Text("Nova versão disponível") },
-            text = { Text("Há uma versão nova do PT2VHF Repetidoras na Google Play. Deseja atualizar agora?") },
-            confirmButton = { TextButton(onClick = onAtualizar) { Text("Atualizar") } },
+            text = {
+                Text(
+                    "Há uma versão nova do PT2VHF Repetidoras" + (if (novaVersao.isNotEmpty()) " ($novaVersao)" else "") +
+                        " na Google Play. Você está com a ${com.pt2vhf.repetidoras.BuildConfig.VERSION_NAME}.",
+                )
+            },
+            confirmButton = { TextButton(onClick = onAtualizar) { Text("Ir para a Play Store") } },
             dismissButton = { TextButton(onClick = onAdiarAtualizacao) { Text("Depois") } },
         )
     }
 
     if (consulta) DialogoConsulta(onFechar = { consulta = false })
+    if (incluirAberto) {
+        DialogoIncluir(
+            incluir, posicao,
+            onFechar = { incluirAberto = false; incluir = null },
+            onIncluida = { aprovada ->
+                incluirAberto = false; incluir = null; inclusoes++
+                if (aprovada != null) {
+                    base = base?.let { armazem.atualizar(it, aprovada) }
+                    avisoInclusao = "Repetidora incluída. Obrigado!"
+                } else {
+                    avisoInclusao = "Repetidora enviada. Ela aparece para todos quando outros 2 colegas confirmarem."
+                }
+            },
+        )
+    }
+    avisoInclusao?.let { texto ->
+        AlertDialog(
+            onDismissRequest = { avisoInclusao = null },
+            title = { Text("Incluir repetidora") },
+            text = { Text(texto) },
+            confirmButton = { TextButton(onClick = { avisoInclusao = null }) { Text("OK") } },
+        )
+    }
 
-    if (avisoNovas.isNotEmpty() && !temAtualizacao) {
+    if (avisoNovas.isNotEmpty() && novaVersao == null) {
         val n = avisoNovas.size
         fun marcar() { registro.novasAvisadas = registro.novasAvisadas + novas.map { it.chave }; avisoNovas = emptyList() }
         AlertDialog(
@@ -265,6 +300,7 @@ fun AppRepetidoras(
                 },
                 actions = {
                     if (!visitante) {
+                        IconButton(onClick = { incluir = null; incluirAberto = true }) { Icon(Icons.Filled.Add, "Incluir repetidora") }
                         IconButton(onClick = { consulta = true }) { Icon(Icons.Filled.Person, "Consultar indicativo") }
                     }
                     TextButton(onClick = { trocarIndicativo = true }) { Text(indicativo?.takeIf { !visitante } ?: "Visitante") }
@@ -292,6 +328,9 @@ fun AppRepetidoras(
             } else {
                 Column(Modifier.fillMaxSize()) {
                     PainelFiltros(filtro, ufs, temPosicao = posicao != null, temNovas = novas.isNotEmpty(), onMudar = { filtro = it })
+                    if (!visitante) {
+                        CartaoInclusoes(inclusoes) { aprovada -> base = base?.let { armazem.atualizar(it, aprovada) } }
+                    }
                     if (aba == 0) {
                         TelaLista(resultados, posicao, rumoGps, temPermissao, onPedirLocalizacao, favoritas, onAbrir = { selecionada = it.chave })
                     } else {

@@ -34,6 +34,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
+import com.pt2vhf.repetidoras.BuildConfig
 import com.pt2vhf.repetidoras.R
 import com.pt2vhf.repetidoras.core.Indicativo
 
@@ -48,6 +49,13 @@ fun TelaAbertura() {
             contentDescription = "PT2VHF Repetidoras",
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
+        )
+        // Item 23: versão do app na abertura.
+        Text(
+            "versão ${BuildConfig.VERSION_NAME}",
+            Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 24.dp),
+            color = Color.White,
+            style = MaterialTheme.typography.labelLarge,
         )
     }
 }

@@ -6,6 +6,8 @@ import android.content.pm.PackageManager
 import android.location.Location
 import android.location.LocationListener
 import android.location.LocationManager
+import android.content.Intent
+import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -31,6 +33,8 @@ class MainActivity : ComponentActivity() {
     private var rumoGps by mutableStateOf<Float?>(null)
     // Versão nova já aprovada e disponível na Google Play para este aparelho.
     private var atualizacao by mutableStateOf<AppUpdateInfo?>(null)
+    private var versaoSite by mutableStateOf<String?>(null)
+    private var urlLoja: String? = null // "url" do campo "play" do site
     private var adiada = false // "Depois": não pergunta de novo até reabrir o app
     private val atualizador by lazy { AppUpdateManagerFactory.create(this) }
     private val abrirAtualizacao =
@@ -66,7 +70,8 @@ class MainActivity : ComponentActivity() {
         Configuration.getInstance().osmdroidTileCache = filesDir.resolve("tiles")
 
         indicativo = registro.indicativo
-        if (savedInstanceState == null) registro.informarSite()
+        // Ao abrir: registra o indicativo e confere no site se há versão nova aprovada na Play (item 22).
+        if (savedInstanceState == null) registro.informarSite { nome, url -> runOnUiThread { urlLoja = url; if (!adiada) versaoSite = nome } }
         temPermissao = verificarPermissao()
         if (!temPermissao && savedInstanceState == null) pedirLocalizacao()
 
@@ -75,9 +80,9 @@ class MainActivity : ComponentActivity() {
                 AppRepetidoras(
                     posicao = posicao,
                     rumoGps = rumoGps,
-                    temAtualizacao = atualizacao != null,
-                    onAtualizar = ::iniciarAtualizacao,
-                    onAdiarAtualizacao = { atualizacao = null; adiada = true },
+                    novaVersao = if (atualizacao != null) (versaoSite ?: "") else versaoSite,
+                    onAtualizar = { if (atualizacao != null) iniciarAtualizacao() else abrirLoja() },
+                    onAdiarAtualizacao = { atualizacao = null; versaoSite = null; adiada = true },
                     temPermissao = temPermissao,
                     onPedirLocalizacao = ::pedirLocalizacao,
                     indicativo = indicativo,
@@ -113,6 +118,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
         }
+    }
+
+    /** Página do app na Play Store (app da loja; sem ele, no navegador). */
+    private fun abrirLoja() {
+        versaoSite = null
+        val id = packageName
+        val url = urlLoja ?: "market://details?id=$id"
+        runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
+            .onFailure { runCatching { startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/apps/details?id=$id"))) } }
     }
 
     private fun iniciarAtualizacao() {

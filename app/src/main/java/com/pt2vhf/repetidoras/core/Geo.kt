@@ -48,6 +48,22 @@ object Geo {
         return sb.toString()
     }
 
+    /** Centro do quadrado de um grid locator de 4 ou 6 caracteres (ex.: GH64be); null se inválido. */
+    fun deLocator(loc: String): Posicao? {
+        val g = loc.trim().uppercase()
+        if (!Regex("^[A-R]{2}[0-9]{2}([A-X]{2})?$").matches(g)) return null
+        var lon = (g[0] - 'A') * 20.0 + (g[2] - '0') * 2.0 - 180
+        var lat = (g[1] - 'A') * 10.0 + (g[3] - '0') * 1.0 - 90
+        if (g.length == 6) {
+            lon += (g[4] - 'A') * (2.0 / 24) + 1.0 / 24
+            lat += (g[5] - 'A') * (1.0 / 24) + 0.5 / 24
+        } else {
+            lon += 1.0
+            lat += 0.5
+        }
+        return Posicao(lat, lon)
+    }
+
     fun formatarDistancia(km: Double): String =
         if (km < 10) String.format(java.util.Locale("pt", "BR"), "%.1f km", km) else "${km.roundToInt()} km"
 

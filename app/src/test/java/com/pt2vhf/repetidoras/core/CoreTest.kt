@@ -213,4 +213,37 @@ class CoreTest {
         assertEquals("PT2PAG (LABRE-DF)", Historico.autor(labre))
         assertEquals(null, Historico.comentario(labre))
     }
+
+    @Test fun gridParaCoordenadas() {
+        val p = Geo.deLocator("gh64be")!!
+        assertEquals("GH64be", Geo.locator(p.lat, p.lon))
+        assertEquals(null, Geo.deLocator("ZZ99"))
+        val q = Geo.deLocator("GH64")!!
+        assertEquals("GH64", Geo.locator(q.lat, q.lon).take(4))
+    }
+
+    @Test fun filtroNaoVerificadas() {
+        val agora = java.time.Instant.parse("2026-12-15T12:00:00Z")
+        val antiga = maceio.copy(situacao = "no_ar", verificadaEm = "2026-01-01")
+        val base = listOf(antiga, uhf, brasilia.copy(situacao = "no_ar", verificadaEm = "2026-12-14"))
+        assertEquals(2, filtrar(base, Filtro(situacao = FiltroSituacao.NAO_VERIFICADAS), null, agora = agora).size)
+    }
+
+    @Test fun incluirRepetidora() {
+        val n = NovaRepetidora("py2xyz", "146,850", "146,250", tom = "88,5", cidade = "Teixeira de Freitas", uf = "ba", posicao = "-17,53, -39,74")
+        val c = Inclusao.corpo(n)
+        assertEquals("PY2XYZ", c.getString("indicativo"))
+        assertEquals(146.85, c.getDouble("tx"), 1e-9) // escuta = tx da estação
+        assertEquals(146.25, c.getDouble("rx"), 1e-9)
+        assertEquals(88.5, c.getDouble("tom"), 1e-9)
+        assertEquals("BA", c.getString("uf"))
+        assertEquals(-17.53, c.getDouble("lat"), 1e-9)
+        val g = Inclusao.corpo(n.copy(posicao = "GH64be"))
+        assertEquals("GH64be", Geo.locator(g.getDouble("lat"), g.getDouble("lon")))
+        assertEquals("146.250", Inclusao.comShift("146,85", -0.6))
+        assertEquals(true, runCatching { Inclusao.corpo(n.copy(posicao = "")) }.isFailure)
+        assertEquals(true, runCatching { Inclusao.corpo(n.copy(escuta = "100")) }.isFailure)
+        assertEquals(true, runCatching { Inclusao.corpo(n.copy(uf = "XX")) }.isFailure)
+        assertEquals(Posicao(-15.79, -47.88), Inclusao.lerPosicao("-15.79 -47.88"))
+    }
 }

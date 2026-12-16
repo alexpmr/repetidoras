@@ -61,6 +61,12 @@ object Api {
     fun callbook(token: String, indicativo: String): JSONObject =
         pedir("callbook.php?indicativo=" + URLEncoder.encode(indicativo, "UTF-8"), null, token)
 
+    /** Inclusão de repetidora nova (item 25): nasce pendente e aparece quando aprovada. */
+    fun incluir(token: String, corpo: JSONObject): JSONObject = pedir("incluir.php", corpo, token)
+
+    /** Sugestões e inclusões aguardando confirmação (público). */
+    fun pendentesTodas(token: String?): JSONObject = pedir("pendentes.php", null, token)
+
     private fun pedir(caminho: String, corpo: JSONObject?, token: String?): JSONObject {
         val conn = URL(BASE + caminho).openConnection() as HttpURLConnection
         conn.instanceFollowRedirects = false

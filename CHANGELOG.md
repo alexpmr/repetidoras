@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.9.0 (versionCode 11)
+- Incluir repetidora nova pelo app (botão "+" no topo, ou "Há outra repetidora neste local?" no detalhe): indicativo,
+  escuta e shift (ou transmissão), modo, tom, cidade/UF, posição por coordenadas, grid locator ou "usar a minha
+  posição", satélite, potência, altura e observação. Fica pendente até outros 2 colegas confirmarem; as inclusões
+  pendentes aparecem num cartão acima da lista, com "Confirmo" e "Não confere".
+- Quem incluiu a repetidora não afere nem confirma a própria inclusão (contraprova).
+- Filtro "Situação": Todas, Não verificadas, No ar e Desligada.
+- Ao abrir, o app confere no site se há versão nova aprovada na Google Play e mostra o botão "Ir para a Play Store".
+- A tela de abertura mostra a versão do app.
 ## 0.8.0 (versionCode 10)
 - Selo de confiança em cada repetidora: confirmada (verde), sem confirmação recente (amarelo), provavelmente fora
   (vermelho) e nunca aferida. Vale a maioria das aferições dos últimos 30 dias, um voto por indicativo; empate decide a

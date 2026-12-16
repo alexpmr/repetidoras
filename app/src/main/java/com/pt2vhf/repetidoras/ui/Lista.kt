@@ -112,7 +112,7 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Seletor(
-                rotulo = "Situação: " + filtro.situacao.nome.lowercase(),
+                rotulo = "Situação: " + filtro.situacao.nome,
                 opcoes = FiltroSituacao.entries,
                 nome = { it.nome },
                 onEscolher = { onMudar(filtro.copy(situacao = it)) },

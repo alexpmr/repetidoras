@@ -49,7 +49,7 @@ import kotlinx.coroutines.withContext
  * Executa ações com o token do site; sem token (ou token recusado) pede o login e repete a ação depois.
  * Desenhe [Dialogo] na tela que usa.
  */
-private class ComLogin(
+internal class ComLogin(
     private val registro: Registro,
     private val escopo: kotlinx.coroutines.CoroutineScope,
     private val onErro: (String) -> Unit,
@@ -78,7 +78,7 @@ private class ComLogin(
 }
 
 @Composable
-private fun rememberComLogin(registro: Registro, onErro: (String) -> Unit): ComLogin {
+internal fun rememberComLogin(registro: Registro, onErro: (String) -> Unit): ComLogin {
     val escopo = rememberCoroutineScope()
     val erro = androidx.compose.runtime.rememberUpdatedState(onErro)
     return remember(registro) { ComLogin(registro, escopo) { erro.value(it) } }
@@ -225,7 +225,7 @@ fun CartaoHistorico(r: Repetidora, recarregar: Int, visitante: Boolean, onAtuali
                     if (i > 0) HorizontalDivider()
                     ItemHistorico(
                         e,
-                        podeVotar = !visitante && e.estado == "pendente" && e.id != null && e.indicativo != eu,
+                        podeVotar = !visitante && e.estado == "pendente" && e.id != null && e.indicativo != eu && (r.incluidaPor == null || r.incluidaPor != eu),
                         onAutor = if (visitante) null else ({ ficha = e.indicativo }),
                     ) { concorda ->
                         val id = e.id ?: return@ItemHistorico

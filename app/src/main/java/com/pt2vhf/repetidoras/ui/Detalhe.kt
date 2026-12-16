@@ -26,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
@@ -42,6 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.pt2vhf.repetidoras.data.Registro
 import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.formatarData
@@ -64,6 +66,7 @@ fun TelaDetalhe(
     onFavorita: () -> Unit,
     onAtualizada: (Repetidora) -> Unit,
     onVerNoMapa: () -> Unit,
+    onIncluir: () -> Unit,
     onVoltar: () -> Unit,
 ) {
     val rumoAparelho by rememberRumoAparelho(posicao, rumoGps)
@@ -162,6 +165,7 @@ fun TelaDetalhe(
 
             // Cada aferição ou correção recarrega o histórico.
             var recarregar by remember { mutableIntStateOf(0) }
+            val eu = remember { Registro(contexto).indicativo }
             if (visitante) {
                 // Item 17: aferir e sugerir correções é só para radioamadores.
                 Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
@@ -172,6 +176,17 @@ fun TelaDetalhe(
                         color = TextoFraco,
                     )
                 }
+            } else if (r.incluidaPor != null && r.incluidaPor == eu) {
+                // Item 25: quem incluiu não afere (contraprova).
+                Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+                    Text(
+                        "Você incluiu esta repetidora. A aferição fica com outros colegas, para servir de contraprova.",
+                        Modifier.padding(16.dp),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = TextoFraco,
+                    )
+                }
+                CartaoCorrecao(r, onAtualizada) { recarregar++ }
             } else {
                 CartaoFuncionamento(r) { onAtualizada(it); recarregar++ }
                 CartaoCorrecao(r, onAtualizada) { recarregar++ }
@@ -204,6 +219,10 @@ fun TelaDetalhe(
                 }) { Text("Copiar frequência") }
                 // Item 10 do backlog: abre o mapa do próprio app, centrado na repetidora.
                 OutlinedButton(onClick = onVerNoMapa) { Text("Ver no mapa") }
+            }
+            if (!visitante) {
+                // Item 25: outra repetidora no mesmo local, já com cidade, UF e posição preenchidas.
+                TextButton(onClick = onIncluir) { Text("Há outra repetidora neste local? Incluir") }
             }
 
             r.fonte?.let {

@@ -20,8 +20,13 @@ data class Filtro(
     val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modo != null || situacao != FiltroSituacao.TODAS || uf != null || raioKm != null || soSatelite || soFavoritas || soNovas
 }
 
-/** Filtro pelo selo de confiança (itens 13 e 20): todas, só confirmadas no ar ou provavelmente fora. */
-enum class FiltroSituacao(val nome: String) { TODAS("todas"), NO_AR("só confirmadas"), DESLIGADAS("provavelmente fora") }
+/**
+ * Filtro "Situação" pelo selo de confiança (itens 13, 20 e 24): Não verificadas = nunca aferida ou sem confirmação
+ * recente; No ar = confirmada; Desligada = provavelmente fora.
+ */
+enum class FiltroSituacao(val nome: String) {
+    TODAS("Todas"), NAO_VERIFICADAS("Não verificadas"), NO_AR("No ar"), DESLIGADAS("Desligada")
+}
 
 data class Resultado(
     val repetidora: Repetidora,
@@ -64,6 +69,7 @@ fun filtrar(
         .filter { (_, c) ->
             when (filtro.situacao) {
                 FiltroSituacao.TODAS -> true
+                FiltroSituacao.NAO_VERIFICADAS -> c.selo == Selo.NUNCA_AFERIDA || c.selo == Selo.SEM_RECENTE
                 FiltroSituacao.NO_AR -> c.selo == Selo.CONFIRMADA
                 FiltroSituacao.DESLIGADAS -> c.selo == Selo.PROVAVELMENTE_FORA
             }

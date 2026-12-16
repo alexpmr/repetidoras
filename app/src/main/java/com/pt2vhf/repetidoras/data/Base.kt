@@ -54,7 +54,9 @@ class Base(private val contexto: Context) {
 
     /** Troca uma repetidora (ex.: depois de indicar o funcionamento) e grava. */
     fun atualizar(atual: List<Repetidora>, nova: Repetidora): List<Repetidora> {
-        val lista = atual.map { if (it.num == nova.num || it.chave == nova.chave) nova else it }
+        val existe = atual.any { (nova.num != null && it.num == nova.num) || it.chave == nova.chave }
+        val lista = if (existe) atual.map { if ((nova.num != null && it.num == nova.num) || it.chave == nova.chave) nova else it }
+        else atual + nova // inclusão aprovada (item 25)
         if (desde != null) salvar(lista, desde)
         return lista
     }

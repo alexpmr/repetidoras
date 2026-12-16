@@ -42,19 +42,25 @@ class Registro(contexto: Context) {
      * Informa ao site só o indicativo (nunca a posição), na mesma consulta de versão dos outros apps.
      * Falhas são ignoradas: o app funciona sem internet.
      */
-    fun informarSite() {
-        if (visitante) return
-        val call = indicativo ?: return
+    fun informarSite(onVersaoNova: ((nome: String, url: String?) -> Unit)? = null) {
+        // Visitante não entra na lista de indicativos, mas ainda consulta a versão (item 22).
+        val call = indicativo?.takeIf { !visitante }
         Thread {
             runCatching {
-                val url = URL("$ENDPOINT&call=" + URLEncoder.encode(call, "UTF-8"))
+                val url = URL(ENDPOINT + (call?.let { "&call=" + URLEncoder.encode(it, "UTF-8") } ?: ""))
                 val conn = url.openConnection() as HttpURLConnection
                 conn.instanceFollowRedirects = false
                 conn.connectTimeout = 10_000
                 conn.readTimeout = 10_000
                 conn.setRequestProperty("User-Agent", "PT2VHF-Repetidoras/${BuildConfig.VERSION_NAME}")
                 try {
-                    conn.responseCode
+                    val texto = conn.inputStream.bufferedReader().use { it.readText() }
+                    // Versão já aprovada na Google Play, publicada pelo site: {"play": {"version", "code", "url"}}.
+                    val play = org.json.JSONObject(texto).optJSONObject("play")
+                    val code = play?.optInt("code", 0) ?: 0
+                    val nome = play?.optString("version")?.ifBlank { null }
+                    val url = play?.optString("url")?.takeIf { it.startsWith("https://play.google.com/") }
+                    if (nome != null && code > BuildConfig.VERSION_CODE) onVersaoNova?.invoke(nome, url)
                 } finally {
                     conn.disconnect()
                 }
