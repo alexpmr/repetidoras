@@ -76,6 +76,30 @@ object Geo {
      */
     fun rumoGps(temRumo: Boolean, rumo: Float, velocidadeMs: Float?, idadeMs: Long): Float? =
         if (temRumo && velocidadeMs != null && velocidadeMs >= VELOCIDADE_MIN_MS && idadeMs in 0..10_000) rumo else null
+
+    /**
+     * Rumo (0–360, norte = 0) para onde o usuário olha, a partir da matriz de rotação do aparelho (3×3, linha a
+     * linha, do aparelho para o mundo leste/norte/cima, como a do SensorManager) e do giro da tela em graus.
+     *
+     * O getOrientation usa só o "topo" da tela projetado no chão: com o aparelho em pé e o topo inclinado para
+     * trás (suporte de carro, celular erguido), essa projeção aponta para as costas do usuário e o rumo vira 180°
+     * (item 29). Aqui soma o topo da tela com o verso do aparelho (para onde a câmera traseira aponta): deitado
+     * vale o topo, em pé vale o verso, e os dois sempre apontam para a frente de quem olha a tela.
+     * Null quando não dá para saber (aparelho de tela para baixo, por exemplo).
+     */
+    fun rumoTela(m: FloatArray, giroTela: Int): Double? {
+        // Topo da tela em coordenadas do aparelho, conforme o giro da tela.
+        val (ux, uy) = when (((giroTela % 360) + 360) % 360) {
+            90 -> 1f to 0f
+            180 -> 0f to -1f
+            270 -> -1f to 0f
+            else -> 0f to 1f
+        }
+        val leste = m[0] * ux + m[1] * uy - m[2]
+        val norte = m[3] * ux + m[4] * uy - m[5]
+        if (kotlin.math.hypot(leste.toDouble(), norte.toDouble()) < 0.2) return null
+        return (Math.toDegrees(atan2(leste.toDouble(), norte.toDouble())) + 360) % 360
+    }
 }
 
 /** Ângulo (0–360) para desenhar uma seta que aponta de [rumoAparelho] para [rumoAlvo]; norte se não há bússola. */

@@ -181,7 +181,9 @@ class MainActivity : ComponentActivity() {
             rumoGps = Geo.rumoGps(
                 local.hasBearing(), local.bearing,
                 if (local.hasSpeed()) local.speed else null,
-                System.currentTimeMillis() - local.time,
+                // Idade pelo relógio de boot: o relógio do sistema pode estar atrás da hora do GPS, o que dava
+                // idade negativa e descartava o rumo do GPS em movimento (item 29).
+                (android.os.SystemClock.elapsedRealtimeNanos() - local.elapsedRealtimeNanos) / 1_000_000,
             )
             manipulador.removeCallbacks(expirarRumo)
             if (rumoGps != null) manipulador.postDelayed(expirarRumo, 12_000L)

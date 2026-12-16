@@ -246,4 +246,32 @@ class CoreTest {
         assertEquals(true, runCatching { Inclusao.corpo(n.copy(uf = "XX")) }.isFailure)
         assertEquals(Posicao(-15.79, -47.88), Inclusao.lerPosicao("-15.79 -47.88"))
     }
+
+    /** Matriz aparelho→mundo para o aparelho virado para [rumo] graus, com a tela inclinada [inclinacao] graus
+     *  a partir da horizontal (0 = deitado, 90 = em pé, 100 = em pé com o topo para trás). */
+    private fun matriz(rumo: Double, inclinacao: Double): FloatArray {
+        val t = Math.toRadians(inclinacao)
+        val h = Math.toRadians(rumo)
+        // Primeiro inclina em torno de X (aparelho virado para o norte), depois gira em torno do eixo vertical.
+        val a = arrayOf(doubleArrayOf(1.0, 0.0, 0.0), doubleArrayOf(0.0, Math.cos(t), -Math.sin(t)), doubleArrayOf(0.0, Math.sin(t), Math.cos(t)))
+        val g = arrayOf(doubleArrayOf(Math.cos(h), Math.sin(h), 0.0), doubleArrayOf(-Math.sin(h), Math.cos(h), 0.0), doubleArrayOf(0.0, 0.0, 1.0))
+        return FloatArray(9) { k -> val i = k / 3; val j = k % 3; (0..2).sumOf { g[i][it] * a[it][j] }.toFloat() }
+    }
+
+    @Test fun rumoDaTelaSemInverter() {
+        for (rumo in listOf(0.0, 45.0, 90.0, 200.0, 315.0)) {
+            for (incl in listOf(0.0, 30.0, 60.0, 89.0, 90.0, 100.0, 120.0)) {
+                val m = matriz(rumo, incl)
+                val r = Geo.rumoTela(m, 0)!!
+                val dif = Math.abs(((r - rumo + 540) % 360) - 180)
+                assertTrue("rumo $rumo, inclinação $incl: deu $r", dif < 0.5)
+            }
+        }
+        // O jeito antigo (getOrientation: atan2(m[1], m[4])) virava 180° com o topo inclinado para trás.
+        val m = matriz(0.0, 100.0)
+        val antigo = (Math.toDegrees(Math.atan2(m[1].toDouble(), m[4].toDouble())) + 360) % 360
+        assertEquals(180.0, antigo, 0.5)
+        // Tela girada 90° (paisagem): o topo da tela é o +X do aparelho.
+        assertEquals(90.0, Geo.rumoTela(matriz(0.0, 0.0), 90)!!, 0.5)
+    }
 }
