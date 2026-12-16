@@ -84,4 +84,5 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
     (ex.: GH64be) ou "usar minha posição". Entra como pendente e aparece para todos quando aprovada (2 confirmações ou
     moderador). Resolve também o relato do Celivaldo (seção "Não fica claro como incluir uma repetidora nova", acima):
     botão visível "Incluir repetidora" e, ao marcar "fora do ar", a opção "há outra repetidora neste local".
-    (Alex, 16/12)
+    Regra de negócio: quem incluiu a repetidora não afere nem confirma essa mesma repetidora, para haver contraprova
+    (o app esconde os botões para ele; a API do site também recusa). (Alex, 16/12)
