@@ -592,7 +592,8 @@ def aplicar_decisoes(saida, avisos, silencioso=False):
     """Aplica data/decisoes_anatel.csv: as escolhas do Alex nas divergências com a Anatel (16/12).
 
     Cada linha acha o nosso registro por indicativo, escuta (tx) e cidade e faz: remover; cidade (só o nome);
-    frequencia (frequências e cidade da Anatel); incluir (nova repetidora da Anatel, com posição no centro da cidade).
+    frequencia (frequências e cidade da Anatel); incluir (nova repetidora da Anatel, com posição no centro da cidade);
+    posicao (lat/lon corrigidas, ex.: latitude da planilha com 1 grau a mais, achado na lista PY4EVP de MG).
     """
     with open(DECISOES, encoding="utf-8") as f:
         linhas = [l for l in f if not l.startswith("#")]
@@ -621,6 +622,8 @@ def aplicar_decisoes(saida, avisos, silencioso=False):
                 r["cidade"] = d["nova_cidade"]
             elif d["acao"] == "frequencia":
                 r["tx"], r["rx"], r["cidade"] = float(d["novo_tx"]), float(d["novo_rx"]), d["nova_cidade"]
+            elif d["acao"] == "posicao":
+                r["lat"], r["lon"] = float(d["lat"]), float(d["lon"])
 
 
 MUNICIPIOS = RAIZ / "data" / "municipios_ibge.csv"
