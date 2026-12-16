@@ -1,12 +1,13 @@
 # Changelog
 
+## 0.11.1 (versionCode 14)
+- Distância até a repetidora em destaque acima da bússola, no detalhe.
 ## 0.11.0 (versionCode 13)
 - Corrige a direção invertida (180°) das setas e da bússola com o celular em pé ou num suporte de carro: o rumo do
   sensor agora usa para onde o usuário olha (topo da tela somado ao verso do aparelho), não só o topo da tela.
 - Rumo do GPS em movimento não é mais descartado quando o relógio do celular está atrás da hora do GPS.
 - Bússola com visual de bússola antiga: aro de latão, mostrador de pergaminho, rosa dos ventos de 16 pontas e agulha
   clássica (carmim na ponta, azul-aço na cauda), também nas setas da lista.
-- Distância até a repetidora em destaque acima da bússola, no detalhe.
 ## 0.10.0 (versionCode 12)
 - Endereço aproximado da repetidora no detalhe, pelas coordenadas (© OpenStreetMap), sem substituir cidade e UF.
   Chega pela sincronização assim que o site gerar.
