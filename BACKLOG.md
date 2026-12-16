@@ -88,3 +88,8 @@ planilha da Anatel embutida.
 26. Campo "Endereço" no detalhe da repetidora, obtido das coordenadas pelo OpenStreetMap (geocodificação reversa),
     para dar uma noção mais precisa de onde ela está. Não substitui cidade e UF. O endereço é gerado e guardado na
     base do site (thread do banco) e chega ao app pela sincronização; o app só mostra. (Alex, 16/12)
+27. A parte superior da tela está "partindo" (barra do topo quebrando ou cortando no celular do Alex, POCO
+    22101320G), depois que entraram os ícones "+" (incluir) e de consulta ao lado do indicativo e do título com a
+    contagem. Reorganizar o topo para caber em telas estreitas. (Alex, 16/12; confirmar com ele o que exatamente quebra)
+28. A consulta de radioamadores está discreta como ícone: trocar por um botão com o texto "Consulta radioamadores".
+    (Alex, 16/12)
