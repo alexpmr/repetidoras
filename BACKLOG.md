@@ -18,8 +18,8 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 2. [feito na 0.3.0] Indicar funcionamento da repetidora (funcionando / fora do ar / com problema), com envio para o site
    www.pt2vhf.com e contagem dos relatos recentes no app.
 3. Página www.pt2vhf.com/repetidoras e aviso de nova versão (como no PT2VHF APRS).
-4. [pronto no workflow; falta o Alex criar os 4 segredos ANDROID_* no GitHub] APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).
-5. Versão iOS.
+4. [feito na 0.8.0: segredos criados pelo Alex em 15/12] APK release assinado pelo GitHub Actions (segredos `ANDROID_*`).
+5. ~~Versão iOS.~~ Retirado do backlog a pedido do Alex (16/12).
 6. [feito na 0.2.0] Mostrar em lista e em mapa onde a pessoa está e onde as repetidoras estão; permitir filtros e mostrar tudo por
    padrão (sem filtro ativo). Em boa parte já atendido na 0.1.0 (lista, mapa com a posição, filtros, tudo por padrão);
    conferir no aparelho.
