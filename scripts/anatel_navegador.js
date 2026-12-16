@@ -45,6 +45,12 @@
   const linhas = new TextDecoder('utf-8').decode(bytes).replace(/^﻿/, '').split(/\r?\n/).filter(l => l.trim());
   linhas.shift();                                     // cabeçalho
   const hoje = new Date().toISOString().slice(0, 10);
+  // mesmo texto de banco/radioamadores_eventos.sql
+  const EVENTOS_DDL = 'CREATE TABLE IF NOT EXISTS radioamadores_eventos (id INT UNSIGNED NOT NULL AUTO_INCREMENT PRIMARY KEY, ' +
+    "tipo ENUM('novo','baixa') NOT NULL, indicativo VARCHAR(12) NOT NULL, classe CHAR(1) NULL, nome VARCHAR(200) NULL, " +
+    'cidade VARCHAR(80) NULL, uf VARCHAR(5) NULL, carga DATE NOT NULL, criado_em DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP, ' +
+    'UNIQUE KEY uq_evento (tipo, indicativo, carga), KEY ix_evento_carga (carga)) ' +
+    'ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;';
   const s = v => { v = (v ?? '').trim(); return v === '' || v === 'N/I' ? 'NULL' : "'" + v.replace(/\\/g, '\\\\').replace(/'/g, "''") + "'"; };
   const d = v => { const m = /^(\d{2})\/(\d{2})\/(\d{4})$/.exec((v ?? '').trim()); return m ? `'${m[3]}-${m[2]}-${m[1]}'` : 'NULL'; };
   // CSV com ';' e campos entre aspas (repetidoras com várias frequências vêm "f1;f2").
@@ -70,10 +76,28 @@
   const cols = 'tipo_identificacao,cpf_cnpj_mascarado,nome_entidade,fistel,servico,indicativo,numero_estacao,uf_entidade,' +
     'coer,nome_estacao,tipo_estacao,frequencias,municipio_estacao,uf_estacao,primeiro_licenciamento,' +
     'ultimo_licenciamento,validade,status_validade,atualizado_em';
-  const partes = ['SET NAMES utf8mb4;', 'START TRANSACTION;', 'DELETE FROM anatel_radioamador;'];
+  // Radioamadores novos e baixas (banco/radioamadores_eventos.sql): retrato por indicativo pessoal antes e depois da
+  // carga. Só grava se havia carga anterior e se a nova não encolheu mais de 10% (arquivo truncado viraria baixa em massa).
+  const retrato = (t) => `CREATE TEMPORARY TABLE ${t} AS SELECT indicativo, ` +
+    "MIN(CASE WHEN UPPER(RIGHT(TRIM(coer), 1)) IN ('A','B','C') THEN UPPER(RIGHT(TRIM(coer), 1)) END) AS classe, " +
+    'MAX(nome_entidade) AS nome, ' +
+    "SUBSTRING_INDEX(GROUP_CONCAT(municipio_estacao ORDER BY tipo_estacao = 'Fixa' DESC SEPARATOR '|'), '|', 1) AS cidade, " +
+    "MAX(COALESCE(NULLIF(TRIM(uf_entidade), ''), NULLIF(TRIM(uf_estacao), ''))) AS uf " +
+    "FROM anatel_radioamador WHERE COALESCE(tipo_estacao, '') NOT LIKE '%epetidor%' " +
+    "AND indicativo REGEXP '^(P[P-Y]|Z[V-Z])[0-9][A-Z]{1,3}$' GROUP BY indicativo;";
+  const partes = ['SET NAMES utf8mb4;', EVENTOS_DDL, 'DROP TEMPORARY TABLE IF EXISTS ra_antes, ra_depois;',
+    'START TRANSACTION;', retrato('ra_antes'), 'DELETE FROM anatel_radioamador;'];
   for (let i = 0; i < vals.length; i += 1000)
     partes.push(`INSERT INTO anatel_radioamador (${cols}) VALUES\n${vals.slice(i, i + 1000).join(',\n')};`);
-  partes.push('DELETE FROM indicativos_anatel;',
+  partes.push(retrato('ra_depois'),
+    'SELECT COUNT(*) INTO @ra_antes FROM ra_antes;', 'SELECT COUNT(*) INTO @ra_depois FROM ra_depois;',
+    'INSERT IGNORE INTO radioamadores_eventos (tipo, indicativo, classe, nome, cidade, uf, carga) ' +
+    `SELECT 'novo', d.indicativo, d.classe, d.nome, d.cidade, d.uf, '${hoje}' FROM ra_depois d ` +
+    'WHERE @ra_antes > 0 AND @ra_depois >= 0.9 * @ra_antes AND NOT EXISTS (SELECT 1 FROM ra_antes a WHERE a.indicativo = d.indicativo);',
+    'INSERT IGNORE INTO radioamadores_eventos (tipo, indicativo, classe, nome, cidade, uf, carga) ' +
+    `SELECT 'baixa', a.indicativo, a.classe, a.nome, a.cidade, a.uf, '${hoje}' FROM ra_antes a ` +
+    'WHERE @ra_antes > 0 AND @ra_depois >= 0.9 * @ra_antes AND NOT EXISTS (SELECT 1 FROM ra_depois d WHERE d.indicativo = a.indicativo);',
+    'DELETE FROM indicativos_anatel;',
     "INSERT INTO indicativos_anatel (indicativo, atualizado_em) SELECT DISTINCT indicativo, atualizado_em FROM anatel_radioamador " +
     "WHERE indicativo REGEXP '^(P[P-Y]|Z[V-Z])[0-9][A-Z]{1,3}$';",
     // validade e data da licença de cada repetidora: mesmo texto de banco/anatel_licencas.sql (itens 18 e 19)
