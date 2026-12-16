@@ -97,3 +97,11 @@ planilha da Anatel embutida.
       direita.
 28. A consulta de radioamadores está discreta como ícone: trocar por um botão com o texto "Consulta radioamadores".
     (Alex, 16/12)
+29. Ponteiro de direção das repetidoras invertido 180°: no primeiro teste andando na rua, todas as setas (lista e
+    bússola do detalhe) apontavam para o lado oposto. A conta do rumo (Geo.rumoGraus) e o anguloSeta conferem no
+    papel; investigar no aparelho a origem do rumo do aparelho em movimento (rumo do GPS do item 15) e o giro da
+    tela, e cobrir com teste. (Alex, 16/12, por voz)
+30. Redesenhar a agulha: o ponteiro atual é simples demais. Usar o visual de uma bússola antiga, com agulha clássica
+    (losango, ponta destacada) e rosa dos ventos no estilo. (Alex, 16/12, por voz)
+Obs. (Alex, 16/12): não alterar a versão na Play até a produção ser aprovada; os itens 29 e 30 só entram em versão
+depois disso.
