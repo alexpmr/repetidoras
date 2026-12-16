@@ -85,3 +85,6 @@ planilha da Anatel embutida.
     botão visível "Incluir repetidora" e, ao marcar "fora do ar", a opção "há outra repetidora neste local".
     Regra de negócio: quem incluiu a repetidora não afere nem confirma essa mesma repetidora, para haver contraprova
     (o app esconde os botões para ele; a API do site também recusa). (Alex, 16/12)
+26. Campo "Endereço" no detalhe da repetidora, obtido das coordenadas pelo OpenStreetMap (geocodificação reversa),
+    para dar uma noção mais precisa de onde ela está. Não substitui cidade e UF. O endereço é gerado e guardado na
+    base do site (thread do banco) e chega ao app pela sincronização; o app só mostra. (Alex, 16/12)
