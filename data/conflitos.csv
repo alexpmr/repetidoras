@@ -1,14 +1,14 @@
 indicativo;uf;base_tx;base_rx;base_cidade;fonte_tx;fonte_rx;fonte_cidade;base_tom;fonte_tom;fonte;km
-PT7EDM;CE;147.0;147.6;Limoeiro do Norte;145.21;144.61;Limoeiro do Norte;79.7;79.7;PT7EDM-000;0.0
-PT7LOB;CE;439.85;434.85;Fortaleza;439.95;434.95;Fortaleza;67.0;67.0;PT7LOB-000;0.0
-PT7NRK;CE;145.43;144.83;Viçosa do Ceará;145.31;144.71;Vicosa Ceara;79.7;79.7;"dstar.com.br; posição aproximada";0.0
-PT7SAL;CE;147.21;147.81;Itaiçaba;145.23;144.63;Itaicaba;79.7;79.7;"dstar.com.br; posição aproximada";0.0
-PP2RX;GO;145.23;144.63;Senador Canedo;145.23;144.63;Senador Canedo;;100.0;PP2RX-000;0
-PY4REG;MG;439.25;434.25;Camanducaia;439.25;438.65;Camanducaia;;;"dstar.com.br; posição aproximada";0.0
-PY5DVZ;PR;147.36;147.96;Dois Vizinhos;147.21;147.81;Dois Vizinhos;88.5;88.5;PY5DVZ-000;0.0
-PY3RCP;RS;145.49;144.89;Canguçu;145.47;144.87;Canguçu;;;PY3RCP-001;0.0
-PP5ROL;SC;439.6;434.6;Rio do Sul;439.3;434.3;Rio do Sul;203.5;203.5;PP5ROL-000;0.0
-PP5VHF;SC;439.2;144.61;Blumenau;439.1;434.1;Blumenau;;;PP5VHF-000;0.0
-PY2FEJ;SP;147.3;147.9;São José do Rio Preto;147.39;147.99;S Jose Rio Preto;123.0;123.0;"dstar.com.br; posição aproximada";0.0
-PY2KDL;SP;439.3;434.3;Botucatu;439.4;434.4;Botucatu;77.0;77.0;PY2KDL-000;0.0
-PY2KSC;SP;145.27;144.67;Cabreúva;145.27;144.67;Cabreúva;123.0;82.5;PY2KSC-000;0
+PT7EDM;CE;147.0;147.6;Limoeiro do Norte;145.21;144.61;Limoeiro do Norte;79.7;79.7;dstar.com.br;0.0
+PT7LOB;CE;439.85;434.85;Fortaleza;439.95;434.95;Fortaleza;67.0;67.0;dstar.com.br;0.0
+PT7NRK;CE;145.43;144.83;Viçosa do Ceará;145.31;144.71;Vicosa Ceara;79.7;79.7;dstar.com.br;0.0
+PT7SAL;CE;147.21;147.81;Itaiçaba;145.23;144.63;Itaicaba;79.7;79.7;dstar.com.br;0.0
+PP2RX;GO;145.23;144.63;Senador Canedo;145.23;144.63;Senador Canedo;;100.0;dstar.com.br;0
+PY4REG;MG;439.25;434.25;Camanducaia;439.25;438.65;Camanducaia;;;dstar.com.br;0.0
+PY5DVZ;PR;147.36;147.96;Dois Vizinhos;147.21;147.81;Dois Vizinhos;88.5;88.5;dstar.com.br;0.0
+PY3RCP;RS;145.49;144.89;Canguçu;145.47;144.87;Canguçu;;;dstar.com.br;0.0
+PP5ROL;SC;439.6;434.6;Rio do Sul;439.3;434.3;Rio do Sul;203.5;203.5;dstar.com.br;0.0
+PP5VHF;SC;439.2;144.61;Blumenau;439.1;434.1;Blumenau;;;dstar.com.br;0.0
+PY2FEJ;SP;147.3;147.9;São José do Rio Preto;147.39;147.99;S Jose Rio Preto;123.0;123.0;dstar.com.br;0.0
+PY2KDL;SP;439.3;434.3;Botucatu;439.4;434.4;Botucatu;77.0;77.0;dstar.com.br;0.0
+PY2KSC;SP;145.27;144.67;Cabreúva;145.27;144.67;Cabreúva;123.0;82.5;dstar.com.br;0

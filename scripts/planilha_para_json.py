@@ -545,6 +545,14 @@ def salvar_conflitos(conflitos, avisos):
     avisos.append(f"conflitos para o Alex escolher: {len(unicos)} (data/conflitos.csv)")
 
 
+def nome_fonte(r):
+    if r.get("_dstar") or r["id"].endswith("-DSTAR"):
+        return "dstar.com.br"
+    if r.get("_labre") or r["id"].endswith("-LABREDF"):
+        return "LABRE-DF"
+    return "Anatel"
+
+
 def so_novas(base, saida, avisos):
     """Regra do Alex (16/12): a sincronização só acrescenta repetidoras novas; o que já está na base não muda.
 
@@ -563,13 +571,13 @@ def so_novas(base, saida, avisos):
             if r.get("tom") is not None and b.get("tom") != r["tom"]:
                 conflitos.append(dict(indicativo=r["indicativo"], uf=b["uf"], base_tx=b["tx"], base_rx=b["rx"],
                                       base_cidade=b["cidade"], fonte_tx=r["tx"], fonte_rx=r["rx"],
-                                      fonte_cidade=r.get("cidade", ""), fonte=r.get("fonte") or r["id"], km=0,
+                                      fonte_cidade=r.get("cidade", ""), fonte=nome_fonte(r), km=0,
                                       base_tom=b.get("tom"), fonte_tom=r["tom"]))
             continue
         b = min(perto, key=lambda b: distancia_km(b["lat"], b["lon"], r["lat"], r["lon"]))
         conflitos.append(dict(indicativo=r["indicativo"], uf=b["uf"], base_tx=b["tx"], base_rx=b["rx"], base_cidade=b["cidade"],
                               fonte_tx=r["tx"], fonte_rx=r["rx"], fonte_cidade=r.get("cidade", ""),
-                              fonte=r.get("fonte") or r["id"], base_tom=b.get("tom"), fonte_tom=r.get("tom"),
+                              fonte=nome_fonte(r), base_tom=b.get("tom"), fonte_tom=r.get("tom"),
                               km=round(distancia_km(b["lat"], b["lon"], r["lat"], r["lon"]), 1)))
     salvar_conflitos(conflitos, avisos)
     novas = [r for r in saida if banda(r["tx"]) is not None and banda(r["rx"]) is not None and not any(b["indicativo"] == r["indicativo"] and banda(b["tx"]) == banda(r["tx"])
