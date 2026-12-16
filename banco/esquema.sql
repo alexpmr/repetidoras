@@ -69,6 +69,8 @@ CREATE TABLE IF NOT EXISTS repetidoras (
   removida         TINYINT(1)   NOT NULL DEFAULT 0 COMMENT 'remoção lógica, para o app apagar na sincronização',
   licenca_validade DATE         NULL COMMENT 'validade da licença na Anatel; NULL = não achada (banco/anatel_licencas.sql)',
   licenciada_em    DATE         NULL COMMENT 'primeiro licenciamento na Anatel (repetidora nova)',
+  endereco         VARCHAR(300) NULL COMMENT 'endereço pelas coordenadas (OpenStreetMap), por repetidoras-api/enderecos.php; vazio = sem resultado',
+  endereco_pos     VARCHAR(30)  NULL COMMENT 'lat,lon usados na consulta do endereço',
   -- Um indicativo pode ter várias estações (outras bandas, ou a mesma frequência em outra cidade).
   UNIQUE KEY uk_estacao (indicativo, tx_estacao, rx_estacao, uf, cidade),
   KEY ix_atualizado (atualizado_em),
