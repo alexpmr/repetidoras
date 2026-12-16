@@ -627,7 +627,8 @@ MUNICIPIOS = RAIZ / "data" / "municipios_ibge.csv"
 
 
 def anatel_novas(saida, avisos):
-    """Repetidora Ativa na Anatel que não está na base entra, no centro da cidade (Alex, 16/12: "Se a labre, anatel
+    """Repetidora da Anatel (qualquer situação: Alex, 16/12, "pode importar todas, mesmo as que não estão ativas.
+    Nós faremos a validação") que não está na base entra, no centro da cidade (Alex, 16/12: "Se a labre, anatel
     ou dstar publicarem uma repetidora nova, absorva"). Já existe = mesmo indicativo e mesma saída, ou mesmo
     indicativo, banda e cidade."""
     centro = {}
@@ -637,8 +638,7 @@ def anatel_novas(saida, avisos):
     novas = []
     with ANATEL.open(encoding="utf-8") as f:
         for l in csv.DictReader(f, delimiter=";"):
-            if l["status"] != "Ativa":
-                continue
+            situacao = (l["status"] or "").strip() or "sem situação"
             for txt in filter(None, (x.strip() for x in l["frequencias"].split(";"))):
                 par = par_anatel(txt)
                 c = centro.get((sem_acento(l["municipio"]), l["uf"].upper()))
@@ -655,10 +655,11 @@ def anatel_novas(saida, avisos):
                 r = {"id": l["indicativo"] + "-ANATEL", "indicativo": l["indicativo"], "rx": rx, "tx": tx,
                      "satelite": False, "potencia": None, "altura": None, "altitude": None, "lat": lat, "lon": lon,
                      "cidade": c[2], "uf": l["uf"].upper(),
-                     "fonte": "Anatel" + ("" if irma else "; posição aproximada (centro da cidade)")}
+                     "fonte": "Anatel" + ("" if irma else "; posição aproximada (centro da cidade)")
+                     + ("" if situacao == "Ativa" else f"; licença {situacao.lower()} na Anatel")}
                 saida.append(r)
-                novas.append(f"{r['indicativo']} {tx} {c[2]}/{r['uf']}")
-    avisos.append(f"Anatel: {len(novas)} repetidoras ativas novas ({', '.join(novas)})")
+                novas.append(f"{r['indicativo']} {tx} {c[2]}/{r['uf']} ({situacao})")
+    avisos.append(f"Anatel: {len(novas)} repetidoras novas ({', '.join(novas)})")
 
 
 EXTRAS_ANATEL = [
