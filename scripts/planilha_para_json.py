@@ -18,6 +18,7 @@ COMPLEMENTOS = RAIZ / "data" / "complementos.csv"
 DSTAR = RAIZ / "data" / "dstar_rpt.csv"
 LABREDF = RAIZ / "data" / "labredf.csv"
 ANATEL = RAIZ / "data" / "anatel_repetidoras.csv"
+DECISOES = RAIZ / "data" / "decisoes_anatel.csv"
 SAIDA = Path(sys.argv[2]) if len(sys.argv) > 2 else RAIZ / "app" / "src" / "main" / "assets" / "repetidoras.json"
 
 COORD = re.compile(r"^(\d{2,3})([NSEW])(\d{2})(\d{2})(\d{2})$")
@@ -498,6 +499,39 @@ def aplicar_anatel(saida, avisos):
 
 # Repetidoras licenciadas na Anatel (tabela anatel_radioamador) que não estão na planilha. Sem coordenadas na Anatel:
 # posição no centro da cidade, marcada como aproximada. (indicativo, rx da estação, tx da estação, lat, lon, cidade, UF)
+def aplicar_decisoes(saida, avisos):
+    """Aplica data/decisoes_anatel.csv: as escolhas do Alex nas divergências com a Anatel (16/12).
+
+    Cada linha acha o nosso registro por indicativo, escuta (tx) e cidade e faz: remover; cidade (só o nome);
+    frequencia (frequências e cidade da Anatel); incluir (nova repetidora da Anatel, com posição no centro da cidade).
+    """
+    with open(DECISOES, encoding="utf-8") as f:
+        linhas = [l for l in f if not l.startswith("#")]
+    for d in csv.DictReader(linhas, delimiter=";"):
+        tx = float(d["tx"])
+        achados = [r for r in saida if r["indicativo"] == d["indicativo"] and abs(r["tx"] - tx) < 0.0005
+                   and sem_acento(r["cidade"]) == sem_acento(d["cidade"])]
+        if d["acao"] == "incluir":
+            ntx, nrx = float(d["novo_tx"]), float(d["novo_rx"])
+            if not any(r["indicativo"] == d["indicativo"] and abs(r["tx"] - ntx) < 0.0005 and abs(r["rx"] - nrx) < 0.0005
+                       and sem_acento(r["cidade"]) == sem_acento(d["nova_cidade"]) for r in saida):
+                saida.append({"id": d["indicativo"] + "-ANATEL", "indicativo": d["indicativo"], "rx": nrx, "tx": ntx,
+                              "satelite": False, "potencia": None, "altura": None, "altitude": None,
+                              "lat": float(d["lat"]), "lon": float(d["lon"]), "cidade": d["nova_cidade"], "uf": d["uf"],
+                              "fonte": "Anatel; posição aproximada (centro da cidade)"})
+            continue
+        if not achados:
+            avisos.append(f"decisão {d['acao']} {d['indicativo']} {tx} {d['cidade']}: registro não encontrado")
+            continue
+        for r in achados:
+            if d["acao"] == "remover":
+                saida.remove(r)
+            elif d["acao"] == "cidade":
+                r["cidade"] = d["nova_cidade"]
+            elif d["acao"] == "frequencia":
+                r["tx"], r["rx"], r["cidade"] = float(d["novo_tx"]), float(d["novo_rx"]), d["nova_cidade"]
+
+
 EXTRAS_ANATEL = [
     ("PY6TXF", 146.25, 146.85, -17.5399, -39.7419, "Teixeira de Freitas", "BA"),  # licenciada em 07/2026
 ]
@@ -554,6 +588,8 @@ def main():
     remover_duplicatas(saida, avisos)
     if ANATEL.exists():
         aplicar_anatel(saida, avisos)
+    if DECISOES.exists():
+        aplicar_decisoes(saida, avisos)
     antes = len(saida)
     saida[:] = [r for r in saida if (r["indicativo"], round(r["tx"], 4)) not in REMOVER]
     avisos.append(f"removidas por correção manual: {antes - len(saida)}")
