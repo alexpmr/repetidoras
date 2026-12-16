@@ -112,7 +112,10 @@ fun TelaDetalhe(
                 SinalSelo(confianca.selo, comTexto = true)
             }
             // Item 26: endereço aproximado pelas coordenadas (OSM), sem substituir cidade/UF.
-            r.endereco?.let { Text("Endereço: $it", style = MaterialTheme.typography.bodyMedium) }
+            r.endereco?.let {
+                Text("Endereço: $it", style = MaterialTheme.typography.bodyMedium)
+                Text("© OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = TextoFraco)
+            }
             // Selo de confiança (item 20) e licença (item 18).
             Text(
                 Confiabilidade.descrever(confianca, r, agora),
