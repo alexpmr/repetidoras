@@ -748,6 +748,8 @@ def main():
         for c in ("_sem_tom", "_dstar", "_labre"):
             r.pop(c, None)
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
+    for r in saida:  # regra do Alex (17/12/2026): satélite são todas as PY0, e só elas
+        r["satelite"] = r["indicativo"].upper().startswith("PY0")
     SAIDA.write_text(json.dumps({"fonte": ENTRADA.name, "repetidoras": saida}, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
     for a in avisos:
         print("Aviso:", a)

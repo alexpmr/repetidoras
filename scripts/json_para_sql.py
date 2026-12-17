@@ -29,6 +29,11 @@ COLUNAS = ["indicativo", "rx_estacao", "tx_estacao", "satelite", "potencia_w", "
 DSTAR = RAIZ / "data" / "dstar_rpt.csv"
 
 
+def satelite(r):
+    """Regra do Alex (17/12/2026): satélite são todas as PY0, e só elas."""
+    return str(r.get("indicativo", "")).upper().startswith("PY0")
+
+
 def modulos_dstar():
     """(indicativo, escuta) -> letra do módulo D-STAR, do indicativo "PY2KAS C" do dstar.com.br."""
     mods = {}
@@ -209,7 +214,7 @@ def main():
     linhas = []
     mods = modulos_dstar()
     for r in reps:
-        valores = [r["indicativo"], r["rx"], r["tx"], r.get("satelite", False), r.get("potencia"),
+        valores = [r["indicativo"], r["rx"], r["tx"], satelite(r), r.get("potencia"),
                    r.get("altura"), r.get("altitude"), r["lat"], r["lon"], r.get("cidade", ""), r.get("uf", ""),
                    r.get("modo"), r.get("tom"), observacao(r),
                    "no_ar" if r.get("verificada_em") else "desconhecida", r.get("verificada_por"), r.get("verificada_em"),
