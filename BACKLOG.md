@@ -108,3 +108,7 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 31. [feito na 0.11.1] Mostrar a distância até a repetidora na tela da bússola (detalhe), não só na lista. (Alex, 16/12)
 Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a produção ser aprovada; depois pediu a
 0.11.0 com os itens 29 e 30 por causa da direção invertida.
+32. De 1 a 5 estrelas amarelas em cada repetidora (lista e detalhe), para ver a confiança de relance. (Alex, 17/12)
+    Proposta de cálculo, a confirmar com o Alex, a partir do selo do item 20: 1 = provavelmente fora ou licença
+    vencida; 2 = nunca aferida; 3 = sem confirmação recente; 4 = confirmada por 1 colega; 5 = confirmada por 2 ou
+    mais colegas nos últimos 30 dias, sem divergência.
