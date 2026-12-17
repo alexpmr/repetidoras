@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pt2vhf.repetidoras.data.Registro
 import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Geo
@@ -111,6 +112,8 @@ fun TelaDetalhe(
                 Text("${r.cidade} – ${r.uf}", Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
                 SinalSelo(confianca.selo, comTexto = true)
             }
+            // Item 32: estrelas (aferições e licença).
+            Estrelinhas(remember(r) { com.pt2vhf.repetidoras.core.Estrelas.de(r, agora) }, grande = true)
             // Item 26: endereço aproximado pelas coordenadas (OSM), sem substituir cidade/UF.
             r.endereco?.let {
                 Text("Endereço: $it", style = MaterialTheme.typography.bodyMedium)
@@ -147,29 +150,66 @@ fun TelaDetalhe(
                         "Tom (CTCSS): " + (r.tomHz?.let { formatarTom(it) } ?: "não informado") +
                             (r.modo?.let { "  ·  Modo $it" } ?: ""),
                     )
+                    // Item 35: RPT1/RPT2 para programar o rádio D-STAR (calculados pelo indicativo se a base não tiver).
+                    if (r.modo == "D-STAR" || r.rpt1 != null) {
+                        val rpt1 = r.rpt1 ?: com.pt2vhf.repetidoras.core.Dstar.rpt1(r.indicativo)
+                        val rpt2 = r.rpt2 ?: com.pt2vhf.repetidoras.core.Dstar.rpt2(r.indicativo)
+                        if (rpt1 != null && rpt2 != null) {
+                            Text(
+                                "RPT1 \"$rpt1\"  ·  RPT2 \"$rpt2\"" + if (r.rpt1 == null) " (padrão)" else "",
+                                fontFamily = FontFamily.Monospace,
+                            )
+                        }
+                    }
+                    if (r.hotspot) Text("Hotspot de pequeno alcance", color = Amarelo)
+                }
+            }
+
+            // Item 36: contato do responsável, com toque para ligar ou mandar e-mail.
+            if (r.contato != null || r.contatoObs != null) {
+                Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Contato do responsável", fontWeight = FontWeight.Bold)
+                        r.contato?.let { c ->
+                            val email = com.pt2vhf.repetidoras.core.Contato.eEmail(c)
+                            val tel = com.pt2vhf.repetidoras.core.Contato.telefone(c)
+                            TextButton(onClick = {
+                                val uri = if (email) "mailto:$c" else "tel:${tel ?: c}"
+                                runCatching { contexto.startActivity(android.content.Intent(if (email) android.content.Intent.ACTION_SENDTO else android.content.Intent.ACTION_DIAL, android.net.Uri.parse(uri))) }
+                            }) { Text(c) }
+                        }
+                        r.contatoObs?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    }
                 }
             }
 
             Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val rumo = posicao?.let { Geo.rumoGraus(it.lat, it.lon, r.lat, r.lon) }
-                    // Distância junto da bússola (pedido do Alex, 16/12), em destaque.
-                    posicao?.let {
-                        Text(
-                            Geo.formatarDistancia(Geo.distanciaKm(it.lat, it.lon, r.lat, r.lon)),
-                            Modifier.padding(bottom = 8.dp),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = Amarelo,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
                     Bussola(rumoAparelho, rumo?.toFloat())
+                    // Item 42: distância grande abaixo da bússola, como no Sonde Finder.
+                    posicao?.let {
+                        val dist = Geo.formatarDistancia(Geo.distanciaKm(it.lat, it.lon, r.lat, r.lon))
+                        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                dist.substringBeforeLast(' '),
+                                fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 42.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                " " + dist.substringAfterLast(' '),
+                                Modifier.padding(bottom = 7.dp),
+                                fontFamily = FontFamily.Monospace, fontSize = 18.sp, color = TextoFraco,
+                            )
+                        }
+                        Text("${r.cidade}/${r.uf}", style = MaterialTheme.typography.bodyMedium, color = TextoFraco)
+                    }
                     Text(
                         when {
-                            rumo == null -> "Ative a localização para a seta apontar para a repetidora."
+                            rumo == null -> "Ative a localização para a agulha apontar para a repetidora."
                             rumoAparelho == null -> "Rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (aparelho sem bússola: norte para cima)"
-                            rumoGps != null -> "Siga a seta amarela: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (direção pelo GPS, em movimento)"
-                            else -> "Siga a seta amarela: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}"
+                            rumoGps != null -> "Siga a agulha laranja: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (direção pelo GPS, em movimento)"
+                            else -> "Siga a agulha laranja: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}"
                         },
                         Modifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.bodySmall,

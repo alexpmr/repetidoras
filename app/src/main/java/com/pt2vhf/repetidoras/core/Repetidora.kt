@@ -45,7 +45,20 @@ data class Repetidora(
     val incluidaPor: String? = null,
     /** Endereço aproximado pelas coordenadas (OpenStreetMap, gerado pelo site), item 26; não substitui cidade/UF. */
     val endereco: String? = null,
+    /** D-STAR (item 35): RPT1 (módulo no 8º caractere, ex.: "PT2AAA B") e RPT2 (gateway, "PT2AAA G"). */
+    val rpt1: String? = null,
+    val rpt2: String? = null,
+    /** Item 36: contato do responsável (e-mail ou telefone) e observação livre dele. */
+    val contato: String? = null,
+    val contatoObs: String? = null,
+    /** Item 37: "repetidora" (padrão) ou "hotspot". */
+    val tipo: String? = null,
 ) {
+    val hotspot: Boolean get() = tipo == "hotspot"
+
+    /** Item 38: módulo D-STAR (8º caractere do RPT1), "B" quando a base não informa. */
+    val moduloDstar: String? get() = if ("D-STAR" !in modos) null else rpt1?.takeIf { it.length == 8 }?.last()?.toString() ?: "B"
+
     /**
      * Chave única e estável entre a base empacotada e a do site (favoritas usam esta chave):
      * o mesmo indicativo pode ter mais de uma frequência ou cidade.
@@ -81,12 +94,16 @@ data class Repetidora(
 enum class Estado { NO_AR, FORA_DO_AR, NAO_AFERIDA }
 
 /** Modos oferecidos no filtro, sempre nesta ordem (um por vez). */
-val MODOS = listOf("FM", "D-STAR", "DMR", "C4FM")
+val MODOS = listOf("FM", "D-STAR", "DMR", "C4FM", "APRS")
+
+/** Modos digitais: hotspot simplex só nesses (item 40). APRS (digipeater) é sempre simplex. */
+val MODOS_DIGITAIS = listOf("D-STAR", "DMR", "C4FM", "APRS")
 
 fun normalizarModo(m: String): String = when (val t = m.trim().uppercase()) {
     "DSTAR", "D STAR", "D-STAR" -> "D-STAR"
     "YSF", "FUSION", "SYSTEM FUSION", "C4FM" -> "C4FM"
     "DMR" -> "DMR"
+    "APRS", "DIGIPEATER", "DIGI" -> "APRS"
     "FM", "ANALOGICO", "ANALÓGICO" -> "FM"
     else -> t
 }
@@ -104,6 +121,122 @@ enum class Banda(val nome: String, val minMhz: Double, val maxMhz: Double) {
     companion object {
         fun de(mhz: Double): Banda =
             entries.firstOrNull { it != OUTRA && mhz >= it.minMhz && mhz <= it.maxMhz } ?: OUTRA
+    }
+}
+
+/**
+ * Item 40: subfaixas de repetidoras do Ato Anatel 926/2024 (Tabelas XIII a XIX), na visão do radioamador:
+ * a saída da repetidora é onde ele escuta, a entrada é onde ele transmite.
+ */
+object FaixasAnatel {
+    data class Par(val banda: String, val saida: ClosedFloatingPointRange<Double>, val entrada: ClosedFloatingPointRange<Double>) {
+        /** Shift (transmite − escuta) do par, em MHz. */
+        val shift: Double get() = Math.round((entrada.start - saida.start) * 1000) / 1000.0
+    }
+
+    private const val E = 0.0005
+
+    val PARES = listOf(
+        Par("10 m", 29.620..29.700, 29.520..29.590),
+        Par("6 m", 51.610..52.000, 51.110..51.500),
+        Par("2 m", 145.200..145.500, 144.600..144.900),
+        Par("2 m", 146.600..146.990, 146.000..146.390),
+        Par("2 m", 146.990..147.400, 147.590..148.000),
+        Par("1,25 m", 223.850..225.000, 222.250..223.400),
+        Par("70 cm", 439.000..440.000, 434.000..435.000),
+        Par("33 cm", 927.125..928.000, 902.125..903.000),
+        Par("23 cm", 1282.000..1288.000, 1270.000..1276.000),
+    )
+
+    private fun dentro(f: Double, r: ClosedFloatingPointRange<Double>) = f >= r.start - E && f <= r.endInclusive + E
+
+    /** Pares cuja saída contém a escuta (146,990 está em dois). */
+    fun paresDaEscuta(escuta: Double): List<Par> = PARES.filter { dentro(escuta, it.saida) }
+
+    fun simplexPermitido(tipo: String?, modo: String?): Boolean {
+        val m = modo?.split('+')?.map { normalizarModo(it) } ?: emptyList()
+        return "APRS" in m || (tipo == "hotspot" && m.any { it in MODOS_DIGITAIS })
+    }
+
+    /**
+     * Confere escuta e transmissão contra a regra. Null quando está certo; senão a mensagem para o usuário.
+     * Simplex só para hotspot de modo digital (D-STAR, DMR, C4FM, APRS) ou para APRS.
+     */
+    fun erro(escuta: Double, transmite: Double, tipo: String?, modo: String?): String? {
+        if (Banda.de(escuta) == Banda.OUTRA) return "A frequência de escuta não está numa banda de radioamador."
+        if (kotlin.math.abs(transmite - escuta) < E) {
+            if (simplexPermitido(tipo, modo)) return null
+            return "Simplex só para hotspot de modo digital (D-STAR, DMR, C4FM ou APRS) ou para digipeater APRS. " +
+                "Repetidora precisa de shift + ou −."
+        }
+        val pares = paresDaEscuta(escuta)
+        if (pares.isEmpty()) return "Escuta fora das subfaixas de saída de repetidoras da Anatel. ${saidas(Banda.de(escuta))}"
+        if (pares.any { dentro(transmite, it.entrada) }) return null
+        val p = pares.first()
+        return "Com escuta em ${formatarMhz(escuta)}, a transmissão deve ficar entre ${formatarMhz(p.entrada.start)} e " +
+            "${formatarMhz(p.entrada.endInclusive)} MHz (shift ${formatarShift(p.shift)})."
+    }
+
+    /** "Saídas em 2 m: 145,200 a 145,500; ..." para orientar quem digitou fora. */
+    fun saidas(b: Banda): String {
+        val ps = PARES.filter { it.banda == b.nome }
+        if (ps.isEmpty()) return ""
+        return "Saídas em ${b.nome}: " + ps.joinToString("; ") { "${formatarMhz(it.saida.start)} a ${formatarMhz(it.saida.endInclusive)}" } + " MHz."
+    }
+}
+
+/**
+ * Itens 33 e 40: shift padrão (MHz, transmissão − escuta) pela frequência de escuta, pelas subfaixas da Anatel.
+ * Null fora delas.
+ */
+object ShiftPadrao {
+    fun de(escuta: Double): Double? = FaixasAnatel.paresDaEscuta(escuta).firstOrNull()?.shift
+
+    /** Aviso quando o shift difere do padrão; null se confere ou não há padrão. */
+    fun aviso(escuta: Double, transmite: Double): String? {
+        val p = de(escuta) ?: return null
+        if (kotlin.math.abs((transmite - escuta) - p) < 0.0015) return null
+        return "Atenção: o shift comum nessa frequência é ${formatarShift(p)}. Confira se a transmissão está certa."
+    }
+}
+
+/** Item 35: RPT1/RPT2 do D-STAR, sempre com 8 caracteres e o módulo (ou G) no 8º. */
+object Dstar {
+    val MODULOS = listOf("A", "B", "C")
+
+    /** "PT2AAA" + "B" → "PT2AAA B"; indicativo com 7 letras fica colado ("PP5ABCD" não cabe: null). */
+    fun rpt(indicativo: String, modulo: String): String? {
+        val ind = indicativo.trim().uppercase().substringBefore('-')
+        if (ind.isEmpty() || ind.length > 7 || modulo.length != 1) return null
+        return ind.padEnd(7, ' ') + modulo.uppercase()
+    }
+
+    fun rpt1(indicativo: String, modulo: String = "B") = rpt(indicativo, modulo)
+    fun rpt2(indicativo: String) = rpt(indicativo, "G")
+
+    /** Confere um RPT digitado: até 8 caracteres, 8º é letra; devolve com 8 caracteres. */
+    fun normalizar(s: String): String? {
+        val t = s.uppercase().trim()
+        if (t.length < 2) return null
+        val modulo = t.last()
+        if (!modulo.isLetter()) return null
+        val base = t.dropLast(1).trim()
+        if (base.isEmpty() || base.length > 7 || !base.all { it.isLetterOrDigit() }) return null
+        return base.padEnd(7, ' ') + modulo
+    }
+}
+
+/** Item 36: contato do responsável, e-mail ou telefone. */
+object Contato {
+    private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+
+    fun eEmail(s: String) = EMAIL.matches(s.trim())
+    fun telefone(s: String): String? = s.filter { it.isDigit() || it == '+' }.takeIf { it.count(Char::isDigit) in 8..15 }
+
+    fun validar(s: String): String {
+        val t = s.trim()
+        require(t.length <= 120 && (eEmail(t) || telefone(t) != null)) { "Contato: um e-mail ou um telefone com DDD." }
+        return t
     }
 }
 
@@ -168,6 +301,11 @@ object BaseRepetidoras {
             licenciadaEm = texto(o, "licenciada_em"),
             incluidaPor = texto(o, "incluida_por"),
             endereco = texto(o, "endereco"),
+            rpt1 = texto(o, "rpt1"),
+            rpt2 = texto(o, "rpt2"),
+            contato = texto(o, "contato"),
+            contatoObs = texto(o, "contato_obs"),
+            tipo = texto(o, "tipo"),
             afericoes = o.optJSONArray("afericoes")?.let { a ->
                 (0 until a.length()).mapNotNull { i ->
                     val x = a.optJSONObject(i) ?: return@mapNotNull null
@@ -191,6 +329,9 @@ object BaseRepetidoras {
         put("licenca_validade", r.licencaValidade ?: JSONObject.NULL); put("licenciada_em", r.licenciadaEm ?: JSONObject.NULL)
         put("incluida_por", r.incluidaPor ?: JSONObject.NULL)
         put("endereco", r.endereco ?: JSONObject.NULL)
+        put("rpt1", r.rpt1 ?: JSONObject.NULL); put("rpt2", r.rpt2 ?: JSONObject.NULL)
+        put("contato", r.contato ?: JSONObject.NULL); put("contato_obs", r.contatoObs ?: JSONObject.NULL)
+        put("tipo", r.tipo ?: JSONObject.NULL)
         put("afericoes", JSONArray().apply {
             r.afericoes.forEach { put(JSONObject().put("indicativo", it.indicativo).put("resultado", if (it.noAr) "no_ar" else "fora_do_ar").put("em", it.em)) }
         })
