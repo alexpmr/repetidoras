@@ -144,3 +144,7 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     Alex, 17/12)
 39. Tom (subtom CTCSS) na inclusão e na sugestão de correção: em vez de campo livre, uma lista com todos os tons CTCSS
     padrão (67,0 a 254,1 Hz), sendo a primeira opção em branco (sem subtom). (Alex, 17/12)
+40. Ao incluir (ou corrigir) uma frequência, respeitar a regra de frequências de repetidoras (subfaixas de entrada e
+    saída do Ato Anatel 926/2024, as mesmas que o site já valida; ver faixas-repetidoras-anatel.md na memória do
+    projeto): só aceitar shift + ou − compatível com a subfaixa, ou simplex. Simplex só como hotspot, com o modo
+    digital obrigatório (D-STAR, DMR ou C4FM). Mostrar o motivo quando recusar. (Alex, 17/12)
