@@ -142,3 +142,5 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 38. D-STAR na lista de repetidoras: mostrar o módulo (sufixo do RPT1: A, B, C, D…) de cada repetidora D-STAR, por
     exemplo um selo "D-STAR B", já que o RPT2 é sempre G mas o módulo muda. Depende do RPT1 do item 35. (PP5PK, via
     Alex, 17/12)
+39. Tom (subtom CTCSS) na inclusão e na sugestão de correção: em vez de campo livre, uma lista com todos os tons CTCSS
+    padrão (67,0 a 254,1 Hz), sendo a primeira opção em branco (sem subtom). (Alex, 17/12)
