@@ -157,3 +157,11 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 44. Filtro "Situação" (item 24) com novos nomes: "Confirmada no ar", "Confirmada desligada", "Não verificada" e
     "Todas", com tudo ligado por padrão (leitura: as três situações viram opções marcáveis, todas marcadas de início,
     e "Todas" marca ou desmarca as três). Mesmos nomes no site. (Alex, 17/12)
+45. Modo APRS, como D-STAR, DMR e C4FM: filtro, selo, inclusão e correção. Digipeater APRS é simplex e passa na
+    regra do item 40. A base será populada depois com digipeaters. (Alex, 17/12; feito no PR #12, 0.14.0)
+46. Frequências sempre completas, com 3 casas decimais (147,180, não 147,18). Shift com as opções que a banda permite
+    pelas subfaixas da Anatel (2 m: −600 kHz, simplex, +600 kHz; 70 cm: −5 MHz…), com alarme quando o shift não bate
+    com a regulamentação, e o shift mostrado entre as duas frequências. Igual ao que o site está fazendo. (Alex, 17/12)
+47. Campo "Responsável" (indicativo do radioamador responsável, opcional), antes do Contato (e-mail ou telefone), na
+    inclusão, na correção e no detalhe. Nome do campo na API a combinar com o site (proposta: "responsavel"). (Alex, 17/12)
+48. Splash: o texto "versão 0.14.0" fica por cima de "Powered by PT2VHF" no rodapé; afastar os dois. (Alex, 17/12)
