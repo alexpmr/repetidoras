@@ -325,6 +325,9 @@ class CoreTest {
             "{\"num\":9,\"indicativo\":\"PT2DST\",\"rx\":434.4,\"tx\":439.4,\"lat\":-15.7,\"lon\":-47.8,\"cidade\":\"Brasília\",\"uf\":\"DF\"," +
                 "\"tipo\":\"hotspot\",\"rpt1\":\"PT2DST C\",\"contato\":\"61999990000\"}"))
         assertTrue(r.hotspot); assertEquals("PT2DST C", r.rpt1); assertEquals("61999990000", r.contato)
+        assertEquals(null, r.moduloDstar) // sem modo D-STAR
+        assertEquals("C", r.copy(modo = "D-STAR").moduloDstar)
+        assertEquals("B", r.copy(modo = "D-STAR", rpt1 = null).moduloDstar)
         assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
         assertEquals(0, filtrar(listOf(r), Filtro(semHotspots = true), null, emptySet()).size)
     }

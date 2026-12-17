@@ -56,6 +56,9 @@ data class Repetidora(
 ) {
     val hotspot: Boolean get() = tipo == "hotspot"
 
+    /** Item 38: módulo D-STAR (8º caractere do RPT1), "B" quando a base não informa. */
+    val moduloDstar: String? get() = if ("D-STAR" !in modos) null else rpt1?.takeIf { it.length == 8 }?.last()?.toString() ?: "B"
+
     /**
      * Chave única e estável entre a base empacotada e a do site (favoritas usam esta chave):
      * o mesmo indicativo pode ter mais de uma frequência ou cidade.

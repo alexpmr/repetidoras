@@ -248,7 +248,8 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
                     Selo(rep.banda.nome)
                     rep.modos.filter { it != "FM" }.forEach {
                         Spacer(Modifier.width(4.dp))
-                        Selo(it)
+                        // Item 38: D-STAR com o módulo (ex.: "D-STAR B").
+                        Selo(if (it == "D-STAR") "D-STAR ${rep.moduloDstar ?: "B"}" else it)
                     }
                     if (Confiabilidade.nova(rep, java.time.LocalDate.now())) {
                         Spacer(Modifier.width(4.dp))

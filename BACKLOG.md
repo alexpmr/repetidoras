@@ -139,6 +139,6 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     mostrar ou esconder hotspots. Precisa de campo novo na base do site. (Alex, 17/12)
     - O tipo é independente do modo: um hotspot pode ser D-STAR, DMR, C4FM etc. (e FM), com os mesmos campos de modo
       e o filtro de modo valendo para ele. (Alex, 17/12)
-38. D-STAR na lista de repetidoras: mostrar o módulo (sufixo do RPT1: A, B, C, D…) de cada repetidora D-STAR, por
+38. [feito na 0.13.0] D-STAR na lista de repetidoras: mostrar o módulo (sufixo do RPT1: A, B, C, D…) de cada repetidora D-STAR, por
     exemplo um selo "D-STAR B", já que o RPT2 é sempre G mas o módulo muda. Depende do RPT1 do item 35. (PP5PK, via
     Alex, 17/12)
