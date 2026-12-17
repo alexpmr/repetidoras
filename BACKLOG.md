@@ -142,3 +142,18 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 38. [feito na 0.13.0] D-STAR na lista de repetidoras: mostrar o módulo (sufixo do RPT1: A, B, C, D…) de cada repetidora D-STAR, por
     exemplo um selo "D-STAR B", já que o RPT2 é sempre G mas o módulo muda. Depende do RPT1 do item 35. (PP5PK, via
     Alex, 17/12)
+39. Tom (subtom CTCSS) na inclusão e na sugestão de correção: em vez de campo livre, uma lista com todos os tons CTCSS
+    padrão (67,0 a 254,1 Hz), sendo a primeira opção em branco (sem subtom). (Alex, 17/12)
+40. Ao incluir (ou corrigir) uma frequência, respeitar a regra de frequências de repetidoras (subfaixas de entrada e
+    saída do Ato Anatel 926/2024, as mesmas que o site já valida; ver faixas-repetidoras-anatel.md na memória do
+    projeto): só aceitar shift + ou − compatível com a subfaixa, ou simplex. Simplex só como hotspot, com o modo
+    digital obrigatório (D-STAR, DMR ou C4FM). Mostrar o motivo quando recusar. (Alex, 17/12)
+41. Estrelas (item 32): mostrar só as estrelas cheias, sem as vazias (3 estrelas = "★★★", não "★★★☆☆"). (Alex, 17/12)
+42. Bússola do detalhe igual à do app Sonde Finder (do Alex): mesma agulha e mesmo desenho do mostrador, com a
+    distância. Pegar o modelo no repositório do Sonde Finder. (Alex, 17/12)
+43. Filtro de hotspot (item 37): trocar o botão "Sem hotspots" por "Hotspot", ao lado do C4FM na linha dos modos;
+    ligado, mostra só os hotspots. Em cada repetidora que for hotspot, o selo "Hotspot" aparece junto dos selos de
+    modo (D-STAR, DMR…), no mesmo estilo. (Alex, 17/12)
+44. Filtro "Situação" (item 24) com novos nomes: "Confirmada no ar", "Confirmada desligada", "Não verificada" e
+    "Todas", com tudo ligado por padrão (leitura: as três situações viram opções marcáveis, todas marcadas de início,
+    e "Todas" marca ou desmarca as três). Mesmos nomes no site. (Alex, 17/12)
