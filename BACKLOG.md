@@ -112,3 +112,5 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     Proposta de cálculo, a confirmar com o Alex, a partir do selo do item 20: 1 = provavelmente fora ou licença
     vencida; 2 = nunca aferida; 3 = sem confirmação recente; 4 = confirmada por 1 colega; 5 = confirmada por 2 ou
     mais colegas nos últimos 30 dias, sem divergência.
+    - Considerar também a situação da licença na Anatel (licenca_validade): em dia soma; vencida tira estrelas
+      conforme o atraso (ex.: vencida há até 30 dias perde 1, há mais de 1 ano fica com 1 estrela). (Alex, 17/12)
