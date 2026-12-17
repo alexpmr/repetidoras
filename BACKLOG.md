@@ -114,3 +114,7 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     mais colegas nos últimos 30 dias, sem divergência.
     - Considerar também a situação da licença na Anatel (licenca_validade): em dia soma; vencida tira estrelas
       conforme o atraso (ex.: vencida há até 30 dias perde 1, há mais de 1 ano fica com 1 estrela). (Alex, 17/12)
+33. Na inclusão (item 25) e na sugestão de correção de frequência, ao informar a escuta, já sugerir o shift padrão da
+    banda (ex.: 2 m −0,6 MHz, 70 cm +5 MHz, conforme o segmento) e preencher a transmissão. Se o usuário escolher ou
+    digitar um shift diferente do padrão, mostrar um alerta de que pode estar errado (sem bloquear o envio).
+    (Alex, 17/12)
