@@ -165,3 +165,8 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 47. Campo "Responsável" (indicativo do radioamador responsável, opcional), antes do Contato (e-mail ou telefone), na
     inclusão, na correção e no detalhe. Nome do campo na API a combinar com o site (proposta: "responsavel"). (Alex, 17/12)
 48. Splash: o texto "versão 0.14.0" fica por cima de "Powered by PT2VHF" no rodapé; afastar os dois. (Alex, 17/12)
+49. Detalhe mais compacto, para a bússola caber na tela com a distância. A frequência fica como está, e o shift vai à
+    direita dela, na mesma fonte e cor (ex.: "146.950 MHz −600"); não precisa da linha com a banda. Abaixo, numa
+    linha: "Tom: 88.5 · Modo FM · Banda 2 m". O endereço do OSM sai do topo e vai para baixo da distância, na
+    bússola, e abaixo do endereço fica a cidade onde a repetidora foi registrada. (Alex, 17/12, com print do
+    detalhe da PT2VHF)
