@@ -71,6 +71,11 @@ CREATE TABLE IF NOT EXISTS repetidoras (
   licenciada_em    DATE         NULL COMMENT 'primeiro licenciamento na Anatel (repetidora nova)',
   endereco         VARCHAR(300) NULL COMMENT 'endereço pelas coordenadas (OpenStreetMap), por repetidoras-api/enderecos.php; vazio = sem resultado',
   endereco_pos     VARCHAR(30)  NULL COMMENT 'lat,lon usados na consulta do endereço',
+  tipo             ENUM('repetidora','hotspot') NOT NULL DEFAULT 'repetidora' COMMENT 'hotspot = pequeno alcance (item 37)',
+  rpt1             CHAR(8)      NULL COMMENT 'D-STAR: indicativo + módulo no 8º caractere, ex. "PT2AAA B" (item 35)',
+  rpt2             CHAR(8)      NULL COMMENT 'D-STAR: gateway, ex. "PT2AAA G"',
+  contato          VARCHAR(120) NULL COMMENT 'e-mail ou telefone do responsável: só para quem entrou no app (item 36)',
+  contato_obs      VARCHAR(500) NULL COMMENT 'observação livre do responsável',
   -- Um indicativo pode ter várias estações (outras bandas, ou a mesma frequência em outra cidade).
   UNIQUE KEY uk_estacao (indicativo, tx_estacao, rx_estacao, uf, cidade),
   KEY ix_atualizado (atualizado_em),
