@@ -301,4 +301,31 @@ class CoreTest {
         assertTrue(ShiftPadrao.aviso(146.73, 147.33)!!.contains("−600 kHz"))
         assertEquals(null, ShiftPadrao.aviso(902.5, 915.5)) // sem padrão
     }
+
+    @Test fun dstarRptEContato() {
+        assertEquals("PT2AAA B", Dstar.rpt1("PT2AAA"))
+        assertEquals("PT2AAA G", Dstar.rpt2("pt2aaa"))
+        assertEquals("PY2KIC C", Dstar.rpt1("PY2KIC", "C"))
+        assertEquals("PP5AB  B", Dstar.rpt1("PP5AB"))
+        assertEquals("PT2AAA B", Dstar.normalizar("pt2aaa b"))
+        assertEquals("PT2AAA B", Dstar.normalizar("PT2AAA  B"))
+        assertEquals(null, Dstar.normalizar("PT2AAAAAB"))
+        assertEquals("a@b.com", Contato.validar(" a@b.com "))
+        assertEquals("(61) 99999-0000", Contato.validar("(61) 99999-0000"))
+        assertTrue(runCatching { Contato.validar("xyz") }.isFailure)
+        val corpo = Inclusao.corpo(
+            NovaRepetidora("PT2DST", "439.4", "434.4", modo = "D-STAR", cidade = "Brasília", uf = "DF", posicao = "GH64be",
+                tipo = "hotspot", contato = "pt2dst@exemplo.com"),
+        )
+        assertEquals("PT2DST B", corpo.getString("rpt1"))
+        assertEquals("PT2DST G", corpo.getString("rpt2"))
+        assertEquals("hotspot", corpo.getString("tipo"))
+        assertEquals("pt2dst@exemplo.com", corpo.getString("contato"))
+        val r = BaseRepetidoras.de(org.json.JSONObject(
+            "{\"num\":9,\"indicativo\":\"PT2DST\",\"rx\":434.4,\"tx\":439.4,\"lat\":-15.7,\"lon\":-47.8,\"cidade\":\"Brasília\",\"uf\":\"DF\"," +
+                "\"tipo\":\"hotspot\",\"rpt1\":\"PT2DST C\",\"contato\":\"61999990000\"}"))
+        assertTrue(r.hotspot); assertEquals("PT2DST C", r.rpt1); assertEquals("61999990000", r.contato)
+        assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
+        assertEquals(0, filtrar(listOf(r), Filtro(semHotspots = true), null, emptySet()).size)
+    }
 }

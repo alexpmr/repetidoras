@@ -120,21 +120,21 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     (Alex, 17/12)
 
 ### Sugestões do PP5PK na inclusão de repetidora (17/12/2026)
-34. Shift na inclusão: o "5" dos botões de shift parece alterar em kHz, não em MHz (relato do PP5PK). A intenção é
+34. [feito na 0.13.0] Shift na inclusão: o "5" dos botões de shift parece alterar em kHz, não em MHz (relato do PP5PK). A intenção é
     ±5 MHz (70 cm). Conferir no aparelho se a transmissão calculada sai errada; de todo jeito, rotular os botões com
     a unidade ("−600 kHz", "+600 kHz", "−5 MHz", "+5 MHz", "Simplex") e mostrar o shift resultante ao lado da
     transmissão. (Alex, 17/12)
-35. Inclusão de repetidora D-STAR: pedir também RPT1 e RPT2, necessários para configurar o rádio. RPT1 é o indicativo
+35. [feito na 0.13.0] Inclusão de repetidora D-STAR: pedir também RPT1 e RPT2, necessários para configurar o rádio. RPT1 é o indicativo
     com o módulo no 8º caractere (normalmente B, ex.: "PT2AAA B"); RPT2 é o indicativo com G no 8º caractere (gateway,
     ex.: "PT2AAA G"). Preencher automaticamente a partir do indicativo (módulo B e G), permitir alterar o módulo
     (A, B, C) e mostrar RPT1/RPT2 no detalhe das repetidoras D-STAR. Precisa de campo novo na base do site.
     (Alex, 17/12)
-36. Contato do responsável pela repetidora: campo de e-mail ou telefone, mais uma observação livre do responsável
+36. [feito na 0.13.0] Contato do responsável pela repetidora: campo de e-mail ou telefone, mais uma observação livre do responsável
     (ex.: horário, clube, como reportar problema). Pedir na inclusão e permitir sugerir por correção; mostrar no
     detalhe com toque para ligar ou mandar e-mail. Precisa de campos novos na base do site. Por ser dado pessoal,
     mostrar só para quem entrou no app (não no site público) e só o que o responsável ou quem incluiu informou.
     (Alex, 17/12)
-37. Tipo da estação na inclusão: "Repetidora" (padrão) ou "Hotspot" (ponto de acesso de pequeno alcance, ex.: MMDVM
+37. [feito na 0.13.0] Tipo da estação na inclusão: "Repetidora" (padrão) ou "Hotspot" (ponto de acesso de pequeno alcance, ex.: MMDVM
     pessoal, não uma repetidora propriamente dita). Mostrar um selo "Hotspot" na lista e no detalhe e um filtro para
     mostrar ou esconder hotspots. Precisa de campo novo na base do site. (Alex, 17/12)
     - O tipo é independente do modo: um hotspot pode ser D-STAR, DMR, C4FM etc. (e FM), com os mesmos campos de modo

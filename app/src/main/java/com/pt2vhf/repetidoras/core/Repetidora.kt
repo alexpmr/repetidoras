@@ -45,7 +45,17 @@ data class Repetidora(
     val incluidaPor: String? = null,
     /** Endereço aproximado pelas coordenadas (OpenStreetMap, gerado pelo site), item 26; não substitui cidade/UF. */
     val endereco: String? = null,
+    /** D-STAR (item 35): RPT1 (módulo no 8º caractere, ex.: "PT2AAA B") e RPT2 (gateway, "PT2AAA G"). */
+    val rpt1: String? = null,
+    val rpt2: String? = null,
+    /** Item 36: contato do responsável (e-mail ou telefone) e observação livre dele. */
+    val contato: String? = null,
+    val contatoObs: String? = null,
+    /** Item 37: "repetidora" (padrão) ou "hotspot". */
+    val tipo: String? = null,
 ) {
+    val hotspot: Boolean get() = tipo == "hotspot"
+
     /**
      * Chave única e estável entre a base empacotada e a do site (favoritas usam esta chave):
      * o mesmo indicativo pode ter mais de uma frequência ou cidade.
@@ -138,6 +148,46 @@ object ShiftPadrao {
     }
 }
 
+/** Item 35: RPT1/RPT2 do D-STAR, sempre com 8 caracteres e o módulo (ou G) no 8º. */
+object Dstar {
+    val MODULOS = listOf("A", "B", "C")
+
+    /** "PT2AAA" + "B" → "PT2AAA B"; indicativo com 7 letras fica colado ("PP5ABCD" não cabe: null). */
+    fun rpt(indicativo: String, modulo: String): String? {
+        val ind = indicativo.trim().uppercase().substringBefore('-')
+        if (ind.isEmpty() || ind.length > 7 || modulo.length != 1) return null
+        return ind.padEnd(7, ' ') + modulo.uppercase()
+    }
+
+    fun rpt1(indicativo: String, modulo: String = "B") = rpt(indicativo, modulo)
+    fun rpt2(indicativo: String) = rpt(indicativo, "G")
+
+    /** Confere um RPT digitado: até 8 caracteres, 8º é letra; devolve com 8 caracteres. */
+    fun normalizar(s: String): String? {
+        val t = s.uppercase().trim()
+        if (t.length < 2) return null
+        val modulo = t.last()
+        if (!modulo.isLetter()) return null
+        val base = t.dropLast(1).trim()
+        if (base.isEmpty() || base.length > 7 || !base.all { it.isLetterOrDigit() }) return null
+        return base.padEnd(7, ' ') + modulo
+    }
+}
+
+/** Item 36: contato do responsável, e-mail ou telefone. */
+object Contato {
+    private val EMAIL = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
+
+    fun eEmail(s: String) = EMAIL.matches(s.trim())
+    fun telefone(s: String): String? = s.filter { it.isDigit() || it == '+' }.takeIf { it.count(Char::isDigit) in 8..15 }
+
+    fun validar(s: String): String {
+        val t = s.trim()
+        require(t.length <= 120 && (eEmail(t) || telefone(t) != null)) { "Contato: um e-mail ou um telefone com DDD." }
+        return t
+    }
+}
+
 fun formatarMhz(mhz: Double): String = String.format(java.util.Locale.ROOT, "%.4f", mhz).let {
     // 147.3600 -> 147.360; 434.0250 -> 434.025; mantém ao menos 3 casas
     if (it.endsWith("0")) it.dropLast(1) else it
@@ -199,6 +249,11 @@ object BaseRepetidoras {
             licenciadaEm = texto(o, "licenciada_em"),
             incluidaPor = texto(o, "incluida_por"),
             endereco = texto(o, "endereco"),
+            rpt1 = texto(o, "rpt1"),
+            rpt2 = texto(o, "rpt2"),
+            contato = texto(o, "contato"),
+            contatoObs = texto(o, "contato_obs"),
+            tipo = texto(o, "tipo"),
             afericoes = o.optJSONArray("afericoes")?.let { a ->
                 (0 until a.length()).mapNotNull { i ->
                     val x = a.optJSONObject(i) ?: return@mapNotNull null
@@ -222,6 +277,9 @@ object BaseRepetidoras {
         put("licenca_validade", r.licencaValidade ?: JSONObject.NULL); put("licenciada_em", r.licenciadaEm ?: JSONObject.NULL)
         put("incluida_por", r.incluidaPor ?: JSONObject.NULL)
         put("endereco", r.endereco ?: JSONObject.NULL)
+        put("rpt1", r.rpt1 ?: JSONObject.NULL); put("rpt2", r.rpt2 ?: JSONObject.NULL)
+        put("contato", r.contato ?: JSONObject.NULL); put("contato_obs", r.contatoObs ?: JSONObject.NULL)
+        put("tipo", r.tipo ?: JSONObject.NULL)
         put("afericoes", JSONArray().apply {
             r.afericoes.forEach { put(JSONObject().put("indicativo", it.indicativo).put("resultado", if (it.noAr) "no_ar" else "fora_do_ar").put("em", it.em)) }
         })

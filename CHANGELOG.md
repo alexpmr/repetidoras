@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.13.0 (versionCode 16)
+- Botões de shift da inclusão com a unidade ("−600 kHz", "−5 MHz"…) e o shift resultante mostrado abaixo da
+  transmissão (sugestão do PP5PK).
+- D-STAR: RPT1 e RPT2 na inclusão (preenchidos pelo indicativo, módulo B ou outro, e G) e no detalhe, para programar
+  o rádio. Também dá para sugerir correção deles.
+- Contato do responsável (e-mail ou telefone) e observação dele: na inclusão, por sugestão de correção e no detalhe,
+  com toque para ligar ou mandar e-mail.
+- Tipo "Hotspot" (pequeno alcance, qualquer modo) na inclusão, com selo na lista e no detalhe e filtro "Sem hotspots".
 ## 0.12.0 (versionCode 15)
 - Estrelas de 1 a 5 em cada repetidora (lista e detalhe): 5 = confirmada por 2 ou mais colegas sem divergência,
   4 = confirmada, 3 = sem confirmação recente, 2 = nunca aferida, 1 = provavelmente fora. Licença vencida tira

@@ -13,11 +13,13 @@ data class Filtro(
     val uf: String? = null,
     val raioKm: Int? = null,
     val soSatelite: Boolean = false,
+    /** Item 37: esconder hotspots. */
+    val semHotspots: Boolean = false,
     val soFavoritas: Boolean = false,
     /** Só as licenciadas pela Anatel nos últimos 7 dias (item 19). */
     val soNovas: Boolean = false,
 ) {
-    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modo != null || situacao != FiltroSituacao.TODAS || uf != null || raioKm != null || soSatelite || soFavoritas || soNovas
+    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modo != null || situacao != FiltroSituacao.TODAS || uf != null || raioKm != null || soSatelite || semHotspots || soFavoritas || soNovas
 }
 
 /**
@@ -60,6 +62,7 @@ fun filtrar(
         .filter { !filtro.soNovas || Confiabilidade.nova(it, hoje) }
         .filter { filtro.uf == null || it.uf == filtro.uf }
         .filter { !filtro.soSatelite || it.satelite }
+        .filter { !filtro.semHotspots || !it.hotspot }
         .filter { !filtro.soFavoritas || it.chave in favoritas }
         .filter { r ->
             termo.isEmpty() ||

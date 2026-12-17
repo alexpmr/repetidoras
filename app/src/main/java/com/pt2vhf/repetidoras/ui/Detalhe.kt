@@ -149,6 +149,36 @@ fun TelaDetalhe(
                         "Tom (CTCSS): " + (r.tomHz?.let { formatarTom(it) } ?: "não informado") +
                             (r.modo?.let { "  ·  Modo $it" } ?: ""),
                     )
+                    // Item 35: RPT1/RPT2 para programar o rádio D-STAR (calculados pelo indicativo se a base não tiver).
+                    if (r.modo == "D-STAR" || r.rpt1 != null) {
+                        val rpt1 = r.rpt1 ?: com.pt2vhf.repetidoras.core.Dstar.rpt1(r.indicativo)
+                        val rpt2 = r.rpt2 ?: com.pt2vhf.repetidoras.core.Dstar.rpt2(r.indicativo)
+                        if (rpt1 != null && rpt2 != null) {
+                            Text(
+                                "RPT1 \"$rpt1\"  ·  RPT2 \"$rpt2\"" + if (r.rpt1 == null) " (padrão)" else "",
+                                fontFamily = FontFamily.Monospace,
+                            )
+                        }
+                    }
+                    if (r.hotspot) Text("Hotspot de pequeno alcance", color = Amarelo)
+                }
+            }
+
+            // Item 36: contato do responsável, com toque para ligar ou mandar e-mail.
+            if (r.contato != null || r.contatoObs != null) {
+                Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
+                    Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text("Contato do responsável", fontWeight = FontWeight.Bold)
+                        r.contato?.let { c ->
+                            val email = com.pt2vhf.repetidoras.core.Contato.eEmail(c)
+                            val tel = com.pt2vhf.repetidoras.core.Contato.telefone(c)
+                            TextButton(onClick = {
+                                val uri = if (email) "mailto:$c" else "tel:${tel ?: c}"
+                                runCatching { contexto.startActivity(android.content.Intent(if (email) android.content.Intent.ACTION_SENDTO else android.content.Intent.ACTION_DIAL, android.net.Uri.parse(uri))) }
+                            }) { Text(c) }
+                        }
+                        r.contatoObs?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
+                    }
                 }
             }
 

@@ -148,6 +148,12 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
                 onClick = { onMudar(filtro.copy(soSatelite = !filtro.soSatelite)) },
                 label = { Text("Via satélite") },
             )
+            // Item 37: esconder hotspots de pequeno alcance.
+            FilterChip(
+                selected = filtro.semHotspots,
+                onClick = { onMudar(filtro.copy(semHotspots = !filtro.semHotspots)) },
+                label = { Text("Sem hotspots") },
+            )
             if (filtro.ativo) TextButton(onClick = { onMudar(Filtro()) }) { Text("Limpar filtros") }
         }
     }
@@ -251,6 +257,10 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
                     if (rep.satelite) {
                         Spacer(Modifier.width(4.dp))
                         Selo("Satélite")
+                    }
+                    if (rep.hotspot) {
+                        Spacer(Modifier.width(4.dp))
+                        Selo("Hotspot")
                     }
                 }
                 Text(
