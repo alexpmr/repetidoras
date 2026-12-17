@@ -105,3 +105,7 @@ planilha da Anatel embutida.
     (losango, ponta destacada) e rosa dos ventos no estilo. (Alex, 16/12, por voz)
 Obs. (Alex, 16/12): não alterar a versão na Play até a produção ser aprovada; os itens 29 e 30 só entram em versão
 depois disso.
+32. De 1 a 5 estrelas amarelas em cada repetidora (lista e detalhe), para ver a confiança de relance. (Alex, 17/12)
+    Proposta de cálculo, a confirmar com o Alex, a partir do selo do item 20: 1 = provavelmente fora ou licença
+    vencida; 2 = nunca aferida; 3 = sem confirmação recente; 4 = confirmada por 1 colega; 5 = confirmada por 2 ou
+    mais colegas nos últimos 30 dias, sem divergência.
