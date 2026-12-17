@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.0 (versionCode 18)
+- Frequências sempre completas, com 3 casas (147.180). Na inclusão, o campo se completa ao sair dele.
+- Shift da inclusão só com as opções que a banda permite pela Anatel (2 m: −600 kHz e +600 kHz; 70 cm: −5 MHz…),
+  e simplex só quando vale (hotspot digital ou APRS). Shift fora da regra mostra o alarme da regulamentação.
+- Campo "Responsável" (indicativo do radioamador responsável, opcional) antes do contato: na inclusão, na sugestão
+  de correção e no detalhe (toque abre a consulta do radioamador).
+- Detalhe mais compacto: o shift fica à direita da escuta, na mesma fonte e cor; abaixo, "Tom · Modo · Banda". O
+  endereço do OSM e a cidade passam para baixo da distância, na bússola.
+- Abertura: a versão vai para o canto de cima e não fica mais sobre "Powered by PT2VHF".
 ## 0.14.0 (versionCode 17)
 - Tom CTCSS escolhido numa lista com os tons padrão (67,0 a 254,1 Hz), com "Sem tom" primeiro, na inclusão e na
   sugestão de correção.

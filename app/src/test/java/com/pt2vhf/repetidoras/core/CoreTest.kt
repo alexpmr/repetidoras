@@ -356,4 +356,17 @@ class CoreTest {
         assertEquals(null, Historico.erroFrequencia(ok.copy(rxEstacao = 140.0), CampoCorrecao.TRANSMITE, "147,45"))
         assertEquals(51, TONS_CTCSS.size)
     }
+
+    @Test fun shiftDaBandaEResponsavel() {
+        assertEquals(listOf(-0.6, 0.6), FaixasAnatel.opcoesShift(147.18, false))
+        assertEquals(listOf(-0.6, 0.6, 0.0), FaixasAnatel.opcoesShift(null, true))
+        assertEquals(listOf(-5.0), FaixasAnatel.opcoesShift(439.5, false))
+        assertEquals("147.180", formatarMhz(147.18))
+        val n = NovaRepetidora("PP7TT", "147,18", "147,78", cidade = "Junqueiro", uf = "AL", posicao = "-9.9, -36.47", responsavel = "pp7abc")
+        assertEquals("PP7ABC", Inclusao.corpo(n).getString("responsavel"))
+        assertTrue(runCatching { Inclusao.corpo(n.copy(responsavel = "xx")) }.isFailure)
+        assertEquals("PY2XYZ", Historico.validar(CampoCorrecao.RESPONSAVEL, "py2xyz"))
+        val r = brasilia.copy(responsavel = "PT2ABC")
+        assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
+    }
 }

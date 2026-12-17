@@ -33,6 +33,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -73,6 +74,8 @@ fun TelaDetalhe(
     val rumoAparelho by rememberRumoAparelho(posicao, rumoGps)
     val contexto = LocalContext.current
     val area = LocalClipboardManager.current
+    var fichaResp by remember { mutableStateOf<String?>(null) }
+    fichaResp?.let { DialogoConsulta(it) { fichaResp = null } }
     val resumo = "${r.indicativo} ${r.cidade}-${r.uf}: escuta ${formatarMhz(r.escuta)} MHz, " +
         "transmite ${formatarMhz(r.transmite)} MHz (${formatarShift(r.shift)})" +
         (r.tomHz?.let { ", tom ${formatarTom(it)}" } ?: "") + ". PT2VHF Repetidoras – www.pt2vhf.com/repetidoras"
@@ -114,11 +117,6 @@ fun TelaDetalhe(
             }
             // Item 32: estrelas (aferições e licença).
             Estrelinhas(remember(r) { com.pt2vhf.repetidoras.core.Estrelas.de(r, agora) }, grande = true)
-            // Item 26: endereço aproximado pelas coordenadas (OSM), sem substituir cidade/UF.
-            r.endereco?.let {
-                Text("Endereço: $it", style = MaterialTheme.typography.bodyMedium)
-                Text("© OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = TextoFraco)
-            }
             // Selo de confiança (item 20) e licença (item 18).
             Text(
                 Confiabilidade.descrever(confianca, r, agora),
@@ -132,8 +130,9 @@ fun TelaDetalhe(
             Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Escuta (saída da repetidora)", color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    // Item 49: shift à direita da escuta, na mesma fonte e cor (fica entre as duas frequências).
                     Text(
-                        "${formatarMhz(r.escuta)} MHz",
+                        "${formatarMhz(r.escuta)} MHz ${formatarShift(r.shift)}",
                         style = MaterialTheme.typography.headlineMedium,
                         fontFamily = FontFamily.Monospace,
                         color = Amarelo,
@@ -145,10 +144,10 @@ fun TelaDetalhe(
                         style = MaterialTheme.typography.titleLarge,
                         fontFamily = FontFamily.Monospace,
                     )
-                    Text("Shift ${formatarShift(r.shift)}  ·  Banda ${r.banda.nome}", Modifier.padding(top = 4.dp))
                     Text(
-                        "Tom (CTCSS): " + (r.tomHz?.let { formatarTom(it) } ?: "não informado") +
-                            (r.modo?.let { "  ·  Modo $it" } ?: ""),
+                        "Tom: " + (r.tomHz?.let { formatarTom(it) } ?: "sem tom") +
+                            "  ·  Modo " + (r.modo ?: "FM") + "  ·  Banda ${r.banda.nome}",
+                        Modifier.padding(top = 4.dp),
                     )
                     // Item 35: RPT1/RPT2 para programar o rádio D-STAR (calculados pelo indicativo se a base não tiver).
                     if (r.modo == "D-STAR" || r.rpt1 != null) {
@@ -166,10 +165,12 @@ fun TelaDetalhe(
             }
 
             // Item 36: contato do responsável, com toque para ligar ou mandar e-mail.
-            if (r.contato != null || r.contatoObs != null) {
+            if (r.responsavel != null || r.contato != null || r.contatoObs != null) {
                 Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Contato do responsável", fontWeight = FontWeight.Bold)
+                        Text("Responsável", fontWeight = FontWeight.Bold)
+                        // Item 47: indicativo do responsável; toque abre a consulta do radioamador.
+                        r.responsavel?.let { ind -> TextButton(onClick = { fichaResp = ind }) { Text(ind, fontFamily = FontFamily.Monospace) } }
                         r.contato?.let { c ->
                             val email = com.pt2vhf.repetidoras.core.Contato.eEmail(c)
                             val tel = com.pt2vhf.repetidoras.core.Contato.telefone(c)
@@ -202,8 +203,13 @@ fun TelaDetalhe(
                                 fontFamily = FontFamily.Monospace, fontSize = 18.sp, color = TextoFraco,
                             )
                         }
-                        Text("${r.cidade}/${r.uf}", style = MaterialTheme.typography.bodyMedium, color = TextoFraco)
                     }
+                    // Item 49: endereço do OSM abaixo da distância e, abaixo dele, a cidade do registro.
+                    r.endereco?.let {
+                        Text(it, Modifier.padding(top = 4.dp), style = MaterialTheme.typography.bodyMedium, textAlign = TextAlign.Center)
+                        Text("© OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = TextoFraco)
+                    }
+                    Text("${r.cidade} – ${r.uf}", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = TextoFraco)
                     Text(
                         when {
                             rumo == null -> "Ative a localização para a agulha apontar para a repetidora."

@@ -51,6 +51,8 @@ data class Repetidora(
     /** Item 36: contato do responsável (e-mail ou telefone) e observação livre dele. */
     val contato: String? = null,
     val contatoObs: String? = null,
+    /** Item 47: indicativo do radioamador responsável (opcional). */
+    val responsavel: String? = null,
     /** Item 37: "repetidora" (padrão) ou "hotspot". */
     val tipo: String? = null,
 ) {
@@ -147,6 +149,16 @@ object FaixasAnatel {
         Par("33 cm", 927.125..928.000, 902.125..903.000),
         Par("23 cm", 1282.000..1288.000, 1270.000..1276.000),
     )
+
+    /**
+     * Item 46: shifts que a banda da escuta permite pelas subfaixas (2 m: −600 kHz e +600 kHz; 70 cm: −5 MHz…),
+     * mais simplex quando permitido. Sem escuta válida, os de 2 m.
+     */
+    fun opcoesShift(escuta: Double?, simplex: Boolean): List<Double> {
+        val banda = escuta?.let { Banda.de(it).nome } ?: "2 m"
+        val s = PARES.filter { it.banda == banda }.map { it.shift }.distinct().sorted()
+        return if (simplex) s + 0.0 else s
+    }
 
     private fun dentro(f: Double, r: ClosedFloatingPointRange<Double>) = f >= r.start - E && f <= r.endInclusive + E
 
@@ -305,6 +317,7 @@ object BaseRepetidoras {
             rpt2 = texto(o, "rpt2"),
             contato = texto(o, "contato"),
             contatoObs = texto(o, "contato_obs"),
+            responsavel = texto(o, "responsavel"),
             tipo = texto(o, "tipo"),
             afericoes = o.optJSONArray("afericoes")?.let { a ->
                 (0 until a.length()).mapNotNull { i ->
@@ -332,6 +345,7 @@ object BaseRepetidoras {
         put("rpt1", r.rpt1 ?: JSONObject.NULL); put("rpt2", r.rpt2 ?: JSONObject.NULL)
         put("contato", r.contato ?: JSONObject.NULL); put("contato_obs", r.contatoObs ?: JSONObject.NULL)
         put("tipo", r.tipo ?: JSONObject.NULL)
+        put("responsavel", r.responsavel ?: JSONObject.NULL)
         put("afericoes", JSONArray().apply {
             r.afericoes.forEach { put(JSONObject().put("indicativo", it.indicativo).put("resultado", if (it.noAr) "no_ar" else "fora_do_ar").put("em", it.em)) }
         })

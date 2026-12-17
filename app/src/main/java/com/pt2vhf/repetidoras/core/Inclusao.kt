@@ -26,6 +26,8 @@ data class NovaRepetidora(
     /** Item 36. */
     val contato: String = "",
     val contatoObs: String = "",
+    /** Item 47: indicativo do responsável, opcional. */
+    val responsavel: String = "",
 )
 
 object Inclusao {
@@ -89,6 +91,9 @@ object Inclusao {
                     ?: Dstar.rpt2(ind)
                 r1?.let { put("rpt1", it) }
                 r2?.let { put("rpt2", it) }
+            }
+            n.responsavel.trim().ifBlank { null }?.let {
+                put("responsavel", requireNotNull(Indicativo.normalizar(it)) { "Indicativo do responsável inválido." })
             }
             n.contato.trim().ifBlank { null }?.let { put("contato", Contato.validar(it)) }
             n.contatoObs.trim().ifBlank { null }?.let { put("contato_obs", it.take(500)) }

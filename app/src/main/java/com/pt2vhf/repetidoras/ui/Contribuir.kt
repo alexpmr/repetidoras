@@ -139,6 +139,7 @@ private fun valorAtual(r: Repetidora, c: CampoCorrecao): String = when (c) {
     CampoCorrecao.RPT1 -> r.rpt1 ?: (if (r.modo == "D-STAR") Dstar.rpt1(r.indicativo) ?: "" else "")
     CampoCorrecao.RPT2 -> r.rpt2 ?: (if (r.modo == "D-STAR") Dstar.rpt2(r.indicativo) ?: "" else "")
     CampoCorrecao.CONTATO -> r.contato ?: ""
+    CampoCorrecao.RESPONSAVEL -> r.responsavel ?: ""
     CampoCorrecao.CONTATO_OBS -> r.contatoObs ?: ""
     CampoCorrecao.TIPO -> r.tipo ?: "repetidora"
 }

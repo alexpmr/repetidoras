@@ -50,10 +50,10 @@ fun TelaAbertura() {
             modifier = Modifier.fillMaxSize(),
             contentScale = ContentScale.Crop,
         )
-        // Item 23: versão do app na abertura.
+        // Item 23: versão do app na abertura. Item 48: no canto de cima, longe do "Powered by PT2VHF" da imagem.
         Text(
             "versão ${BuildConfig.VERSION_NAME}",
-            Modifier.align(Alignment.BottomCenter).safeDrawingPadding().padding(bottom = 24.dp),
+            Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 8.dp, end = 12.dp),
             color = Color.White,
             style = MaterialTheme.typography.labelLarge,
         )
