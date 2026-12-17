@@ -37,6 +37,7 @@ import com.pt2vhf.repetidoras.core.EntradaHistorico
 import com.pt2vhf.repetidoras.core.Historico
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.ShiftPadrao
+import com.pt2vhf.repetidoras.core.MODOS
 import com.pt2vhf.repetidoras.core.Dstar
 import com.pt2vhf.repetidoras.core.formatarData
 import com.pt2vhf.repetidoras.core.formatarMhz
@@ -166,12 +167,23 @@ private fun DialogoCorrecao(r: Repetidora, onFechar: () -> Unit, onEnviar: (Camp
                     }
                 }
                 Text("Atual: " + valorAtual(r, campo).ifBlank { "não informado" }, style = MaterialTheme.typography.bodySmall, color = TextoFraco)
-                OutlinedTextField(
-                    value = valor, onValueChange = { valor = it; erro = null },
-                    label = { Text("Valor correto") },
-                    singleLine = campo != CampoCorrecao.OBS,
-                    modifier = Modifier.fillMaxWidth(),
-                )
+                when (campo) {
+                    // Item 39: tom escolhido na lista padrão ("Sem tom" primeiro).
+                    CampoCorrecao.TOM -> CampoTom(valor) { valor = it; erro = null }
+                    CampoCorrecao.MODO -> Box {
+                        var menuModo by remember { mutableStateOf(false) }
+                        AssistChip(onClick = { menuModo = true }, label = { Text("Modo: " + valor.ifBlank { "escolha" }) })
+                        DropdownMenu(expanded = menuModo, onDismissRequest = { menuModo = false }) {
+                            MODOS.forEach { m -> DropdownMenuItem(text = { Text(m) }, onClick = { menuModo = false; valor = m; erro = null }) }
+                        }
+                    }
+                    else -> OutlinedTextField(
+                        value = valor, onValueChange = { valor = it; erro = null },
+                        label = { Text("Valor correto") },
+                        singleLine = campo != CampoCorrecao.OBS,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 OutlinedTextField(
                     value = comentario, onValueChange = { comentario = it.take(500) },
                     label = { Text("Comentário (opcional)") },
@@ -186,13 +198,18 @@ private fun DialogoCorrecao(r: Repetidora, onFechar: () -> Unit, onEnviar: (Camp
                     campo == CampoCorrecao.TRANSMITE -> ShiftPadrao.aviso(r.escuta, v)
                     else -> null
                 }
-                aviso?.let { Text(it, color = Amarelo, style = MaterialTheme.typography.bodySmall) }
+                // Item 40: regra das subfaixas da Anatel.
+                val regra = Historico.erroFrequencia(r, campo, valor)
+                regra?.let { Text(it, color = Vermelho, style = MaterialTheme.typography.bodySmall) }
+                    ?: aviso?.let { Text(it, color = Amarelo, style = MaterialTheme.typography.bodySmall) }
                 erro?.let { Text(it, color = Vermelho) }
             }
         },
         confirmButton = {
             TextButton(onClick = {
                 try {
+                    if (campo == CampoCorrecao.TOM && valor.isBlank()) throw IllegalArgumentException("Sem tom: escreva no comentário que a repetidora não usa tom.")
+                    Historico.erroFrequencia(r, campo, valor)?.let { throw IllegalArgumentException(it) }
                     val v = Historico.validar(campo, valor)
                     onEnviar(campo, v, comentario.trim().ifBlank { null })
                 } catch (e: IllegalArgumentException) {

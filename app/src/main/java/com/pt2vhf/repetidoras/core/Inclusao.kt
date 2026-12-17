@@ -59,6 +59,7 @@ object Inclusao {
         require(escuta != null && Banda.de(escuta) != Banda.OUTRA) { "Frequência de escuta em MHz, dentro de uma banda de radioamador." }
         val transmite = num(n.transmite)
         require(transmite != null && Banda.de(transmite) != Banda.OUTRA) { "Frequência de transmissão em MHz (escolha o shift ou digite)." }
+        FaixasAnatel.erro(escuta, transmite, n.tipo, n.modo)?.let { throw IllegalArgumentException(it) }
         val uf = n.uf.trim().uppercase()
         require(uf in UFS) { "Informe a UF." }
         require(n.cidade.isNotBlank()) { "Informe a cidade." }

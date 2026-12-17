@@ -100,8 +100,8 @@ class CoreTest {
         val fora = brasilia.copy(situacao = "fora_do_ar", verificadaEm = "2026-12-14")
         val base = listOf(noAr, fora, uhf)
         assertEquals(3, filtrar(base, Filtro(), null, agora = agora).size)
-        assertEquals(listOf(noAr), filtrar(base, Filtro(situacao = FiltroSituacao.NO_AR), null, agora = agora).map { it.repetidora })
-        assertEquals(listOf(fora), filtrar(base, Filtro(situacao = FiltroSituacao.DESLIGADAS), null, agora = agora).map { it.repetidora })
+        assertEquals(listOf(noAr), filtrar(base, Filtro(situacoes = setOf(FiltroSituacao.NO_AR)), null, agora = agora).map { it.repetidora })
+        assertEquals(listOf(fora), filtrar(base, Filtro(situacoes = setOf(FiltroSituacao.DESLIGADAS)), null, agora = agora).map { it.repetidora })
     }
 
     @Test fun seloDeConfianca() {
@@ -226,7 +226,7 @@ class CoreTest {
         val agora = java.time.Instant.parse("2026-12-15T12:00:00Z")
         val antiga = maceio.copy(situacao = "no_ar", verificadaEm = "2026-01-01")
         val base = listOf(antiga, uhf, brasilia.copy(situacao = "no_ar", verificadaEm = "2026-12-14"))
-        assertEquals(2, filtrar(base, Filtro(situacao = FiltroSituacao.NAO_VERIFICADAS), null, agora = agora).size)
+        assertEquals(2, filtrar(base, Filtro(situacoes = setOf(FiltroSituacao.NAO_VERIFICADAS)), null, agora = agora).size)
     }
 
     @Test fun incluirRepetidora() {
@@ -299,7 +299,7 @@ class CoreTest {
         assertEquals(-0.1, ShiftPadrao.de(29.62)!!, 1e-9)
         assertEquals(null, ShiftPadrao.aviso(146.73, 146.13))
         assertTrue(ShiftPadrao.aviso(146.73, 147.33)!!.contains("−600 kHz"))
-        assertEquals(null, ShiftPadrao.aviso(902.5, 915.5)) // sem padrão
+        assertEquals(null, ShiftPadrao.aviso(915.5, 902.5)) // sem padrão
     }
 
     @Test fun dstarRptEContato() {
@@ -329,6 +329,31 @@ class CoreTest {
         assertEquals("C", r.copy(modo = "D-STAR").moduloDstar)
         assertEquals("B", r.copy(modo = "D-STAR", rpt1 = null).moduloDstar)
         assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
-        assertEquals(0, filtrar(listOf(r), Filtro(semHotspots = true), null, emptySet()).size)
+        assertEquals(1, filtrar(listOf(r, maceio), Filtro(soHotspots = true), null, emptySet()).size)
+    }
+
+    @Test fun regraDeFrequencias() {
+        assertEquals(null, FaixasAnatel.erro(146.85, 146.25, "repetidora", "FM"))
+        assertEquals(null, FaixasAnatel.erro(147.33, 147.93, null, null))
+        assertEquals(null, FaixasAnatel.erro(439.4, 434.4, null, "D-STAR"))
+        assertEquals(null, FaixasAnatel.erro(51.8, 51.3, null, null))
+        assertTrue(FaixasAnatel.erro(438.5, 433.5, null, null)!!.contains("fora das subfaixas"))
+        assertTrue(FaixasAnatel.erro(146.85, 147.45, null, null)!!.contains("146.000 e 146.390"))
+        // Simplex: só hotspot digital ou APRS.
+        assertTrue(FaixasAnatel.erro(145.57, 145.57, "repetidora", "FM")!!.startsWith("Simplex"))
+        assertTrue(FaixasAnatel.erro(145.57, 145.57, "hotspot", "FM") != null)
+        assertEquals(null, FaixasAnatel.erro(434.95, 434.95, "hotspot", "DMR"))
+        assertEquals(null, FaixasAnatel.erro(145.57, 145.57, "repetidora", "APRS"))
+        assertEquals(-0.5, ShiftPadrao.de(51.8)!!, 1e-9)
+        assertEquals(-25.0, ShiftPadrao.de(927.5)!!, 1e-9)
+        assertEquals(listOf("APRS"), uhf.copy(modo = "aprs").modos)
+        val n = NovaRepetidora("PY2XYZ", "438,5", "433,5", cidade = "X", uf = "SP", posicao = "GG66")
+        assertTrue(runCatching { Inclusao.corpo(n) }.isFailure)
+        // Correção: repetidora já fora da regra não bloqueia; dentro, bloqueia o que a tiraria da regra.
+        val ok = brasilia.copy(rxEstacao = 146.25, txEstacao = 146.85)
+        assertTrue(Historico.erroFrequencia(ok, CampoCorrecao.TRANSMITE, "147,45") != null)
+        assertEquals(null, Historico.erroFrequencia(ok, CampoCorrecao.TRANSMITE, "146,26"))
+        assertEquals(null, Historico.erroFrequencia(ok.copy(rxEstacao = 140.0), CampoCorrecao.TRANSMITE, "147,45"))
+        assertEquals(51, TONS_CTCSS.size)
     }
 }

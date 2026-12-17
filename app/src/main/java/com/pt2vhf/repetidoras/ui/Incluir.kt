@@ -15,6 +15,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -43,6 +49,8 @@ import com.pt2vhf.repetidoras.core.NovaRepetidora
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.ShiftPadrao
+import com.pt2vhf.repetidoras.core.FaixasAnatel
+import com.pt2vhf.repetidoras.core.TONS_CTCSS
 import com.pt2vhf.repetidoras.core.formatarData
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.data.Api
@@ -97,6 +105,8 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
     fun aplicarShift() {
         val e = escuta.trim().replace(',', '.').toDoubleOrNull() ?: return
         val s = if (shiftManual) shift ?: return
+        // APRS (digipeater) é simplex.
+        else if (modo == "APRS") 0.0.also { shift = 0.0 }
         else (ShiftPadrao.de(e) ?: return).also { p -> shift = p.takeIf { q -> SHIFTS.any { it.first == q } } }
         Inclusao.comShift(escuta, s)?.let { transmite = it }
     }
@@ -105,6 +115,13 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
         val t = transmite.trim().replace(',', '.').toDoubleOrNull()
         if (e != null && t != null) ShiftPadrao.aviso(e, t) else null
     }
+    // Item 40: subfaixas da Anatel; simplex só para hotspot digital ou APRS.
+    val erroRegra = run {
+        val e = escuta.trim().replace(',', '.').toDoubleOrNull()
+        val t = transmite.trim().replace(',', '.').toDoubleOrNull()
+        if (e != null && t != null) FaixasAnatel.erro(e, t, tipo, modo) else null
+    }
+    val simplexOk = FaixasAnatel.simplexPermitido(tipo, modo)
 
     comLogin.Dialogo()
     AlertDialog(
@@ -133,7 +150,7 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                 )
                 Text("Shift", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SHIFTS.forEach { (s, nome) ->
+                    SHIFTS.filter { it.first != 0.0 || simplexOk }.forEach { (s, nome) ->
                         FilterChip(selected = shift == s, onClick = { shift = s; shiftManual = true; aplicarShift() }, label = { Text(nome) })
                     }
                 }
@@ -149,10 +166,17 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                         Text("Shift: ${com.pt2vhf.repetidoras.core.formatarShift(t - e)}", style = MaterialTheme.typography.bodySmall, color = TextoFraco)
                     }
                 }
-                avisoShift?.let { Text(it, color = Amarelo, style = MaterialTheme.typography.bodySmall) }
+                erroRegra?.let { Text(it, color = Vermelho, style = MaterialTheme.typography.bodySmall) }
+                    ?: avisoShift?.let { Text(it, color = Amarelo, style = MaterialTheme.typography.bodySmall) }
+                if (!simplexOk) {
+                    Text(
+                        "Simplex só para hotspot de modo digital (D-STAR, DMR, C4FM, APRS) ou digipeater APRS.",
+                        style = MaterialTheme.typography.bodySmall, color = TextoFraco,
+                    )
+                }
                 Text("Modo", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MODOS.forEach { m -> FilterChip(selected = modo == m, onClick = { modo = m }, label = { Text(m) }) }
+                    MODOS.forEach { m -> FilterChip(selected = modo == m, onClick = { modo = m; aplicarShift() }, label = { Text(m) }) }
                 }
                 if (modo == "D-STAR") {
                     // Item 35: RPT1 (módulo no 8º caractere) e RPT2 (G no 8º), calculados pelo indicativo.
@@ -170,10 +194,7 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                     )
                 }
                 if (modo == "FM") {
-                    OutlinedTextField(
-                        tom, { tom = it }, label = { Text("Tom CTCSS (Hz), se houver") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    )
+                    CampoTom(tom) { tom = it }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(cidade, { cidade = it }, label = { Text("Cidade") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -354,5 +375,27 @@ fun CartaoInclusoes(recarregar: Int, onAprovada: (Repetidora) -> Unit) {
             },
             confirmButton = { TextButton(onClick = { aberto = false }) { Text("Fechar") } },
         )
+    }
+}
+
+/** Item 39: tom CTCSS escolhido na lista padrão; a primeira opção é "Sem tom" (valor vazio). */
+@Composable
+internal fun CampoTom(valor: String, onMudar: (String) -> Unit) {
+    var aberto by remember { mutableStateOf(false) }
+    val hz = valor.trim().replace(',', '.').toDoubleOrNull()
+    Box {
+        OutlinedButton(onClick = { aberto = true }) {
+            Text("Tom CTCSS: " + (hz?.let { String.format(Locale("pt", "BR"), "%.1f Hz", it) } ?: "sem tom"))
+            Icon(Icons.Filled.ArrowDropDown, null)
+        }
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+            DropdownMenuItem(text = { Text("Sem tom") }, onClick = { aberto = false; onMudar("") })
+            TONS_CTCSS.forEach { t ->
+                DropdownMenuItem(
+                    text = { Text(String.format(Locale("pt", "BR"), "%.1f", t)) },
+                    onClick = { aberto = false; onMudar(String.format(Locale.ROOT, "%.1f", t)) },
+                )
+            }
+        }
     }
 }

@@ -43,6 +43,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import com.pt2vhf.repetidoras.data.Registro
 import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Geo
@@ -185,23 +186,30 @@ fun TelaDetalhe(
             Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                 Column(Modifier.fillMaxWidth().padding(16.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                     val rumo = posicao?.let { Geo.rumoGraus(it.lat, it.lon, r.lat, r.lon) }
-                    // Distância junto da bússola (pedido do Alex, 16/12), em destaque.
-                    posicao?.let {
-                        Text(
-                            Geo.formatarDistancia(Geo.distanciaKm(it.lat, it.lon, r.lat, r.lon)),
-                            Modifier.padding(bottom = 8.dp),
-                            style = MaterialTheme.typography.headlineSmall,
-                            color = Amarelo,
-                            fontWeight = FontWeight.Bold,
-                        )
-                    }
                     Bussola(rumoAparelho, rumo?.toFloat())
+                    // Item 42: distância grande abaixo da bússola, como no Sonde Finder.
+                    posicao?.let {
+                        val dist = Geo.formatarDistancia(Geo.distanciaKm(it.lat, it.lon, r.lat, r.lon))
+                        Row(Modifier.padding(top = 8.dp), verticalAlignment = Alignment.Bottom) {
+                            Text(
+                                dist.substringBeforeLast(' '),
+                                fontFamily = FontFamily.Monospace, fontWeight = FontWeight.Bold, fontSize = 42.sp,
+                                color = MaterialTheme.colorScheme.onSurface,
+                            )
+                            Text(
+                                " " + dist.substringAfterLast(' '),
+                                Modifier.padding(bottom = 7.dp),
+                                fontFamily = FontFamily.Monospace, fontSize = 18.sp, color = TextoFraco,
+                            )
+                        }
+                        Text("${r.cidade}/${r.uf}", style = MaterialTheme.typography.bodyMedium, color = TextoFraco)
+                    }
                     Text(
                         when {
-                            rumo == null -> "Ative a localização para a seta apontar para a repetidora."
+                            rumo == null -> "Ative a localização para a agulha apontar para a repetidora."
                             rumoAparelho == null -> "Rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (aparelho sem bússola: norte para cima)"
-                            rumoGps != null -> "Siga a seta amarela: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (direção pelo GPS, em movimento)"
-                            else -> "Siga a seta amarela: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}"
+                            rumoGps != null -> "Siga a agulha laranja: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (direção pelo GPS, em movimento)"
+                            else -> "Siga a agulha laranja: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}"
                         },
                         Modifier.padding(top = 8.dp),
                         style = MaterialTheme.typography.bodySmall,

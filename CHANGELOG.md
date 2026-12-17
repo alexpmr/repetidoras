@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.14.0 (versionCode 17)
+- Tom CTCSS escolhido numa lista com os tons padrão (67,0 a 254,1 Hz), com "Sem tom" primeiro, na inclusão e na
+  sugestão de correção.
+- Frequências seguem as subfaixas de repetidoras da Anatel (Ato 926/2024): a escuta precisa estar numa saída e a
+  transmissão na entrada correspondente, com o motivo mostrado quando não confere. Simplex só para hotspot de modo
+  digital (D-STAR, DMR, C4FM, APRS) ou digipeater APRS. Shift sugerido pelas mesmas subfaixas (6 m −500 kHz,
+  33 cm −25 MHz).
+- Estrelas mostram só as cheias.
+- Bússola no modelo do PT2VHF Sonde Finder: mostrador escuro com graduação, N vermelho, agulha laranja de ADF e
+  movimento suave; distância grande abaixo dela. A seta da lista usa a mesma agulha.
+- Filtro "Hotspot" ao lado dos modos (mostra só hotspots), no lugar de "Sem hotspots"; selo "Hotspot" junto dos
+  selos de modo.
+- Filtro de situação com opções marcáveis: "Confirmada no ar", "Confirmada desligada" e "Não verificada", todas
+  marcadas por padrão, e "Todas" marca ou desmarca as três.
+- Modo APRS (filtro, selo, inclusão e correção), para os digipeaters.
 ## 0.13.0 (versionCode 16)
 - Botões de shift da inclusão com a unidade ("−600 kHz", "−5 MHz"…) e o shift resultante mostrado abaixo da
   transmissão (sugestão do PP5PK).

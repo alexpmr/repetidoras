@@ -94,12 +94,16 @@ data class Repetidora(
 enum class Estado { NO_AR, FORA_DO_AR, NAO_AFERIDA }
 
 /** Modos oferecidos no filtro, sempre nesta ordem (um por vez). */
-val MODOS = listOf("FM", "D-STAR", "DMR", "C4FM")
+val MODOS = listOf("FM", "D-STAR", "DMR", "C4FM", "APRS")
+
+/** Modos digitais: hotspot simplex só nesses (item 40). APRS (digipeater) é sempre simplex. */
+val MODOS_DIGITAIS = listOf("D-STAR", "DMR", "C4FM", "APRS")
 
 fun normalizarModo(m: String): String = when (val t = m.trim().uppercase()) {
     "DSTAR", "D STAR", "D-STAR" -> "D-STAR"
     "YSF", "FUSION", "SYSTEM FUSION", "C4FM" -> "C4FM"
     "DMR" -> "DMR"
+    "APRS", "DIGIPEATER", "DIGI" -> "APRS"
     "FM", "ANALOGICO", "ANALÓGICO" -> "FM"
     else -> t
 }
@@ -121,27 +125,72 @@ enum class Banda(val nome: String, val minMhz: Double, val maxMhz: Double) {
 }
 
 /**
- * Item 33: shift padrão (MHz, transmissão − escuta) pela frequência de escuta, conforme o costume das repetidoras
- * do Brasil (contado na base). Null onde não há padrão claro.
+ * Item 40: subfaixas de repetidoras do Ato Anatel 926/2024 (Tabelas XIII a XIX), na visão do radioamador:
+ * a saída da repetidora é onde ele escuta, a entrada é onde ele transmite.
+ */
+object FaixasAnatel {
+    data class Par(val banda: String, val saida: ClosedFloatingPointRange<Double>, val entrada: ClosedFloatingPointRange<Double>) {
+        /** Shift (transmite − escuta) do par, em MHz. */
+        val shift: Double get() = Math.round((entrada.start - saida.start) * 1000) / 1000.0
+    }
+
+    private const val E = 0.0005
+
+    val PARES = listOf(
+        Par("10 m", 29.620..29.700, 29.520..29.590),
+        Par("6 m", 51.610..52.000, 51.110..51.500),
+        Par("2 m", 145.200..145.500, 144.600..144.900),
+        Par("2 m", 146.600..146.990, 146.000..146.390),
+        Par("2 m", 146.990..147.400, 147.590..148.000),
+        Par("1,25 m", 223.850..225.000, 222.250..223.400),
+        Par("70 cm", 439.000..440.000, 434.000..435.000),
+        Par("33 cm", 927.125..928.000, 902.125..903.000),
+        Par("23 cm", 1282.000..1288.000, 1270.000..1276.000),
+    )
+
+    private fun dentro(f: Double, r: ClosedFloatingPointRange<Double>) = f >= r.start - E && f <= r.endInclusive + E
+
+    /** Pares cuja saída contém a escuta (146,990 está em dois). */
+    fun paresDaEscuta(escuta: Double): List<Par> = PARES.filter { dentro(escuta, it.saida) }
+
+    fun simplexPermitido(tipo: String?, modo: String?): Boolean {
+        val m = modo?.split('+')?.map { normalizarModo(it) } ?: emptyList()
+        return "APRS" in m || (tipo == "hotspot" && m.any { it in MODOS_DIGITAIS })
+    }
+
+    /**
+     * Confere escuta e transmissão contra a regra. Null quando está certo; senão a mensagem para o usuário.
+     * Simplex só para hotspot de modo digital (D-STAR, DMR, C4FM, APRS) ou para APRS.
+     */
+    fun erro(escuta: Double, transmite: Double, tipo: String?, modo: String?): String? {
+        if (Banda.de(escuta) == Banda.OUTRA) return "A frequência de escuta não está numa banda de radioamador."
+        if (kotlin.math.abs(transmite - escuta) < E) {
+            if (simplexPermitido(tipo, modo)) return null
+            return "Simplex só para hotspot de modo digital (D-STAR, DMR, C4FM ou APRS) ou para digipeater APRS. " +
+                "Repetidora precisa de shift + ou −."
+        }
+        val pares = paresDaEscuta(escuta)
+        if (pares.isEmpty()) return "Escuta fora das subfaixas de saída de repetidoras da Anatel. ${saidas(Banda.de(escuta))}"
+        if (pares.any { dentro(transmite, it.entrada) }) return null
+        val p = pares.first()
+        return "Com escuta em ${formatarMhz(escuta)}, a transmissão deve ficar entre ${formatarMhz(p.entrada.start)} e " +
+            "${formatarMhz(p.entrada.endInclusive)} MHz (shift ${formatarShift(p.shift)})."
+    }
+
+    /** "Saídas em 2 m: 145,200 a 145,500; ..." para orientar quem digitou fora. */
+    fun saidas(b: Banda): String {
+        val ps = PARES.filter { it.banda == b.nome }
+        if (ps.isEmpty()) return ""
+        return "Saídas em ${b.nome}: " + ps.joinToString("; ") { "${formatarMhz(it.saida.start)} a ${formatarMhz(it.saida.endInclusive)}" } + " MHz."
+    }
+}
+
+/**
+ * Itens 33 e 40: shift padrão (MHz, transmissão − escuta) pela frequência de escuta, pelas subfaixas da Anatel.
+ * Null fora delas.
  */
 object ShiftPadrao {
-    fun de(escuta: Double): Double? = when {
-        escuta in 29.5..29.7 -> -0.1
-        escuta in 50.0..54.0 -> -1.6
-        escuta in 144.0..144.999 -> 0.6
-        escuta in 145.0..145.499 -> -0.6
-        escuta in 145.5..145.999 -> 0.0
-        escuta in 146.0..146.499 -> 0.6
-        escuta in 146.5..146.999 -> -0.6
-        escuta in 147.0..147.499 -> 0.6
-        escuta in 147.5..148.0 -> -0.6
-        escuta in 219.0..225.0 -> -1.6
-        escuta in 420.0..435.999 -> 5.0
-        escuta in 436.0..437.999 -> 0.0
-        escuta in 438.0..450.0 -> -5.0
-        escuta in 1240.0..1300.0 -> -12.0
-        else -> null
-    }
+    fun de(escuta: Double): Double? = FaixasAnatel.paresDaEscuta(escuta).firstOrNull()?.shift
 
     /** Aviso quando o shift difere do padrão; null se confere ou não há padrão. */
     fun aviso(escuta: Double, transmite: Double): String? {

@@ -42,7 +42,30 @@ enum class CampoCorrecao(val campo: String, val nome: String) {
     }
 }
 
+/** Item 39: tons CTCSS padrão, em Hz. */
+val TONS_CTCSS = listOf(
+    67.0, 69.3, 71.9, 74.4, 77.0, 79.7, 82.5, 85.4, 88.5, 91.5, 94.8, 97.4, 100.0, 103.5, 107.2, 110.9, 114.8, 118.8,
+    123.0, 127.3, 131.8, 136.5, 141.3, 146.2, 150.0, 151.4, 156.7, 159.8, 162.2, 165.5, 167.9, 171.3, 173.8, 177.3,
+    179.9, 183.5, 186.2, 189.9, 192.8, 196.6, 199.5, 203.5, 206.5, 210.7, 218.1, 225.7, 229.1, 233.6, 241.8, 250.3, 254.1,
+)
+
+
 object Historico {
+    /**
+     * Item 40: regra de frequências ao corrigir escuta ou transmissão, com o outro valor como está. Null quando
+     * pode enviar. Se a repetidora já está fora da regra, não bloqueia (a correção pode levar dois passos).
+     */
+    fun erroFrequencia(r: Repetidora, campo: CampoCorrecao, valor: String): String? {
+        val v = valor.trim().replace(',', '.').toDoubleOrNull() ?: return null
+        val (e, t) = when (campo) {
+            CampoCorrecao.ESCUTA -> v to r.transmite
+            CampoCorrecao.TRANSMITE -> r.escuta to v
+            else -> return null
+        }
+        if (FaixasAnatel.erro(r.escuta, r.transmite, r.tipo, r.modo) != null) return null
+        return FaixasAnatel.erro(e, t, r.tipo, r.modo)
+    }
+
     private fun texto(o: JSONObject, n: String): String? =
         if (!o.has(n) || o.isNull(n)) null else o.optString(n).trim().ifBlank { null }
 

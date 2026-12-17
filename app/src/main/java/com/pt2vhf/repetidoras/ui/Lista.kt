@@ -24,6 +24,7 @@ import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -105,18 +106,19 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
                     label = { Text(m) },
                 )
             }
+            // Item 43: só hotspots, ao lado dos modos.
+            FilterChip(
+                selected = filtro.soHotspots,
+                onClick = { onMudar(filtro.copy(soHotspots = !filtro.soHotspots)) },
+                label = { Text("Hotspot") },
+            )
         }
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Seletor(
-                rotulo = "Situação: " + filtro.situacao.nome,
-                opcoes = FiltroSituacao.entries,
-                nome = { it.nome },
-                onEscolher = { onMudar(filtro.copy(situacao = it)) },
-            )
+            SeletorSituacao(filtro.situacoes) { onMudar(filtro.copy(situacoes = it)) }
             Seletor(
                 rotulo = filtro.uf ?: "Todos os estados",
                 opcoes = listOf<String?>(null) + ufs,
@@ -148,13 +150,41 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
                 onClick = { onMudar(filtro.copy(soSatelite = !filtro.soSatelite)) },
                 label = { Text("Via satélite") },
             )
-            // Item 37: esconder hotspots de pequeno alcance.
-            FilterChip(
-                selected = filtro.semHotspots,
-                onClick = { onMudar(filtro.copy(semHotspots = !filtro.semHotspots)) },
-                label = { Text("Sem hotspots") },
-            )
             if (filtro.ativo) TextButton(onClick = { onMudar(Filtro()) }) { Text("Limpar filtros") }
+        }
+    }
+}
+
+/** Item 44: situações marcáveis; "Todas" marca ou desmarca as três. O menu fica aberto para marcar várias. */
+@Composable
+private fun SeletorSituacao(marcadas: Set<FiltroSituacao>, onMudar: (Set<FiltroSituacao>) -> Unit) {
+    var aberto by remember { mutableStateOf(false) }
+    val todas = FiltroSituacao.entries.toSet()
+    val rotulo = when (marcadas.size) {
+        todas.size -> "Situação: Todas"
+        0 -> "Situação: nenhuma"
+        1 -> "Situação: " + marcadas.first().nome
+        else -> "Situação: ${marcadas.size} marcadas"
+    }
+    Box {
+        AssistChip(
+            onClick = { aberto = true },
+            label = { Text(rotulo) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) },
+        )
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
+            DropdownMenuItem(
+                text = { Text("Todas") },
+                leadingIcon = { Checkbox(checked = marcadas == todas, onCheckedChange = null) },
+                onClick = { onMudar(if (marcadas == todas) emptySet() else todas) },
+            )
+            FiltroSituacao.entries.forEach { op ->
+                DropdownMenuItem(
+                    text = { Text(op.nome) },
+                    leadingIcon = { Checkbox(checked = op in marcadas, onCheckedChange = null) },
+                    onClick = { onMudar(if (op in marcadas) marcadas - op else marcadas + op) },
+                )
+            }
         }
     }
 }
@@ -251,6 +281,11 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
                         // Item 38: D-STAR com o módulo (ex.: "D-STAR B").
                         Selo(if (it == "D-STAR") "D-STAR ${rep.moduloDstar ?: "B"}" else it)
                     }
+                    // Item 43: selo Hotspot junto dos modos.
+                    if (rep.hotspot) {
+                        Spacer(Modifier.width(4.dp))
+                        Selo("Hotspot")
+                    }
                     if (Confiabilidade.nova(rep, java.time.LocalDate.now())) {
                         Spacer(Modifier.width(4.dp))
                         Selo("Nova")
@@ -258,10 +293,6 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
                     if (rep.satelite) {
                         Spacer(Modifier.width(4.dp))
                         Selo("Satélite")
-                    }
-                    if (rep.hotspot) {
-                        Spacer(Modifier.width(4.dp))
-                        Selo("Hotspot")
                     }
                 }
                 Text(
@@ -302,7 +333,8 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
 @Composable
 fun Estrelinhas(n: Int, grande: Boolean = false) {
     Text(
-        "★".repeat(n.coerceIn(0, 5)) + "☆".repeat(5 - n.coerceIn(0, 5)),
+        // Item 41: só as estrelas preenchidas.
+        "★".repeat(n.coerceIn(0, 5)),
         color = Amarelo,
         style = if (grande) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
     )
