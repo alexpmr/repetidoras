@@ -154,3 +154,6 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 43. Filtro de hotspot (item 37): trocar o botão "Sem hotspots" por "Hotspot", ao lado do C4FM na linha dos modos;
     ligado, mostra só os hotspots. Em cada repetidora que for hotspot, o selo "Hotspot" aparece junto dos selos de
     modo (D-STAR, DMR…), no mesmo estilo. (Alex, 17/12)
+44. Filtro "Situação" (item 24) com novos nomes: "Confirmada no ar", "Confirmada desligada", "Não verificada" e
+    "Todas", com tudo ligado por padrão (leitura: as três situações viram opções marcáveis, todas marcadas de início,
+    e "Todas" marca ou desmarca as três). Mesmos nomes no site. (Alex, 17/12)
