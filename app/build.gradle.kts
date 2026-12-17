@@ -5,8 +5,8 @@ plugins {
 }
 
 // Versão única do app.
-val appVersionName = "0.11.1"
-val appVersionCode = 14
+val appVersionName = "0.13.0"
+val appVersionCode = 16
 
 android {
     namespace = "com.pt2vhf.repetidoras"

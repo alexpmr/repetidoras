@@ -30,6 +30,11 @@ enum class CampoCorrecao(val campo: String, val nome: String) {
     TOM("tom", "Tom CTCSS (Hz)"),
     MODO("modo", "Modo"),
     OBS("obs", "Observação da repetidora"),
+    RPT1("rpt1", "RPT1 (D-STAR)"),
+    RPT2("rpt2", "RPT2 (D-STAR)"),
+    CONTATO("contato", "Contato do responsável (e-mail ou telefone)"),
+    CONTATO_OBS("contato_obs", "Observação do responsável"),
+    TIPO("tipo", "Tipo (repetidora ou hotspot)"),
     ;
 
     companion object {
@@ -114,7 +119,15 @@ object Historico {
                 require(m in MODOS) { "Modo: ${MODOS.joinToString(", ")}." }
                 m
             }
-            CampoCorrecao.OBS -> v.take(500)
+            CampoCorrecao.OBS, CampoCorrecao.CONTATO_OBS -> v.take(500)
+            CampoCorrecao.RPT1, CampoCorrecao.RPT2 ->
+                requireNotNull(Dstar.normalizar(v)) { "RPT com até 8 caracteres e o módulo no 8º, ex.: PT2AAA B." }
+            CampoCorrecao.CONTATO -> Contato.validar(v)
+            CampoCorrecao.TIPO -> {
+                val t = semAcento(v).trim()
+                require(t == "repetidora" || t == "hotspot") { "Tipo: repetidora ou hotspot." }
+                t
+            }
         }
     }
 }

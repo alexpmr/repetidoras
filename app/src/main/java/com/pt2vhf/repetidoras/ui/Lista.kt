@@ -148,6 +148,12 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
                 onClick = { onMudar(filtro.copy(soSatelite = !filtro.soSatelite)) },
                 label = { Text("Via satélite") },
             )
+            // Item 37: esconder hotspots de pequeno alcance.
+            FilterChip(
+                selected = filtro.semHotspots,
+                onClick = { onMudar(filtro.copy(semHotspots = !filtro.semHotspots)) },
+                label = { Text("Sem hotspots") },
+            )
             if (filtro.ativo) TextButton(onClick = { onMudar(Filtro()) }) { Text("Limpar filtros") }
         }
     }
@@ -235,14 +241,15 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (favorita) Text("★ ", color = Amarelo, style = MaterialTheme.typography.titleMedium)
+                    if (favorita) Text("♥ ", color = Vermelho, style = MaterialTheme.typography.titleMedium)
                     SinalSelo(r.confianca.selo)
                     Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
                     Selo(rep.banda.nome)
                     rep.modos.filter { it != "FM" }.forEach {
                         Spacer(Modifier.width(4.dp))
-                        Selo(it)
+                        // Item 38: D-STAR com o módulo (ex.: "D-STAR B").
+                        Selo(if (it == "D-STAR") "D-STAR ${rep.moduloDstar ?: "B"}" else it)
                     }
                     if (Confiabilidade.nova(rep, java.time.LocalDate.now())) {
                         Spacer(Modifier.width(4.dp))
@@ -252,6 +259,10 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
                         Spacer(Modifier.width(4.dp))
                         Selo("Satélite")
                     }
+                    if (rep.hotspot) {
+                        Spacer(Modifier.width(4.dp))
+                        Selo("Hotspot")
+                    }
                 }
                 Text(
                     "${formatarMhz(rep.escuta)} MHz  ${formatarShift(rep.shift)}" +
@@ -260,13 +271,18 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
                     color = Amarelo,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    "${rep.cidade} – ${rep.uf}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Item 32: estrelas de 1 a 5, para ver a confiança de relance.
+                    Estrelinhas(r.estrelas)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "${rep.cidade} – ${rep.uf}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (r.distanciaKm != null && r.rumoGraus != null) {
                 Column(horizontalAlignment = Alignment.End) {
@@ -280,6 +296,16 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
             }
         }
     }
+}
+
+/** Item 32: [n] estrelas amarelas cheias de 5. */
+@Composable
+fun Estrelinhas(n: Int, grande: Boolean = false) {
+    Text(
+        "★".repeat(n.coerceIn(0, 5)) + "☆".repeat(5 - n.coerceIn(0, 5)),
+        color = Amarelo,
+        style = if (grande) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
+    )
 }
 
 @Composable

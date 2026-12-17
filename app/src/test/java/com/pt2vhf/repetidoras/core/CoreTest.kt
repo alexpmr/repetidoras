@@ -274,4 +274,61 @@ class CoreTest {
         // Tela girada 90° (paisagem): o topo da tela é o +X do aparelho.
         assertEquals(90.0, Geo.rumoTela(matriz(0.0, 0.0), 90)!!, 0.5)
     }
+
+    @Test fun estrelas() {
+        val agora = java.time.Instant.parse("2026-12-17T12:00:00Z")
+        fun e(r: Repetidora) = Estrelas.de(r, agora)
+        val sim = { ind: String -> Afericao(ind, true, "2026-12-15T10:00:00Z") }
+        assertEquals(2, e(uhf)) // nunca aferida
+        assertEquals(4, e(uhf.copy(afericoes = listOf(sim("PT2AAA")))))
+        assertEquals(5, e(uhf.copy(afericoes = listOf(sim("PT2AAA"), sim("PT2BBB")))))
+        assertEquals(3, e(uhf.copy(afericoes = listOf(Afericao("PT2AAA", true, "2026-10-01T10:00:00Z"))))) // sem recente
+        assertEquals(1, e(uhf.copy(afericoes = listOf(Afericao("PT2AAA", false, "2026-12-15T10:00:00Z")))))
+        // Licença: vencida há até 30 dias perde 1; até 1 ano perde 2; mais de 1 ano fica com 1.
+        val cinco = uhf.copy(afericoes = listOf(sim("PT2AAA"), sim("PT2BBB")))
+        assertEquals(5, e(cinco.copy(licencaValidade = "2027-05-01")))
+        assertEquals(4, e(cinco.copy(licencaValidade = "2026-12-01")))
+        assertEquals(3, e(cinco.copy(licencaValidade = "2026-06-01")))
+        assertEquals(1, e(cinco.copy(licencaValidade = "2025-06-01")))
+    }
+
+    @Test fun shiftPadrao() {
+        assertEquals(-0.6, ShiftPadrao.de(146.73)!!, 1e-9)
+        assertEquals(0.6, ShiftPadrao.de(147.36)!!, 1e-9)
+        assertEquals(-5.0, ShiftPadrao.de(439.15)!!, 1e-9)
+        assertEquals(-0.1, ShiftPadrao.de(29.62)!!, 1e-9)
+        assertEquals(null, ShiftPadrao.aviso(146.73, 146.13))
+        assertTrue(ShiftPadrao.aviso(146.73, 147.33)!!.contains("−600 kHz"))
+        assertEquals(null, ShiftPadrao.aviso(902.5, 915.5)) // sem padrão
+    }
+
+    @Test fun dstarRptEContato() {
+        assertEquals("PT2AAA B", Dstar.rpt1("PT2AAA"))
+        assertEquals("PT2AAA G", Dstar.rpt2("pt2aaa"))
+        assertEquals("PY2KIC C", Dstar.rpt1("PY2KIC", "C"))
+        assertEquals("PP5AB  B", Dstar.rpt1("PP5AB"))
+        assertEquals("PT2AAA B", Dstar.normalizar("pt2aaa b"))
+        assertEquals("PT2AAA B", Dstar.normalizar("PT2AAA  B"))
+        assertEquals(null, Dstar.normalizar("PT2AAAAAB"))
+        assertEquals("a@b.com", Contato.validar(" a@b.com "))
+        assertEquals("(61) 99999-0000", Contato.validar("(61) 99999-0000"))
+        assertTrue(runCatching { Contato.validar("xyz") }.isFailure)
+        val corpo = Inclusao.corpo(
+            NovaRepetidora("PT2DST", "439.4", "434.4", modo = "D-STAR", cidade = "Brasília", uf = "DF", posicao = "GH64be",
+                tipo = "hotspot", contato = "pt2dst@exemplo.com"),
+        )
+        assertEquals("PT2DST B", corpo.getString("rpt1"))
+        assertEquals("PT2DST G", corpo.getString("rpt2"))
+        assertEquals("hotspot", corpo.getString("tipo"))
+        assertEquals("pt2dst@exemplo.com", corpo.getString("contato"))
+        val r = BaseRepetidoras.de(org.json.JSONObject(
+            "{\"num\":9,\"indicativo\":\"PT2DST\",\"rx\":434.4,\"tx\":439.4,\"lat\":-15.7,\"lon\":-47.8,\"cidade\":\"Brasília\",\"uf\":\"DF\"," +
+                "\"tipo\":\"hotspot\",\"rpt1\":\"PT2DST C\",\"contato\":\"61999990000\"}"))
+        assertTrue(r.hotspot); assertEquals("PT2DST C", r.rpt1); assertEquals("61999990000", r.contato)
+        assertEquals(null, r.moduloDstar) // sem modo D-STAR
+        assertEquals("C", r.copy(modo = "D-STAR").moduloDstar)
+        assertEquals("B", r.copy(modo = "D-STAR", rpt1 = null).moduloDstar)
+        assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
+        assertEquals(0, filtrar(listOf(r), Filtro(semHotspots = true), null, emptySet()).size)
+    }
 }

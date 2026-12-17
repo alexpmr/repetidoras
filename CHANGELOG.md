@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.13.0 (versionCode 16)
+- Botões de shift da inclusão com a unidade ("−600 kHz", "−5 MHz"…) e o shift resultante mostrado abaixo da
+  transmissão (sugestão do PP5PK).
+- D-STAR: RPT1 e RPT2 na inclusão (preenchidos pelo indicativo, módulo B ou outro, e G) e no detalhe, para programar
+  o rádio. Também dá para sugerir correção deles.
+- Contato do responsável (e-mail ou telefone) e observação dele: na inclusão, por sugestão de correção e no detalhe,
+  com toque para ligar ou mandar e-mail.
+- Lista mostra o módulo das repetidoras D-STAR (ex.: "D-STAR B").
+- Tipo "Hotspot" (pequeno alcance, qualquer modo) na inclusão, com selo na lista e no detalhe e filtro "Sem hotspots".
+## 0.12.0 (versionCode 15)
+- Estrelas de 1 a 5 em cada repetidora (lista e detalhe): 5 = confirmada por 2 ou mais colegas sem divergência,
+  4 = confirmada, 3 = sem confirmação recente, 2 = nunca aferida, 1 = provavelmente fora. Licença vencida tira
+  estrelas conforme o atraso (até 30 dias: −1; até 1 ano: −2; mais de 1 ano: fica com 1).
+- Favoritas passam a ter um coração (♥), para não confundir com as estrelas.
+- Incluir repetidora: ao digitar a escuta, o app já sugere o shift comum da faixa e preenche a transmissão. Shift
+  diferente do comum mostra um aviso (sem impedir o envio). O mesmo aviso aparece ao sugerir correção de frequência.
 ## 0.11.1 (versionCode 14)
 - Distância até a repetidora em destaque acima da bússola, no detalhe.
 ## 0.11.0 (versionCode 13)

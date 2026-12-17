@@ -36,11 +36,13 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.pt2vhf.repetidoras.core.BaseRepetidoras
+import com.pt2vhf.repetidoras.core.Dstar
 import com.pt2vhf.repetidoras.core.Inclusao
 import com.pt2vhf.repetidoras.core.MODOS
 import com.pt2vhf.repetidoras.core.NovaRepetidora
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
+import com.pt2vhf.repetidoras.core.ShiftPadrao
 import com.pt2vhf.repetidoras.core.formatarData
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.data.Api
@@ -51,7 +53,8 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /** Shifts mais comuns, em MHz (transmissão = escuta + shift). */
-private val SHIFTS = listOf(-0.6 to "−0,6", 0.6 to "+0,6", -5.0 to "−5", 5.0 to "+5", 0.0 to "Simplex")
+// Item 34: com a unidade, para não parecer kHz.
+private val SHIFTS = listOf(-0.6 to "−600 kHz", 0.6 to "+600 kHz", -5.0 to "−5 MHz", 5.0 to "+5 MHz", 0.0 to "Simplex")
 
 /**
  * Item 25: incluir uma repetidora nova, com coordenadas ou grid. Ela fica pendente até 2 colegas confirmarem
@@ -70,6 +73,7 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
     var escuta by remember { mutableStateOf("") }
     var transmite by remember { mutableStateOf("") }
     var shift by remember { mutableStateOf<Double?>(null) }
+    var shiftManual by remember { mutableStateOf(false) } // escolhido pelo usuário (chip)
     var tom by remember { mutableStateOf("") }
     var modo by remember { mutableStateOf("FM") }
     var cidade by remember { mutableStateOf(modelo?.cidade ?: "") }
@@ -82,13 +86,30 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
     var altura by remember { mutableStateOf("") }
     var obs by remember { mutableStateOf("") }
     var comentario by remember { mutableStateOf("") }
+    var tipo by remember { mutableStateOf("repetidora") }
+    var modulo by remember { mutableStateOf("B") }
+    var rpt1 by remember { mutableStateOf("") } // vazio = calculado pelo indicativo e módulo
+    var rpt2 by remember { mutableStateOf("") }
+    var contato by remember { mutableStateOf("") }
+    var contatoObs by remember { mutableStateOf("") }
 
-    fun aplicarShift() { shift?.let { s -> Inclusao.comShift(escuta, s)?.let { transmite = it } } }
+    // Item 33: sem shift escolhido, usa o padrão da faixa; com shift escolhido, aplica-o.
+    fun aplicarShift() {
+        val e = escuta.trim().replace(',', '.').toDoubleOrNull() ?: return
+        val s = if (shiftManual) shift ?: return
+        else (ShiftPadrao.de(e) ?: return).also { p -> shift = p.takeIf { q -> SHIFTS.any { it.first == q } } }
+        Inclusao.comShift(escuta, s)?.let { transmite = it }
+    }
+    val avisoShift = run {
+        val e = escuta.trim().replace(',', '.').toDoubleOrNull()
+        val t = transmite.trim().replace(',', '.').toDoubleOrNull()
+        if (e != null && t != null) ShiftPadrao.aviso(e, t) else null
+    }
 
     comLogin.Dialogo()
     AlertDialog(
         onDismissRequest = { if (!enviando) onFechar() },
-        title = { Text("Incluir repetidora") },
+        title = { Text("Incluir repetidora ou hotspot") },
         text = {
             Column(
                 Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
@@ -99,7 +120,12 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                     style = MaterialTheme.typography.bodySmall,
                     color = TextoFraco,
                 )
-                OutlinedTextField(indicativo, { indicativo = it.uppercase() }, label = { Text("Indicativo da repetidora") }, singleLine = true)
+                // Item 37: repetidora ou hotspot (vale para qualquer modo).
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = tipo == "repetidora", onClick = { tipo = "repetidora" }, label = { Text("Repetidora") })
+                    FilterChip(selected = tipo == "hotspot", onClick = { tipo = "hotspot" }, label = { Text("Hotspot (pequeno alcance)") })
+                }
+                OutlinedTextField(indicativo, { indicativo = it.uppercase() }, label = { Text("Indicativo") }, singleLine = true)
                 OutlinedTextField(
                     escuta, { escuta = it; aplicarShift() },
                     label = { Text("Escuta (MHz)") }, singleLine = true,
@@ -108,17 +134,40 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                 Text("Shift", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SHIFTS.forEach { (s, nome) ->
-                        FilterChip(selected = shift == s, onClick = { shift = s; aplicarShift() }, label = { Text(nome) })
+                        FilterChip(selected = shift == s, onClick = { shift = s; shiftManual = true; aplicarShift() }, label = { Text(nome) })
                     }
                 }
                 OutlinedTextField(
-                    transmite, { transmite = it; shift = null },
+                    transmite, { transmite = it; shift = null; shiftManual = true },
                     label = { Text("Transmissão (MHz)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
+                run {
+                    val e = escuta.trim().replace(',', '.').toDoubleOrNull()
+                    val t = transmite.trim().replace(',', '.').toDoubleOrNull()
+                    if (e != null && t != null) {
+                        Text("Shift: ${com.pt2vhf.repetidoras.core.formatarShift(t - e)}", style = MaterialTheme.typography.bodySmall, color = TextoFraco)
+                    }
+                }
+                avisoShift?.let { Text(it, color = Amarelo, style = MaterialTheme.typography.bodySmall) }
                 Text("Modo", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MODOS.forEach { m -> FilterChip(selected = modo == m, onClick = { modo = m }, label = { Text(m) }) }
+                }
+                if (modo == "D-STAR") {
+                    // Item 35: RPT1 (módulo no 8º caractere) e RPT2 (G no 8º), calculados pelo indicativo.
+                    Text("Módulo D-STAR", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Dstar.MODULOS.forEach { m -> FilterChip(selected = modulo == m, onClick = { modulo = m; rpt1 = "" }, label = { Text(m) }) }
+                    }
+                    OutlinedTextField(
+                        rpt1.ifEmpty { Dstar.rpt1(indicativo, modulo) ?: "" }, { rpt1 = it.uppercase().take(8) },
+                        label = { Text("RPT1") }, singleLine = true,
+                    )
+                    OutlinedTextField(
+                        rpt2.ifEmpty { Dstar.rpt2(indicativo) ?: "" }, { rpt2 = it.uppercase().take(8) },
+                        label = { Text("RPT2") }, singleLine = true,
+                    )
                 }
                 if (modo == "FM") {
                     OutlinedTextField(
@@ -159,6 +208,9 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                     )
                 }
                 OutlinedTextField(obs, { obs = it }, label = { Text("Observação (aparece na repetidora)") })
+                // Item 36: contato do responsável.
+                OutlinedTextField(contato, { contato = it.take(120) }, label = { Text("Contato do responsável (e-mail ou telefone)") }, singleLine = true)
+                OutlinedTextField(contatoObs, { contatoObs = it.take(500) }, label = { Text("Observação do responsável") })
                 OutlinedTextField(comentario, { comentario = it }, label = { Text("Comentário para quem for confirmar") })
                 erro?.let { Text(it, color = Vermelho, style = MaterialTheme.typography.bodySmall) }
             }
@@ -170,6 +222,10 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                         NovaRepetidora(
                             indicativo, escuta, transmite, if (modo == "FM") tom else "", modo, cidade, uf, local,
                             satelite, potencia, altura, obs, comentario,
+                            tipo = tipo,
+                            rpt1 = rpt1.ifEmpty { Dstar.rpt1(indicativo, modulo) ?: "" },
+                            rpt2 = rpt2,
+                            contato = contato, contatoObs = contatoObs,
                         ),
                     )
                 } catch (e: IllegalArgumentException) {
