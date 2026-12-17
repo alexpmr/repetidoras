@@ -118,3 +118,14 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     banda (ex.: 2 m −0,6 MHz, 70 cm +5 MHz, conforme o segmento) e preencher a transmissão. Se o usuário escolher ou
     digitar um shift diferente do padrão, mostrar um alerta de que pode estar errado (sem bloquear o envio).
     (Alex, 17/12)
+
+### Sugestões do PP5PK na inclusão de repetidora (17/12/2026)
+34. Shift na inclusão: o "5" dos botões de shift parece alterar em kHz, não em MHz (relato do PP5PK). A intenção é
+    ±5 MHz (70 cm). Conferir no aparelho se a transmissão calculada sai errada; de todo jeito, rotular os botões com
+    a unidade ("−600 kHz", "+600 kHz", "−5 MHz", "+5 MHz", "Simplex") e mostrar o shift resultante ao lado da
+    transmissão. (Alex, 17/12)
+35. Inclusão de repetidora D-STAR: pedir também RPT1 e RPT2, necessários para configurar o rádio. RPT1 é o indicativo
+    com o módulo no 8º caractere (normalmente B, ex.: "PT2AAA B"); RPT2 é o indicativo com G no 8º caractere (gateway,
+    ex.: "PT2AAA G"). Preencher automaticamente a partir do indicativo (módulo B e G), permitir alterar o módulo
+    (A, B, C) e mostrar RPT1/RPT2 no detalhe das repetidoras D-STAR. Precisa de campo novo na base do site.
+    (Alex, 17/12)
