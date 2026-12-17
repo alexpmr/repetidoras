@@ -24,7 +24,43 @@ ENTRADA = Path(ARGS[0]) if len(ARGS) > 0 else RAIZ / "app" / "src" / "main" / "a
 SAIDA = Path(ARGS[1]) if len(ARGS) > 1 else RAIZ / "banco" / "carga_inicial.sql"
 
 COLUNAS = ["indicativo", "rx_estacao", "tx_estacao", "satelite", "potencia_w", "altura_m",
-           "altitude_m", "lat", "lon", "cidade", "uf", "modo", "tom_tx", "observacao", "situacao", "verificada_por", "verificada_em"]
+           "altitude_m", "lat", "lon", "cidade", "uf", "modo", "tom_tx", "observacao", "situacao", "verificada_por", "verificada_em",
+           "rpt1", "rpt2"]
+DSTAR = RAIZ / "data" / "dstar_rpt.csv"
+
+
+def modulos_dstar():
+    """(indicativo, escuta) -> letra do módulo D-STAR, do indicativo "PY2KAS C" do dstar.com.br."""
+    mods = {}
+    if not DSTAR.exists():
+        return mods
+    for linha in DSTAR.read_text(encoding="utf-8").splitlines():
+        if not linha.strip() or linha.startswith("#"):
+            continue
+        c = linha.split(";")
+        if len(c) < 7 or c[6] != "D":
+            continue
+        partes = c[3].split()
+        if len(partes) == 2 and len(partes[1]) == 1 and partes[1].isalpha():
+            try:
+                mods[(partes[0], round(float(c[4]), 4))] = partes[1].upper()
+            except ValueError:
+                pass
+    return mods
+
+
+def rpt(r, mods):
+    """RPT1/RPT2 de uma repetidora D-STAR (itens 35 e 38): módulo do dstar.com.br ou, sem ele, pela banda
+    (A = 23 cm, B = 70 cm, C = 2 m); RPT2 = gateway G. Indicativo completado com espaços até o 7º caractere."""
+    if "D-STAR" not in (r.get("modo") or "") or len(r["indicativo"]) > 7:
+        return None, None
+    tx = float(r["tx"])
+    mod = mods.get((r["indicativo"], round(tx, 4))) or ("C" if 144 <= tx <= 148 else "B" if 420 <= tx <= 450
+                                                       else "A" if 1240 <= tx <= 1300 else None)
+    if not mod:
+        return None, None
+    base = r["indicativo"].ljust(7)
+    return base + mod, base + "G"
 
 
 def sql(v):
@@ -171,11 +207,13 @@ def main():
         ja = {chave_rep(r) for r in anteriores()}
         reps = [r for r in reps if chave_rep(r) not in ja]
     linhas = []
+    mods = modulos_dstar()
     for r in reps:
         valores = [r["indicativo"], r["rx"], r["tx"], r.get("satelite", False), r.get("potencia"),
                    r.get("altura"), r.get("altitude"), r["lat"], r["lon"], r.get("cidade", ""), r.get("uf", ""),
                    r.get("modo"), r.get("tom"), observacao(r),
-                   "no_ar" if r.get("verificada_em") else "desconhecida", r.get("verificada_por"), r.get("verificada_em")]
+                   "no_ar" if r.get("verificada_em") else "desconhecida", r.get("verificada_por"), r.get("verificada_em"),
+                   *rpt(r, mods)]
         linhas.append("(" + ",".join(sql(v) for v in valores) + ")")
     # modo e tom: só preenche, nunca apaga o que já está no banco (pode ter vindo de usuários)
     # modo, tom e observação: só preenche, nunca apaga. Situação "no ar" só entra se a verificação
@@ -183,6 +221,8 @@ def main():
     def regra(c):
         if c == "modo":  # o FM padrão não troca um modo já conhecido no banco (pode ter vindo de usuário)
             return "modo=IF(VALUES(modo)='FM' AND modo IS NOT NULL AND modo<>'',modo,COALESCE(VALUES(modo),modo))"
+        if c in ("rpt1", "rpt2"):  # só preenche o que está vazio (pode ter vindo de usuário)
+            return f"{c}=COALESCE({c},VALUES({c}))"
         if c == "tom_tx":
             return f"{c}=COALESCE(VALUES({c}),{c})"
         if c == "observacao":  # a nota de posição aproximada sai quando a posição passa a ser a da Anatel
