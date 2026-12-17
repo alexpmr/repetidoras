@@ -36,6 +36,7 @@ import com.pt2vhf.repetidoras.core.CampoCorrecao
 import com.pt2vhf.repetidoras.core.EntradaHistorico
 import com.pt2vhf.repetidoras.core.Historico
 import com.pt2vhf.repetidoras.core.Repetidora
+import com.pt2vhf.repetidoras.core.ShiftPadrao
 import com.pt2vhf.repetidoras.core.formatarData
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.data.Api
@@ -171,6 +172,15 @@ private fun DialogoCorrecao(r: Repetidora, onFechar: () -> Unit, onEnviar: (Camp
                     modifier = Modifier.fillMaxWidth(),
                     maxLines = 3,
                 )
+                // Item 33: avisa quando a correção deixa o shift fora do padrão da faixa.
+                val v = valor.trim().replace(',', '.').toDoubleOrNull()
+                val aviso = when {
+                    v == null -> null
+                    campo == CampoCorrecao.ESCUTA -> ShiftPadrao.aviso(v, r.transmite)
+                    campo == CampoCorrecao.TRANSMITE -> ShiftPadrao.aviso(r.escuta, v)
+                    else -> null
+                }
+                aviso?.let { Text(it, color = Amarelo, style = MaterialTheme.typography.bodySmall) }
                 erro?.let { Text(it, color = Vermelho) }
             }
         },

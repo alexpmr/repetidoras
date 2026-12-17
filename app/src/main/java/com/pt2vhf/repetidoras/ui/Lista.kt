@@ -235,7 +235,7 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (favorita) Text("★ ", color = Amarelo, style = MaterialTheme.typography.titleMedium)
+                    if (favorita) Text("♥ ", color = Vermelho, style = MaterialTheme.typography.titleMedium)
                     SinalSelo(r.confianca.selo)
                     Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
@@ -260,13 +260,18 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
                     color = Amarelo,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    "${rep.cidade} – ${rep.uf}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Item 32: estrelas de 1 a 5, para ver a confiança de relance.
+                    Estrelinhas(r.estrelas)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "${rep.cidade} – ${rep.uf}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (r.distanciaKm != null && r.rumoGraus != null) {
                 Column(horizontalAlignment = Alignment.End) {
@@ -280,6 +285,16 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
             }
         }
     }
+}
+
+/** Item 32: [n] estrelas amarelas cheias de 5. */
+@Composable
+fun Estrelinhas(n: Int, grande: Boolean = false) {
+    Text(
+        "★".repeat(n.coerceIn(0, 5)) + "☆".repeat(5 - n.coerceIn(0, 5)),
+        color = Amarelo,
+        style = if (grande) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
+    )
 }
 
 @Composable
