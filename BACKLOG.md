@@ -134,3 +134,6 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     detalhe com toque para ligar ou mandar e-mail. Precisa de campos novos na base do site. Por ser dado pessoal,
     mostrar só para quem entrou no app (não no site público) e só o que o responsável ou quem incluiu informou.
     (Alex, 17/12)
+37. Tipo da estação na inclusão: "Repetidora" (padrão) ou "Hotspot" (ponto de acesso de pequeno alcance, ex.: MMDVM
+    pessoal, não uma repetidora propriamente dita). Mostrar um selo "Hotspot" na lista e no detalhe e um filtro para
+    mostrar ou esconder hotspots. Precisa de campo novo na base do site. (Alex, 17/12)
