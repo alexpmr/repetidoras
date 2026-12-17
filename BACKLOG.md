@@ -137,3 +137,5 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 37. Tipo da estação na inclusão: "Repetidora" (padrão) ou "Hotspot" (ponto de acesso de pequeno alcance, ex.: MMDVM
     pessoal, não uma repetidora propriamente dita). Mostrar um selo "Hotspot" na lista e no detalhe e um filtro para
     mostrar ou esconder hotspots. Precisa de campo novo na base do site. (Alex, 17/12)
+    - O tipo é independente do modo: um hotspot pode ser D-STAR, DMR, C4FM etc. (e FM), com os mesmos campos de modo
+      e o filtro de modo valendo para ele. (Alex, 17/12)
