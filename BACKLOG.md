@@ -148,3 +148,6 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     saída do Ato Anatel 926/2024, as mesmas que o site já valida; ver faixas-repetidoras-anatel.md na memória do
     projeto): só aceitar shift + ou − compatível com a subfaixa, ou simplex. Simplex só como hotspot, com o modo
     digital obrigatório (D-STAR, DMR ou C4FM). Mostrar o motivo quando recusar. (Alex, 17/12)
+41. Estrelas (item 32): mostrar só as estrelas cheias, sem as vazias (3 estrelas = "★★★", não "★★★☆☆"). (Alex, 17/12)
+42. Bússola do detalhe igual à do app Sonde Finder (do Alex): mesma agulha e mesmo desenho do mostrador, com a
+    distância. Pegar o modelo no repositório do Sonde Finder. (Alex, 17/12)
