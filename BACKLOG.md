@@ -129,3 +129,8 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     ex.: "PT2AAA G"). Preencher automaticamente a partir do indicativo (módulo B e G), permitir alterar o módulo
     (A, B, C) e mostrar RPT1/RPT2 no detalhe das repetidoras D-STAR. Precisa de campo novo na base do site.
     (Alex, 17/12)
+36. Contato do responsável pela repetidora: campo de e-mail ou telefone, mais uma observação livre do responsável
+    (ex.: horário, clube, como reportar problema). Pedir na inclusão e permitir sugerir por correção; mostrar no
+    detalhe com toque para ligar ou mandar e-mail. Precisa de campos novos na base do site. Por ser dado pessoal,
+    mostrar só para quem entrou no app (não no site público) e só o que o responsável ou quem incluiu informou.
+    (Alex, 17/12)
