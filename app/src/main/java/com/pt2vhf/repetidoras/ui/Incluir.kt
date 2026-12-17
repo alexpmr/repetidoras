@@ -41,6 +41,7 @@ import com.pt2vhf.repetidoras.core.MODOS
 import com.pt2vhf.repetidoras.core.NovaRepetidora
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
+import com.pt2vhf.repetidoras.core.ShiftPadrao
 import com.pt2vhf.repetidoras.core.formatarData
 import com.pt2vhf.repetidoras.core.formatarMhz
 import com.pt2vhf.repetidoras.data.Api
@@ -70,6 +71,7 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
     var escuta by remember { mutableStateOf("") }
     var transmite by remember { mutableStateOf("") }
     var shift by remember { mutableStateOf<Double?>(null) }
+    var shiftManual by remember { mutableStateOf(false) } // escolhido pelo usuário (chip)
     var tom by remember { mutableStateOf("") }
     var modo by remember { mutableStateOf("FM") }
     var cidade by remember { mutableStateOf(modelo?.cidade ?: "") }
@@ -83,7 +85,18 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
     var obs by remember { mutableStateOf("") }
     var comentario by remember { mutableStateOf("") }
 
-    fun aplicarShift() { shift?.let { s -> Inclusao.comShift(escuta, s)?.let { transmite = it } } }
+    // Item 33: sem shift escolhido, usa o padrão da faixa; com shift escolhido, aplica-o.
+    fun aplicarShift() {
+        val e = escuta.trim().replace(',', '.').toDoubleOrNull() ?: return
+        val s = if (shiftManual) shift ?: return
+        else (ShiftPadrao.de(e) ?: return).also { p -> shift = p.takeIf { q -> SHIFTS.any { it.first == q } } }
+        Inclusao.comShift(escuta, s)?.let { transmite = it }
+    }
+    val avisoShift = run {
+        val e = escuta.trim().replace(',', '.').toDoubleOrNull()
+        val t = transmite.trim().replace(',', '.').toDoubleOrNull()
+        if (e != null && t != null) ShiftPadrao.aviso(e, t) else null
+    }
 
     comLogin.Dialogo()
     AlertDialog(
@@ -108,14 +121,15 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                 Text("Shift", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     SHIFTS.forEach { (s, nome) ->
-                        FilterChip(selected = shift == s, onClick = { shift = s; aplicarShift() }, label = { Text(nome) })
+                        FilterChip(selected = shift == s, onClick = { shift = s; shiftManual = true; aplicarShift() }, label = { Text(nome) })
                     }
                 }
                 OutlinedTextField(
-                    transmite, { transmite = it; shift = null },
+                    transmite, { transmite = it; shift = null; shiftManual = true },
                     label = { Text("Transmissão (MHz)") }, singleLine = true,
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
+                avisoShift?.let { Text(it, color = Amarelo, style = MaterialTheme.typography.bodySmall) }
                 Text("Modo", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     MODOS.forEach { m -> FilterChip(selected = modo == m, onClick = { modo = m }, label = { Text(m) }) }

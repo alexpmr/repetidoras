@@ -107,6 +107,37 @@ enum class Banda(val nome: String, val minMhz: Double, val maxMhz: Double) {
     }
 }
 
+/**
+ * Item 33: shift padrão (MHz, transmissão − escuta) pela frequência de escuta, conforme o costume das repetidoras
+ * do Brasil (contado na base). Null onde não há padrão claro.
+ */
+object ShiftPadrao {
+    fun de(escuta: Double): Double? = when {
+        escuta in 29.5..29.7 -> -0.1
+        escuta in 50.0..54.0 -> -1.6
+        escuta in 144.0..144.999 -> 0.6
+        escuta in 145.0..145.499 -> -0.6
+        escuta in 145.5..145.999 -> 0.0
+        escuta in 146.0..146.499 -> 0.6
+        escuta in 146.5..146.999 -> -0.6
+        escuta in 147.0..147.499 -> 0.6
+        escuta in 147.5..148.0 -> -0.6
+        escuta in 219.0..225.0 -> -1.6
+        escuta in 420.0..435.999 -> 5.0
+        escuta in 436.0..437.999 -> 0.0
+        escuta in 438.0..450.0 -> -5.0
+        escuta in 1240.0..1300.0 -> -12.0
+        else -> null
+    }
+
+    /** Aviso quando o shift difere do padrão; null se confere ou não há padrão. */
+    fun aviso(escuta: Double, transmite: Double): String? {
+        val p = de(escuta) ?: return null
+        if (kotlin.math.abs((transmite - escuta) - p) < 0.0015) return null
+        return "Atenção: o shift comum nessa frequência é ${formatarShift(p)}. Confira se a transmissão está certa."
+    }
+}
+
 fun formatarMhz(mhz: Double): String = String.format(java.util.Locale.ROOT, "%.4f", mhz).let {
     // 147.3600 -> 147.360; 434.0250 -> 434.025; mantém ao menos 3 casas
     if (it.endsWith("0")) it.dropLast(1) else it

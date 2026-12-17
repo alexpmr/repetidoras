@@ -33,6 +33,8 @@ data class Resultado(
     val distanciaKm: Double?,
     val rumoGraus: Double?,
     val confianca: Confianca = Confianca(Selo.NUNCA_AFERIDA),
+    /** Item 32: de 1 a 5. */
+    val estrelas: Int = 2,
 )
 
 fun semAcento(s: String): String =
@@ -75,12 +77,14 @@ fun filtrar(
             }
         }
         .map { (r, c) ->
-            if (posicao == null) Resultado(r, null, null, c)
+            val estrelas = Estrelas.de(r, agora)
+            if (posicao == null) Resultado(r, null, null, c, estrelas)
             else Resultado(
                 r,
                 Geo.distanciaKm(posicao.lat, posicao.lon, r.lat, r.lon),
                 Geo.rumoGraus(posicao.lat, posicao.lon, r.lat, r.lon),
                 c,
+                estrelas,
             )
         }
         .filter { filtro.raioKm == null || it.distanciaKm == null || it.distanciaKm <= filtro.raioKm }

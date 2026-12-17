@@ -108,13 +108,13 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 31. [feito na 0.11.1] Mostrar a distância até a repetidora na tela da bússola (detalhe), não só na lista. (Alex, 16/12)
 Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a produção ser aprovada; depois pediu a
 0.11.0 com os itens 29 e 30 por causa da direção invertida.
-32. De 1 a 5 estrelas amarelas em cada repetidora (lista e detalhe), para ver a confiança de relance. (Alex, 17/12)
-    Proposta de cálculo, a confirmar com o Alex, a partir do selo do item 20: 1 = provavelmente fora ou licença
+32. [feito na 0.12.0] De 1 a 5 estrelas amarelas em cada repetidora (lista e detalhe), para ver a confiança de relance. (Alex, 17/12)
+    Cálculo aprovado pelo Alex (17/12), a partir do selo do item 20: 1 = provavelmente fora ou licença
     vencida; 2 = nunca aferida; 3 = sem confirmação recente; 4 = confirmada por 1 colega; 5 = confirmada por 2 ou
     mais colegas nos últimos 30 dias, sem divergência.
     - Considerar também a situação da licença na Anatel (licenca_validade): em dia soma; vencida tira estrelas
       conforme o atraso (ex.: vencida há até 30 dias perde 1, há mais de 1 ano fica com 1 estrela). (Alex, 17/12)
-33. Na inclusão (item 25) e na sugestão de correção de frequência, ao informar a escuta, já sugerir o shift padrão da
+33. [feito na 0.12.0] Na inclusão (item 25) e na sugestão de correção de frequência, ao informar a escuta, já sugerir o shift padrão da
     banda (ex.: 2 m −0,6 MHz, 70 cm +5 MHz, conforme o segmento) e preencher a transmissão. Se o usuário escolher ou
     digitar um shift diferente do padrão, mostrar um alerta de que pode estar errado (sem bloquear o envio).
     (Alex, 17/12)
