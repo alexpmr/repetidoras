@@ -151,3 +151,6 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 41. Estrelas (item 32): mostrar só as estrelas cheias, sem as vazias (3 estrelas = "★★★", não "★★★☆☆"). (Alex, 17/12)
 42. Bússola do detalhe igual à do app Sonde Finder (do Alex): mesma agulha e mesmo desenho do mostrador, com a
     distância. Pegar o modelo no repositório do Sonde Finder. (Alex, 17/12)
+43. Filtro de hotspot (item 37): trocar o botão "Sem hotspots" por "Hotspot", ao lado do C4FM na linha dos modos;
+    ligado, mostra só os hotspots. Em cada repetidora que for hotspot, o selo "Hotspot" aparece junto dos selos de
+    modo (D-STAR, DMR…), no mesmo estilo. (Alex, 17/12)
