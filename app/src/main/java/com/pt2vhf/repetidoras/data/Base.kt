@@ -63,7 +63,7 @@ class Base(private val contexto: Context) {
 
     companion object {
         /** Formato da cópia salva: 2 = com licença e aferições (0.8.0). O endereço (0.10.0) chega pelo incremental. */
-        const val VERSAO = 2
+        const val VERSAO = 3 // 3: responsavel e fistel (18/12), força uma sincronização completa
     }
 
     private fun salvar(lista: List<Repetidora>, agora: String?) {
