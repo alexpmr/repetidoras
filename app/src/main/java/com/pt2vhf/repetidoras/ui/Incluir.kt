@@ -239,7 +239,7 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                 }
                 OutlinedTextField(obs, { obs = it }, label = { Text("Observação (aparece na repetidora)") })
                 // Item 47: indicativo do responsável (opcional), antes do contato.
-                OutlinedTextField(responsavel, { responsavel = it.uppercase().take(12) }, label = { Text("Responsável (indicativo, opcional)") }, singleLine = true)
+                OutlinedTextField(responsavel, { responsavel = it.take(200) }, label = { Text("Responsável (nome ou indicativo, opcional)") }, singleLine = true)
                 // Item 36: contato do responsável.
                 OutlinedTextField(contato, { contato = it.take(120) }, label = { Text("Contato do responsável (e-mail ou telefone)") }, singleLine = true)
                 OutlinedTextField(contatoObs, { contatoObs = it.take(500) }, label = { Text("Observação do responsável") })

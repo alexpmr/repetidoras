@@ -93,7 +93,7 @@ object Inclusao {
                 r2?.let { put("rpt2", it) }
             }
             n.responsavel.trim().ifBlank { null }?.let {
-                put("responsavel", requireNotNull(Indicativo.normalizar(it)) { "Indicativo do responsável inválido." })
+                put("responsavel", Responsavel.validar(it))
             }
             n.contato.trim().ifBlank { null }?.let { put("contato", Contato.validar(it)) }
             n.contatoObs.trim().ifBlank { null }?.let { put("contato_obs", it.take(500)) }

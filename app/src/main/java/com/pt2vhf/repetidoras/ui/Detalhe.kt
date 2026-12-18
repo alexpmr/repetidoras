@@ -176,12 +176,18 @@ fun TelaDetalhe(
             }
 
             // Item 36: contato do responsável, com toque para ligar ou mandar e-mail.
-            if (r.responsavel != null || r.contato != null || r.contatoObs != null) {
+            if (r.responsavel != null || r.fistel != null || r.contato != null || r.contatoObs != null) {
                 Card(colors = CardDefaults.cardColors(containerColor = Cartao)) {
                     Column(Modifier.fillMaxWidth().padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
                         Text("Responsável", fontWeight = FontWeight.Bold)
                         // Item 47: indicativo do responsável; toque abre a consulta do radioamador.
-                        r.responsavel?.let { ind -> TextButton(onClick = { fichaResp = ind }) { Text(ind, fontFamily = FontFamily.Monospace) } }
+                        r.responsavel?.let { nome ->
+                            val ind = com.pt2vhf.repetidoras.core.Responsavel.indicativo(nome)
+                            if (ind != null) TextButton(onClick = { fichaResp = ind }) { Text(ind, fontFamily = FontFamily.Monospace) }
+                            else Text(nome, style = MaterialTheme.typography.bodyLarge)
+                        }
+                        // Item 55: número Fistel da Anatel.
+                        r.fistel?.let { Text("Fistel: $it", fontFamily = FontFamily.Monospace, color = TextoFraco) }
                         r.contato?.let { c ->
                             val email = com.pt2vhf.repetidoras.core.Contato.eEmail(c)
                             val tel = com.pt2vhf.repetidoras.core.Contato.telefone(c)

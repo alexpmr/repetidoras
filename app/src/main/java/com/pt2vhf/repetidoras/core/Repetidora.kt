@@ -51,8 +51,10 @@ data class Repetidora(
     /** Item 36: contato do responsável (e-mail ou telefone) e observação livre dele. */
     val contato: String? = null,
     val contatoObs: String? = null,
-    /** Item 47: indicativo do radioamador responsável (opcional). */
+    /** Itens 47 e 55: responsável (nome do titular na Anatel, ou indicativo), opcional. */
     val responsavel: String? = null,
+    /** Item 55: número Fistel da estação na Anatel (só leitura). */
+    val fistel: String? = null,
     /** Item 37: "repetidora" (padrão) ou "hotspot". */
     val tipo: String? = null,
 ) {
@@ -212,6 +214,18 @@ object ShiftPadrao {
     }
 }
 
+/** Item 55: responsável é o nome do titular (como na Anatel) ou um indicativo; até 200 caracteres. */
+object Responsavel {
+    fun validar(s: String): String {
+        val t = s.trim().replace(Regex("\\s+"), " ")
+        require(t.length in 2..200) { "Responsável: nome ou indicativo, até 200 caracteres." }
+        return if (' ' !in t) Indicativo.normalizar(t) ?: t else t
+    }
+
+    /** O indicativo, quando o responsável é um indicativo (para abrir a consulta). */
+    fun indicativo(s: String?): String? = s?.takeIf { ' ' !in it.trim() }?.let { Indicativo.normalizar(it) }
+}
+
 /** Item 35: RPT1/RPT2 do D-STAR, sempre com 8 caracteres e o módulo (ou G) no 8º. */
 object Dstar {
     val MODULOS = listOf("A", "B", "C")
@@ -318,6 +332,7 @@ object BaseRepetidoras {
             contato = texto(o, "contato"),
             contatoObs = texto(o, "contato_obs"),
             responsavel = texto(o, "responsavel"),
+            fistel = texto(o, "fistel"),
             tipo = texto(o, "tipo"),
             afericoes = o.optJSONArray("afericoes")?.let { a ->
                 (0 until a.length()).mapNotNull { i ->
@@ -345,7 +360,7 @@ object BaseRepetidoras {
         put("rpt1", r.rpt1 ?: JSONObject.NULL); put("rpt2", r.rpt2 ?: JSONObject.NULL)
         put("contato", r.contato ?: JSONObject.NULL); put("contato_obs", r.contatoObs ?: JSONObject.NULL)
         put("tipo", r.tipo ?: JSONObject.NULL)
-        put("responsavel", r.responsavel ?: JSONObject.NULL)
+        put("responsavel", r.responsavel ?: JSONObject.NULL); put("fistel", r.fistel ?: JSONObject.NULL)
         put("afericoes", JSONArray().apply {
             r.afericoes.forEach { put(JSONObject().put("indicativo", it.indicativo).put("resultado", if (it.noAr) "no_ar" else "fora_do_ar").put("em", it.em)) }
         })
