@@ -76,7 +76,8 @@ CREATE TABLE IF NOT EXISTS repetidoras (
   rpt2             CHAR(8)      NULL COMMENT 'D-STAR: gateway, ex. "PT2AAA G"',
   contato          VARCHAR(120) NULL COMMENT 'e-mail ou telefone do responsável: só para quem entrou no app (item 36)',
   contato_obs      VARCHAR(500) NULL COMMENT 'observação livre do responsável',
-  responsavel      VARCHAR(12) NULL COMMENT 'indicativo do responsável (opcional; PT2VHF-Site PR 135)',
+  responsavel      VARCHAR(200) NULL COMMENT 'nome do titular na Anatel ou indicativo do responsável (só com login)',
+  fistel           VARCHAR(20)  NULL COMMENT 'Fistel do titular na Anatel (só leitura, só com login)',
   fora_padrao      VARCHAR(20)  NULL COMMENT 'NULL não verificada, ok, descartada ou fora/simplex/invertida/deslocamento',
   fora_padrao_motivo VARCHAR(200) NULL,
   -- Um indicativo pode ter várias estações (outras bandas, ou a mesma frequência em outra cidade).

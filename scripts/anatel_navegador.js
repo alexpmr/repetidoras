@@ -109,6 +109,17 @@
     '    AND a.indicativo = r.indicativo AND a.uf_estacao = r.uf ' +
     '    ORDER BY a.frequencias LIKE CONCAT(\'%\', FORMAT(r.tx_estacao, 3, \'de_DE\'), \' %\') DESC, a.validade IS NULL, a.validade DESC LIMIT 1) ' +
     'WHERE r.removida = 0; ',
+    // responsável (nome do titular) e Fistel: mesmo texto de banco/anatel_responsavel.sql (Alex, 18/12/2026)
+    'DROP TEMPORARY TABLE IF EXISTS tmp_resp;',
+    'CREATE TEMPORARY TABLE tmp_resp AS SELECT r.id, (SELECT CONCAT(a.fistel, \'|\', a.nome_entidade) FROM anatel_radioamador a ' +
+    '  WHERE a.indicativo = r.indicativo ORDER BY a.tipo_estacao = \'Repetidora\' DESC, a.uf_estacao = r.uf DESC, ' +
+    '  a.frequencias LIKE CONCAT(\'%\', FORMAT(r.tx_estacao, 3, \'de_DE\'), \' %\') DESC, a.validade IS NULL, a.validade DESC LIMIT 1) AS fn ' +
+    'FROM repetidoras r;',
+    'UPDATE repetidoras r JOIN tmp_resp x ON x.id = r.id AND x.fn IS NOT NULL SET ' +
+    '  r.responsavel = IF(r.responsavel IS NULL OR r.responsavel = \'\' OR NOT (r.fistel <=> SUBSTRING_INDEX(x.fn, \'|\', 1)), ' +
+    '    SUBSTRING(x.fn, LOCATE(\'|\', x.fn) + 1), r.responsavel), ' +
+    '  r.fistel = SUBSTRING_INDEX(x.fn, \'|\', 1);',
+    'DROP TEMPORARY TABLE tmp_resp;',
     'COMMIT;');
   window.__sql = partes.join('\n') + '\n';
   if (!document.getElementById('__abrir')) {

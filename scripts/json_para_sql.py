@@ -286,9 +286,11 @@ def main():
                   "FROM repetidoras r WHERE NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);")
     if not completa:
         partes += afericoes_labre()
-    licencas = RAIZ / "banco" / "anatel_licencas.sql"
-    if licencas.exists():  # validade e data da licença da Anatel (itens 18 e 19)
-        partes.append("\n".join(l for l in licencas.read_text(encoding="utf-8").splitlines() if not l.startswith("--")))
+    # validade e data da licença da Anatel (itens 18 e 19); responsável e Fistel do titular (Alex, 18/12/2026)
+    for nome in ("anatel_licencas.sql", "anatel_responsavel.sql"):
+        arq = RAIZ / "banco" / nome
+        if arq.exists():
+            partes.append("\n".join(l for l in arq.read_text(encoding="utf-8").splitlines() if not l.startswith("--")))
     partes.append("COMMIT;")
     SAIDA.parent.mkdir(parents=True, exist_ok=True)
     SAIDA.write_text("\n".join(partes) + "\n", encoding="utf-8")
