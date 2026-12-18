@@ -1,0 +1,113 @@
+# Decisões do Alex (16/12) sobre as divergências com a Anatel. tx/cidade = registro nosso; incluir = nova repetidora da Anatel, posição no centro da cidade (IBGE)
+acao;indicativo;tx;cidade;uf;novo_tx;novo_rx;nova_cidade;lat;lon;novo_tom
+cidade;PY1DCC;147.36;Teresópolis;RJ;;;São Gonçalo;;
+cidade;PY1MRF;145.33;Rio de Janeiro;RJ;;;Saquarema;;
+cidade;PY1SPA;439.875;São Pedro da Aldeia;RJ;;;Macaé;;
+cidade;PY1TRS;147.24;Três Rios;RJ;;;Paraíba do Sul;;
+cidade;PY1UHF;439.025;Mimoso do Sul;ES;;;Bom Jesus do Norte;;
+cidade;PY2APU;439.7;Mairiporã;SP;;;Santa Isabel;;
+cidade;PY2APU;147.03;Bertioga;SP;;;Taubaté;;
+cidade;PY2KBC;146.93;Amparo;SP;;;Jaguariúna;;
+cidade;PY2KDD;145.43;Jaboticabal;SP;;;Monte Alto;;
+cidade;PY2KDO;147.33;Jundiaí;SP;;;Vinhedo;;
+cidade;PY2KEP;439.875;Nazaré Paulista;SP;;;Guarulhos;;
+cidade;PY2KJP;439.675;Cabreúva;SP;;;Atibaia;;
+cidade;PY2KJP;224.22;Cabreúva;SP;;;Atibaia;;
+cidade;PY2KLW;439.325;Indaiatuba;SP;;;Louveira;;
+cidade;PY2KMK;439.75;Itu;SP;;;Cabreúva;;
+cidade;PY2KMK;146.97;Itu;SP;;;Cabreúva;;
+cidade;PY2KPE;439.925;São Paulo;SP;;;Caieiras;;
+cidade;PY2KPE;439.65;São Paulo;SP;;;Caieiras;;
+cidade;PY2KPE;147.12;São Paulo;SP;;;Caieiras;;
+cidade;PY2KPG;147.03;Guapiaçu;SP;;;Cedral;;
+incluir;PP5RAV;146.71;Rio do Sul;SC;146.71;146.11;Barra Velha;-26.637;-48.6933
+cidade;PY2RCA;439.15;Peruíbe;SP;;;Itanhaém;;
+cidade;PY2RCA;145.23;Peruíbe;SP;;;São Vicente;;
+cidade;PY3HL;147.15;Cangucu;RS;;;Gravataí;;
+cidade;PY3SAU;147.36;Santo Augusto;RS;;;Palmeira das Missões;;
+cidade;PY3TCP;146.69;Flores da Cunha;RS;;;Caxias do Sul;;
+cidade;PY3UHF;439.975;Candelária;RS;;;Caçapava do Sul;;
+cidade;PY5FCO;147.33;Francisco Beltrão;PR;;;Marmeleiro;;
+cidade;PY5MEL;146.75;Nova Esperança do Sudoeste;PR;;;Marmeleiro;;
+cidade;PY7AZ;146.89;São Lourenço da Mata;PE;;;Camaragibe;;
+cidade;PY9REC;145.41;Chapada dos Guimarães;MT;;;Cáceres;;
+cidade;PP5TUB;439.45;Tubarão;SC;;;Gravatal;;
+cidade;PY9REJ;145.27;Poconé;MT;;;Campo Novo do Parecis;;
+cidade;PR7JAS;146.91;Solânea;PB;;;Pirpirituba;;
+cidade;PT7KP;145.33;Fortaleza;CE;;;Guaramiranga;;
+cidade;PT7ORO;439.65;Orós;CE;;;Iguatu;;
+cidade;PY1ABL;147.18;Três Rios;RJ;;;Paraty;;
+remover;PY2APU;439.575;São Paulo;SP;;;;;
+remover;PY2APU;439.7;Limeira;SP;;;;;
+remover;PY2KCT;439.875;Rio Claro;SP;;;;;
+remover;PY2KDY;439.0;Itapeva;SP;;;;;
+remover;PY5BBS;439.5;Carambeí;PR;;;;;
+remover;PY2KAR;146.67;Brodowski;SP;;;;;
+frequencia;PP5BJS;146.96;Bom Jd da Serra;SC;146.96;146.09;Bom Jardim da Serra;;
+incluir;PT7SO;146.39;Forquilha;CE;146.65;146.05;Santa Quitéria;-4.32608;-40.1523
+frequencia;PY2KPE;1287.0;São Paulo;SP;1287.6;1275.6;Caieiras;;
+incluir;PY2LAR;146.61;São Paulo;SP;147.33;147.93;Mairiporã;-23.3171;-46.5897
+incluir;PY3HY;439.9;Vila Nova do Sul;RS;439.05;434.05;Torres;-29.3334;-49.7333
+incluir;PY4RFY;439.0;Pará de Minas;MG;439.075;434.075;Itaúna;-20.0818;-44.5801
+incluir;PP5GJC;146.95;Tubarão;SC;147.27;147.87;Gravatal;-28.3208;-49.0427
+incluir;PP5MAR;147.06;Mirim Doce;SC;147.15;147.75;Rio do Sul;-27.2156;-49.643
+frequencia;PR7BI;147.09;Patos;PB;145.37;144.77;Patos;;
+incluir;PS7QQ;147.21;João Câmara;RN;146.67;146.07;Caraúbas;-5.78387;-37.5586
+frequencia;PS8RCC;144.84;Teresina;PI;145.45;144.35;Teresina;;
+frequencia;PT7RMF;439.95;Maranguape;CE;439.95;434.85;Maranguape;;
+incluir;PT7RNP;439.5;Fortaleza;CE;439.925;434.925;Quixadá;-4.9663;-39.0155
+incluir;PT7RPX;146.61;Fortaleza;CE;146.61;146.1;Tauá;-5.98585;-40.2968
+posicao;PY4RRI;147.03;Ouro Preto;MG;;;;-20.419722;-43.502778
+posicao;PY2KAW;146.89;Araras;SP;;;;-22.309992;-47.421383
+posicao;PY2KAW;439.275;Araras;SP;;;;-22.309992;-47.421383
+tom;PY4RSP;147.36;Caeté;MG;;;;;;77.0
+tom;PY4RMN;147.36;Caeté;MG;;;;;;77.0
+tom;PY4RPX;439.95;Caeté;MG;;;;;;82.5
+tom;PY4REP;146.75;Divinópolis;MG;;;;;;82.5
+tom;PY4RLD;439.75;Onça de Pitangui;MG;;;;;;82.5
+tom;PY4RHW;146.61;Itaúna;MG;;;;;;77.0
+tom;PY4RTM;146.61;Itaúna;MG;;;;;;77.0
+tom;PY4RFY;439.075;Itaúna;MG;;;;;;77.0
+tom;PY4RWI;439.075;Itaúna;MG;;;;;;77.0
+tom;PY4MON;146.83;João Monlevade;MG;;;;;;233.6
+tom;PY4RPW;147.12;Belo Horizonte;MG;;;;;;82.5
+tom;PY4RSE;147.27;Mateus Leme;MG;;;;;;82.5
+tom;PY4FYR;145.23;Onça de Pitangui;MG;;;;;;100.0
+tom;PY4FYP;439.975;Onça de Pitangui;MG;;;;;;100.0
+tom;PY4RBG;146.65;Ouro Preto;MG;;;;;;82.5
+tom;PY4RPK;145.43;Guapé;MG;;;;;;77.0
+tom;PY4RDL;147.03;Paraguaçu;MG;;;;;;88.5
+tom;PY4RPI;147.38;Piumhi;MG;;;;;;82.5
+tom;PY4RPO;147.06;Araxá;MG;;;;;;88.5
+tom;PY4AGC;439.525;Uberaba;MG;;;;;;100.0
+tom;PY4RUL;145.35;Uberlândia;MG;;;;;;91.5
+tom;PY4RDM;146.91;Santo Antônio do Itambé;MG;;;;;;82.5
+tom;PY4RCA;146.71;Caratinga;MG;;;;;;85.4
+tom;PY4AAW;147.24;Santana do Paraíso;MG;;;;;;225.7
+tom;PY4RCC;145.27;Carangola;MG;;;;;;82.5
+tom;PY4RPN;147.39;Ponte Nova;MG;;;;;;82.5
+tom;PP1CDI;147.36;Vargem Alta;ES;;;;;;88.5
+tom;PP2RDB;147.18;Caldas Novas;GO;;;;;;67.0
+tom;PY2ASO;439.175;Espírito Santo do Pinhal;SP;;;;;;88.5
+tom;PY2ASO;223.9;Espírito Santo do Pinhal;SP;;;;;;88.5
+tom;PY2KGV;145.31;Joanópolis;SP;;;;;;103.5
+tom;PY6CG;146.91;Porto Seguro;BA;;;;;;88.5
+tom;PY6PS;146.97;Porto Seguro;BA;;;;;;88.5
+tom;PP1CG;146.87;Santa Maria de Jetibá;ES;;;;;;88.5
+tom;PY2KPD;146.97;São José do Rio Pardo;SP;;;;;;91.5
+tom;PY2KAP;146.77;Taubaté;SP;;;;;;88.5
+tom;PY2KAP;439.95;Taubaté;SP;;;;;;77.0
+tom;PY6RVC;146.93;Vitória da Conquista;BA;;;;;;250.3
+frequencia;PT7EDM;147.0;Limoeiro do Norte;CE;145.21;144.61;Limoeiro do Norte;;;
+frequencia;PT7LOB;439.85;Fortaleza;CE;439.95;434.95;Fortaleza;;;
+frequencia;PT7NRK;145.43;Viçosa do Ceará;CE;145.31;144.71;Viçosa do Ceará;;;
+frequencia;PT7SAL;147.21;Itaiçaba;CE;145.23;144.63;Itaiçaba;;;
+tom;PP2RX;145.23;Senador Canedo;GO;;;;;;100.0
+frequencia;PY4REG;439.25;Camanducaia;MG;439.25;438.65;Camanducaia;;;
+frequencia;PY5DVZ;147.36;Dois Vizinhos;PR;147.21;147.81;Dois Vizinhos;;;
+frequencia;PY3RCP;145.49;Canguçu;RS;145.47;144.87;Canguçu;;;
+frequencia;PP5ROL;439.6;Rio do Sul;SC;439.3;434.3;Rio do Sul;;;
+frequencia;PP5VHF;439.2;Blumenau;SC;439.1;434.1;Blumenau;;;
+frequencia;PY2FEJ;147.3;São José do Rio Preto;SP;147.39;147.99;São José do Rio Preto;;;
+frequencia;PY2KDL;439.3;Botucatu;SP;439.4;434.4;Botucatu;;;
+tom;PY2KSC;145.27;Cabreúva;SP;;;;;;82.5

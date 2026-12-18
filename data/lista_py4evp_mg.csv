@@ -1,0 +1,39 @@
+indicativo;uf;base_tx;base_rx;base_cidade;fonte_tx;fonte_rx;fonte_cidade;base_tom;fonte_tom;fonte;km;opcoes;grupo;ref
+PY4RSP;MG;147.36;147.96;Caeté;147.36;147.96;CAETÉ (Serra da Piedade ) [CVU-BH];;77.0;lista PY4EVP MG ago/26;0;Deixar como está|Usar o subtom da lista;subtom;Caeté
+PY4RMN;MG;147.36;147.96;Caeté;147.36;147.96;CAETÉ (Serra da Piedade ) [CVU-BH];;77.0;lista PY4EVP MG ago/26;7;Deixar como está|Usar o subtom da lista;subtom;Caeté
+PY4RPX;MG;439.95;434.95;Caeté;439.95;434.95;CAETÉ (Serra da Piedade ) [CVU-BH];;82.5;lista PY4EVP MG ago/26;7;Deixar como está|Usar o subtom da lista;subtom;Caeté
+PY4REP;MG;146.75;146.15;Divinópolis;146.75;146.15;DIVINÓPOLIS (Serra Calçada );;82.5;lista PY4EVP MG ago/26;1;Deixar como está|Usar o subtom da lista;subtom;Divinópolis
+PY4RLD;MG;439.75;434.75;Onça de Pitangui;439.75;434.75;DIVINÓPOLIS;;82.5;lista PY4EVP MG ago/26;53;Deixar como está|Usar o subtom da lista;subtom;Divinópolis
+PY4RHW;MG;146.61;146.01;Itaúna;146.61;146.01;ITAÚNA;;77.0;lista PY4EVP MG ago/26;0;Deixar como está|Usar o subtom da lista;subtom;Itaúna
+PY4RTM;MG;146.61;146.01;Itaúna;146.61;146.01;ITAÚNA;;77.0;lista PY4EVP MG ago/26;3;Deixar como está|Usar o subtom da lista;subtom;Itaúna
+PY4RFY;MG;439.075;434.075;Itaúna;439.075;434.075;ITAÚNA;;77.0;lista PY4EVP MG ago/26;0;Deixar como está|Usar o subtom da lista;subtom;Itaúna
+PY4RWI;MG;439.075;434.075;Itaúna;439.075;434.075;ITAÚNA;;77.0;lista PY4EVP MG ago/26;0;Deixar como está|Usar o subtom da lista;subtom;Itaúna
+PY4MON;MG;146.83;146.23;João Monlevade;146.83;146.23;JOÃO MONLEVADE (* ST em TX e RX);;233.6;lista PY4EVP MG ago/26;7;Deixar como está|Usar o subtom da lista;subtom;João Monlevade
+PY4RPW;MG;147.12;147.72;Belo Horizonte;147.12;147.72;NOVA LIMA;;82.5;lista PY4EVP MG ago/26;22;Deixar como está|Usar o subtom da lista;subtom;Nova Lima
+PY4RSE;MG;147.27;147.87;Mateus Leme;147.27;147.87;MATEUS LEME;;82.5;lista PY4EVP MG ago/26;3;Deixar como está|Usar o subtom da lista;subtom;Mateus Leme
+PY4FYR;MG;145.23;144.63;Onça de Pitangui;145.23;144.63;ONÇA DE PITANGUI (Serra dos Ferreiras );;100.0;lista PY4EVP MG ago/26;9;Deixar como está|Usar o subtom da lista;subtom;Onça de Pitangui
+PY4FYP;MG;439.975;434.975;Onça de Pitangui;439.975;434.975;ONÇA DE PITANGUI;;100.0;lista PY4EVP MG ago/26;9;Deixar como está|Usar o subtom da lista;subtom;Onça de Pitangui
+PY4RBG;MG;146.65;146.05;Ouro Preto;146.65;146.05;OURO PRETO;;82.5;lista PY4EVP MG ago/26;4;Deixar como está|Usar o subtom da lista;subtom;Ouro Preto
+PY4RPK;MG;145.43;144.83;Guapé;145.43;144.83;GUAPÉ;;77.0;lista PY4EVP MG ago/26;13;Deixar como está|Usar o subtom da lista;subtom;Guapé
+PY4RDL;MG;147.03;147.63;Paraguaçu;147.03;147.63;PARAGUAÇU;;88.5;lista PY4EVP MG ago/26;3;Deixar como está|Usar o subtom da lista;subtom;Paraguaçu
+PY4RPI;MG;147.38;147.98;Piumhi;147.38;147.98;PIUMHI;;82.5;lista PY4EVP MG ago/26;7;Deixar como está|Usar o subtom da lista;subtom;Piumhi
+PY4RPO;MG;147.06;147.66;Araxá;147.06;147.66;ARAXÁ;;88.5;lista PY4EVP MG ago/26;17;Deixar como está|Usar o subtom da lista;subtom;Araxá
+PY4AGC;MG;439.525;434.525;Uberaba;439.525;434.525;UBERABA;;100.0;lista PY4EVP MG ago/26;4;Deixar como está|Usar o subtom da lista;subtom;Uberaba
+PY4RUL;MG;145.35;144.75;Uberlândia;145.35;144.75;UBERLÂNDIA;79.7;91.5;lista PY4EVP MG ago/26;5;Deixar como está|Usar o subtom da lista;subtom;Uberlândia
+PY4RDM;MG;146.91;146.31;Santo Antônio do Itambé;146.91;146.31;DIAMANTINA (PICO DO ITAMBÉ);;82.5;lista PY4EVP MG ago/26;32;Deixar como está|Usar o subtom da lista;subtom;Diamantina
+PY4RCA;MG;146.71;146.11;Caratinga;146.71;146.11;CARATINGA;;85.4;lista PY4EVP MG ago/26;1;Deixar como está|Usar o subtom da lista;subtom;Caratinga
+PY4AAW;MG;147.24;147.84;Santana do Paraíso;147.24;147.84;SANTANA DO PARAÍSO;;225.7;lista PY4EVP MG ago/26;0;Deixar como está|Usar o subtom da lista;subtom;Santana do Paraíso
+PY4RCC;MG;145.27;144.67;Carangola;145.27;144.67;CARANGOLA;;82.5;lista PY4EVP MG ago/26;3;Deixar como está|Usar o subtom da lista;subtom;Carangola
+PY4RPN;MG;147.39;147.99;Ponte Nova;147.39;147.99;PONTE NOVA;;82.5;lista PY4EVP MG ago/26;0;Deixar como está|Usar o subtom da lista;subtom;Ponte Nova
+PP1CDI;ES;147.36;147.96;Vargem Alta;147.36;147.96;CACHOEIRO DO ITAPEMIRIM;;88.5;lista PY4EVP MG ago/26;22;Deixar como está|Usar o subtom da lista;subtom;Cachoeiro de Itapemirim
+PP2RDB;GO;147.18;147.78;Caldas Novas;147.18;147.78;CALDAS NOVAS;77.0;67.0;lista PY4EVP MG ago/26;7;Deixar como está|Usar o subtom da lista;subtom;Caldas Novas
+PY2ASO;SP;439.175;434.175;Espírito Santo do Pinhal;439.175;434.175;ESPÍRITO SANTO DO PINHAL - DIGITAL (BRANDMEISTER);;88.5;lista PY4EVP MG ago/26;7;Deixar como está|Usar o subtom da lista;subtom;Espírito Santo do Pinhal
+PY2ASO;SP;223.9;222.3;Espírito Santo do Pinhal;223.9;222.3;ESPÍRITO SANTO DO PINHAL - RAM;;88.5;lista PY4EVP MG ago/26;7;Deixar como está|Usar o subtom da lista;subtom;Espírito Santo do Pinhal
+PY2KGV;SP;145.31;144.71;Joanópolis;145.31;144.71;JOANÓPOLIS;91.5;103.5;lista PY4EVP MG ago/26;8;Deixar como está|Usar o subtom da lista;subtom;Joanópolis
+PY6CG;BA;146.91;146.31;Porto Seguro;146.91;146.31;PORTO SEGURO;;88.5;lista PY4EVP MG ago/26;36;Deixar como está|Usar o subtom da lista;subtom;Porto Seguro
+PY6PS;BA;146.97;146.37;Porto Seguro;146.97;146.37;PORTO SEGURO [Costa do Descobrimento ];;88.5;lista PY4EVP MG ago/26;4;Deixar como está|Usar o subtom da lista;subtom;Porto Seguro
+PP1CG;ES;146.87;146.27;Santa Maria de Jetibá;146.87;146.27;SANTA MARIA DO JETIBÁ;;88.5;lista PY4EVP MG ago/26;2;Deixar como está|Usar o subtom da lista;subtom;Santa Maria de Jetibá
+PY2KPD;SP;146.97;146.37;São José do Rio Pardo;146.97;146.37;SÃO JOSÉ DO RIO PARDO;74.4;91.5;lista PY4EVP MG ago/26;11;Deixar como está|Usar o subtom da lista;subtom;São José do Rio Pardo
+PY2KAP;SP;146.77;146.17;Taubaté;146.77;146.17;TAUBATÉ;71.9;88.5;lista PY4EVP MG ago/26;5;Deixar como está|Usar o subtom da lista;subtom;Taubaté
+PY2KAP;SP;439.95;434.95;Taubaté;439.95;434.95;TAUBATÉ;71.9;77.0;lista PY4EVP MG ago/26;5;Deixar como está|Usar o subtom da lista;subtom;Taubaté
+PY6RVC;BA;146.93;146.33;Vitória da Conquista;146.93;146.33;VITÓRIA DA CONQUISTA;;250.3;lista PY4EVP MG ago/26;3;Deixar como está|Usar o subtom da lista;subtom;Vitória da Conquista
