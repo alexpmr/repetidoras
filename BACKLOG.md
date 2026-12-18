@@ -178,3 +178,6 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     com tudo marcado muda de cor, para indicar que está filtrando. (Alex, 18/12)
 52. [feito na 0.16.0] Detalhe: o shift ao lado da escuta com fonte menor (um valor grande como "+600 kHz" passa da largura); sem tom,
     mostrar "Tom: Não" em vez de "sem tom"; tirar o texto abaixo da bússola ("Siga a agulha laranja…"). (Alex, 18/12)
+53. [feito na 0.17.0] Filtros: quando não estão com tudo marcado, só o botão fica destacado, sem mostrar as opções
+    marcadas (estava poluído). Tirar o botão "Via satélite". Novo filtro "Tipo" com Todos, Repetidoras e Hotspot.
+    (Alex, 18/12)

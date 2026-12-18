@@ -14,9 +14,8 @@ data class Filtro(
     val situacoes: Set<FiltroSituacao> = FiltroSituacao.entries.toSet(),
     val uf: String? = null,
     val raioKm: Int? = null,
-    val soSatelite: Boolean = false,
-    /** Item 43: só hotspots. */
-    val soHotspots: Boolean = false,
+    /** Item 53: Todos, só repetidoras ou só hotspots. */
+    val tipo: FiltroTipo = FiltroTipo.TODOS,
     val soFavoritas: Boolean = false,
     /** Só as licenciadas pela Anatel nos últimos 7 dias (item 19). */
     val soNovas: Boolean = false,
@@ -25,8 +24,11 @@ data class Filtro(
     val todosModos: Boolean get() = modos.containsAll(MODOS)
     val todasSituacoes: Boolean get() = situacoes.size == FiltroSituacao.entries.size
 
-    val ativo: Boolean get() = texto.isNotBlank() || !todasBandas || !todosModos || !todasSituacoes || uf != null || raioKm != null || soSatelite || soHotspots || soFavoritas || soNovas
+    val ativo: Boolean get() = texto.isNotBlank() || !todasBandas || !todosModos || !todasSituacoes || uf != null || raioKm != null || tipo != FiltroTipo.TODOS || soFavoritas || soNovas
 }
+
+/** Item 53: filtro Tipo. */
+enum class FiltroTipo(val nome: String) { TODOS("Todos"), REPETIDORAS("Repetidoras"), HOTSPOTS("Hotspot") }
 
 /** Bandas oferecidas no filtro (sem "Outra"). */
 val BANDAS_FILTRO: Set<Banda> = Banda.entries.filter { it != Banda.OUTRA }.toSet()
@@ -39,7 +41,7 @@ object FiltroSalvo {
         put("situacoes", org.json.JSONArray(f.situacoes.map { it.name }))
         put("uf", f.uf ?: org.json.JSONObject.NULL)
         put("raioKm", f.raioKm ?: org.json.JSONObject.NULL)
-        put("soSatelite", f.soSatelite); put("soHotspots", f.soHotspots)
+        put("tipo", f.tipo.name)
         put("soFavoritas", f.soFavoritas); put("soNovas", f.soNovas)
     }
 
@@ -56,7 +58,7 @@ object FiltroSalvo {
             situacoes = lista(o, "situacoes")?.mapNotNull { n -> FiltroSituacao.entries.firstOrNull { it.name == n } }?.toSet() ?: p.situacoes,
             uf = if (o.isNull("uf")) null else o.optString("uf").ifBlank { null },
             raioKm = if (o.isNull("raioKm") || !o.has("raioKm")) null else o.optInt("raioKm"),
-            soSatelite = o.optBoolean("soSatelite"), soHotspots = o.optBoolean("soHotspots"),
+            tipo = FiltroTipo.entries.firstOrNull { it.name == o.optString("tipo") } ?: p.tipo,
             soFavoritas = o.optBoolean("soFavoritas"), soNovas = o.optBoolean("soNovas"),
         )
     }
@@ -110,8 +112,13 @@ fun filtrar(
         .filter { filtro.todosModos || it.modosFiltro.any { m -> m in filtro.modos } }
         .filter { !filtro.soNovas || Confiabilidade.nova(it, hoje) }
         .filter { filtro.uf == null || it.uf == filtro.uf }
-        .filter { !filtro.soSatelite || it.satelite }
-        .filter { !filtro.soHotspots || it.hotspot }
+        .filter {
+            when (filtro.tipo) {
+                FiltroTipo.TODOS -> true
+                FiltroTipo.REPETIDORAS -> !it.hotspot
+                FiltroTipo.HOTSPOTS -> it.hotspot
+            }
+        }
         .filter { !filtro.soFavoritas || it.chave in favoritas }
         .filter { r ->
             termo.isEmpty() ||

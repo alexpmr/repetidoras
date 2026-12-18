@@ -34,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -54,6 +55,7 @@ import com.pt2vhf.repetidoras.core.Selo as SeloConfianca
 import com.pt2vhf.repetidoras.core.Filtro
 import com.pt2vhf.repetidoras.core.FiltroSituacao
 import com.pt2vhf.repetidoras.core.BANDAS_FILTRO
+import com.pt2vhf.repetidoras.core.FiltroTipo
 import com.pt2vhf.repetidoras.core.MODOS
 import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
@@ -92,19 +94,30 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
             SeletorMarcavel("Situação", "Todas", FiltroSituacao.entries, { it.nome }, filtro.situacoes) { onMudar(filtro.copy(situacoes = it)) }
             SeletorMarcavel("Banda", "Todas", BANDAS_FILTRO.toList(), { it.nome }, filtro.bandas) { onMudar(filtro.copy(bandas = it)) }
             SeletorMarcavel("Modo", "Todos", MODOS, { it }, filtro.modos) { onMudar(filtro.copy(modos = it)) }
+            // Item 53: Tipo (Todos, Repetidoras, Hotspot) no lugar do botão Hotspot.
             Seletor(
-                rotulo = filtro.uf ?: "Todos os estados",
+                rotulo = "Tipo",
+                opcoes = FiltroTipo.entries,
+                nome = { it.nome },
+                filtrando = filtro.tipo != FiltroTipo.TODOS,
+                marcada = filtro.tipo,
+                onEscolher = { onMudar(filtro.copy(tipo = it)) },
+            )
+            Seletor(
+                rotulo = "UF",
                 opcoes = listOf<String?>(null) + ufs,
                 nome = { it ?: "Todos os estados" },
                 filtrando = filtro.uf != null,
+                marcada = filtro.uf,
                 onEscolher = { onMudar(filtro.copy(uf = it)) },
             )
             if (temPosicao || filtro.raioKm != null) {
                 Seletor(
-                    rotulo = filtro.raioKm?.let { "Até $it km" } ?: "Qualquer distância",
+                    rotulo = "Distância",
                     opcoes = RAIOS,
                     nome = { it?.let { km -> "Até $km km" } ?: "Qualquer distância" },
                     filtrando = filtro.raioKm != null,
+                    marcada = filtro.raioKm,
                     onEscolher = { onMudar(filtro.copy(raioKm = it)) },
                 )
             }
@@ -113,18 +126,6 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
                 onClick = { onMudar(filtro.copy(soFavoritas = !filtro.soFavoritas)) },
                 label = { Text("♥ Favoritas") },
             )
-        }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Item 43: só hotspots.
-            FilterChip(
-                selected = filtro.soHotspots,
-                onClick = { onMudar(filtro.copy(soHotspots = !filtro.soHotspots)) },
-                label = { Text("Hotspot") },
-            )
             if (temNovas || filtro.soNovas) {
                 FilterChip(
                     selected = filtro.soNovas,
@@ -132,11 +133,6 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
                     label = { Text("Novas") },
                 )
             }
-            FilterChip(
-                selected = filtro.soSatelite,
-                onClick = { onMudar(filtro.copy(soSatelite = !filtro.soSatelite)) },
-                label = { Text("Via satélite") },
-            )
             if (filtro.ativo) TextButton(onClick = { onMudar(Filtro(texto = filtro.texto)) }) { Text("Limpar filtros") }
         }
     }
@@ -164,13 +160,8 @@ private fun <T> SeletorMarcavel(
     var aberto by remember { mutableStateOf(false) }
     val todas = opcoes.toSet()
     val tudo = marcadas.containsAll(todas)
-    val rotulo = when {
-        tudo -> "$titulo: $todasNome"
-        marcadas.isEmpty() -> "$titulo: nenhuma"
-        marcadas.size == 1 -> "$titulo: " + nome(marcadas.first())
-        marcadas.size <= 2 -> "$titulo: " + opcoes.filter { it in marcadas }.joinToString(", ") { nome(it) }
-        else -> "$titulo: ${marcadas.size} marcadas"
-    }
+    // Item 53: só o nome do filtro; o destaque mostra que está filtrando, sem listar as opções.
+    val rotulo = titulo
     Box {
         AssistChip(
             onClick = { aberto = true },
@@ -196,7 +187,14 @@ private fun <T> SeletorMarcavel(
 }
 
 @Composable
-private fun <T> Seletor(rotulo: String, opcoes: List<T>, nome: (T) -> String, filtrando: Boolean = false, onEscolher: (T) -> Unit) {
+private fun <T> Seletor(
+    rotulo: String,
+    opcoes: List<T>,
+    nome: (T) -> String,
+    filtrando: Boolean = false,
+    marcada: T? = null,
+    onEscolher: (T) -> Unit,
+) {
     var aberto by remember { mutableStateOf(false) }
     Box {
         AssistChip(
@@ -207,7 +205,11 @@ private fun <T> Seletor(rotulo: String, opcoes: List<T>, nome: (T) -> String, fi
         )
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
             opcoes.forEach { op ->
-                DropdownMenuItem(text = { Text(nome(op)) }, onClick = { aberto = false; onEscolher(op) })
+                DropdownMenuItem(
+                    text = { Text(nome(op)) },
+                    leadingIcon = { RadioButton(selected = op == marcada, onClick = null) },
+                    onClick = { aberto = false; onEscolher(op) },
+                )
             }
         }
     }

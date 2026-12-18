@@ -54,7 +54,6 @@ class CoreTest {
         assertEquals(listOf(brasilia, uhf, maceio), filtrar(base, Filtro(), aqui).map { it.repetidora })
         assertEquals(listOf(uhf), filtrar(base, Filtro(bandas = setOf(Banda.CM70)), aqui).map { it.repetidora })
         assertEquals(2, filtrar(base, Filtro(raioKm = 50), aqui).size)
-        assertEquals(listOf(brasilia), filtrar(base, Filtro(soSatelite = true), aqui).map { it.repetidora })
         assertEquals(listOf(maceio), filtrar(base, Filtro(texto = "maceio"), null).map { it.repetidora })
         assertEquals(listOf(uhf), filtrar(base, Filtro(texto = "439,1"), null).map { it.repetidora })
         // sem posição: ordem por UF
@@ -329,7 +328,8 @@ class CoreTest {
         assertEquals("C", r.copy(modo = "D-STAR").moduloDstar)
         assertEquals("B", r.copy(modo = "D-STAR", rpt1 = null).moduloDstar)
         assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
-        assertEquals(1, filtrar(listOf(r, maceio), Filtro(soHotspots = true), null, emptySet()).size)
+        assertEquals(1, filtrar(listOf(r, maceio), Filtro(tipo = FiltroTipo.HOTSPOTS), null, emptySet()).size)
+        assertEquals(1, filtrar(listOf(r, maceio), Filtro(tipo = FiltroTipo.REPETIDORAS), null, emptySet()).size)
     }
 
     @Test fun regraDeFrequencias() {
@@ -373,7 +373,7 @@ class CoreTest {
     @Test fun filtroSalvoEMarcavel() {
         assertEquals(false, Filtro().ativo)
         val f = Filtro(bandas = setOf(Banda.M2, Banda.CM70), modos = setOf("FM", "D-STAR"), situacoes = setOf(FiltroSituacao.NO_AR),
-            uf = "DF", raioKm = 50, soHotspots = true, texto = "busca")
+            uf = "DF", raioKm = 50, tipo = FiltroTipo.HOTSPOTS, texto = "busca")
         val lido = FiltroSalvo.de(FiltroSalvo.paraJson(f).toString())
         assertEquals(f.copy(texto = ""), lido)
         assertEquals(Filtro(), FiltroSalvo.de(null))
