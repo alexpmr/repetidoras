@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.18.0 (versionCode 21)
+- Responsável passa a aceitar o nome completo (como o titular na Anatel) ou um indicativo, até 200 caracteres. No
+  detalhe, indicativo abre a consulta do radioamador; nome aparece como texto.
+- Número Fistel da estação no detalhe, junto do responsável (vem da Anatel pelo site).
 ## 0.17.0 (versionCode 20)
 - Filtros mais limpos: cada menu mostra só o nome (Situação, Banda, Modo, Tipo, UF, Distância) e fica amarelo
   quando está filtrando, sem listar as opções marcadas.

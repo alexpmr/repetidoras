@@ -364,9 +364,12 @@ class CoreTest {
         assertEquals("147.180", formatarMhz(147.18))
         val n = NovaRepetidora("PP7TT", "147,18", "147,78", cidade = "Junqueiro", uf = "AL", posicao = "-9.9, -36.47", responsavel = "pp7abc")
         assertEquals("PP7ABC", Inclusao.corpo(n).getString("responsavel"))
-        assertTrue(runCatching { Inclusao.corpo(n.copy(responsavel = "xx")) }.isFailure)
+        assertEquals("José da Silva", Inclusao.corpo(n.copy(responsavel = " José  da Silva ")).getString("responsavel"))
+        assertTrue(runCatching { Inclusao.corpo(n.copy(responsavel = "x")) }.isFailure)
         assertEquals("PY2XYZ", Historico.validar(CampoCorrecao.RESPONSAVEL, "py2xyz"))
-        val r = brasilia.copy(responsavel = "PT2ABC")
+        assertEquals("PY2XYZ", Responsavel.indicativo("py2xyz"))
+        assertEquals(null, Responsavel.indicativo("José da Silva"))
+        val r = brasilia.copy(responsavel = "Associação Exemplo", fistel = "50012345678")
         assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
     }
 
