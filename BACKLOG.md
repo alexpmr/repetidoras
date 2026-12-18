@@ -182,3 +182,6 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     marcadas (estava poluído). Tirar o botão "Via satélite". Novo filtro "Tipo" com Todos, Repetidoras e Hotspot.
     (Alex, 18/12)
 54. [feito na 0.17.0] Tela de abertura por 5 segundos antes de abrir o app. (Alex, 18/12)
+55. [feito na 0.18.0] Responsável com o nome completo do titular na Anatel (sem CPF nem CNPJ) e campo Fistel,
+    populados pelo site a partir da Anatel; no app, Responsável aceita nome ou indicativo e o Fistel aparece no
+    detalhe. (Alex, 18/12)
