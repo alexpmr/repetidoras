@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.18.1 (versionCode 22)
+- Ao atualizar, o app baixa a base completa uma vez, para trazer o responsável e o Fistel também nas repetidoras
+  que já tinham sido sincronizadas por uma versão anterior.
 ## 0.18.0 (versionCode 21)
 - Responsável passa a aceitar o nome completo (como o titular na Anatel) ou um indicativo, até 200 caracteres. No
   detalhe, indicativo abre a consulta do radioamador; nome aparece como texto.
