@@ -94,3 +94,28 @@ object Confiabilidade {
         }
     }
 }
+
+/** Item 32: de 1 a 5 estrelas, a partir do selo de confiança e da situação da licença na Anatel. */
+object Estrelas {
+    fun de(r: Repetidora, agora: Instant): Int {
+        // Selo só pelas aferições (a licença entra abaixo, com o tempo de atraso).
+        val c = Confiabilidade.calcular(r.copy(licencaValidade = null), agora)
+        var n = when (c.selo) {
+            Selo.PROVAVELMENTE_FORA -> 1
+            Selo.NUNCA_AFERIDA -> 2
+            Selo.SEM_RECENTE -> 3
+            Selo.CONFIRMADA -> if (c.noAr >= 2 && c.fora == 0) 5 else 4
+        }
+        val hoje = agora.atOffset(ZoneOffset.UTC).toLocalDate()
+        val validade = r.licencaValidade?.let(Confiabilidade::data)
+        if (validade != null && validade.isBefore(hoje)) {
+            val atraso = ChronoUnit.DAYS.between(validade, hoje)
+            n = when {
+                atraso > 365 -> 1
+                atraso > 30 -> n - 2
+                else -> n - 1
+            }
+        }
+        return n.coerceIn(1, 5)
+    }
+}

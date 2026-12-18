@@ -18,6 +18,16 @@ data class NovaRepetidora(
     val altura: String = "",
     val obs: String = "",
     val comentario: String = "",
+    /** Item 37: "repetidora" ou "hotspot". */
+    val tipo: String = "repetidora",
+    /** Item 35 (D-STAR): RPT1 e RPT2; vazios = calcula pelo indicativo (módulo B e G). */
+    val rpt1: String = "",
+    val rpt2: String = "",
+    /** Item 36. */
+    val contato: String = "",
+    val contatoObs: String = "",
+    /** Item 47: indicativo do responsável, opcional. */
+    val responsavel: String = "",
 )
 
 object Inclusao {
@@ -51,6 +61,7 @@ object Inclusao {
         require(escuta != null && Banda.de(escuta) != Banda.OUTRA) { "Frequência de escuta em MHz, dentro de uma banda de radioamador." }
         val transmite = num(n.transmite)
         require(transmite != null && Banda.de(transmite) != Banda.OUTRA) { "Frequência de transmissão em MHz (escolha o shift ou digite)." }
+        FaixasAnatel.erro(escuta, transmite, n.tipo, n.modo)?.let { throw IllegalArgumentException(it) }
         val uf = n.uf.trim().uppercase()
         require(uf in UFS) { "Informe a UF." }
         require(n.cidade.isNotBlank()) { "Informe a cidade." }
@@ -72,6 +83,20 @@ object Inclusao {
             num(n.altura)?.let { put("altura", it) }
             n.obs.trim().ifBlank { null }?.let { put("obs", it.take(500)) }
             n.comentario.trim().ifBlank { null }?.let { put("comentario", it.take(500)) }
+            put("tipo", if (n.tipo == "hotspot") "hotspot" else "repetidora")
+            if (n.modo == "D-STAR") {
+                val r1 = n.rpt1.takeIf { it.isNotBlank() }?.let { requireNotNull(Dstar.normalizar(it)) { "RPT1 com até 8 caracteres e o módulo no 8º, ex.: PT2AAA B." } }
+                    ?: Dstar.rpt1(ind)
+                val r2 = n.rpt2.takeIf { it.isNotBlank() }?.let { requireNotNull(Dstar.normalizar(it)) { "RPT2 com até 8 caracteres e G no 8º, ex.: PT2AAA G." } }
+                    ?: Dstar.rpt2(ind)
+                r1?.let { put("rpt1", it) }
+                r2?.let { put("rpt2", it) }
+            }
+            n.responsavel.trim().ifBlank { null }?.let {
+                put("responsavel", requireNotNull(Indicativo.normalizar(it)) { "Indicativo do responsável inválido." })
+            }
+            n.contato.trim().ifBlank { null }?.let { put("contato", Contato.validar(it)) }
+            n.contatoObs.trim().ifBlank { null }?.let { put("contato_obs", it.take(500)) }
         }
     }
 

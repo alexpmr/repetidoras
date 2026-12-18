@@ -6,26 +6,79 @@ data class Posicao(val lat: Double, val lon: Double)
 
 data class Filtro(
     val texto: String = "",
-    val bandas: Set<Banda> = emptySet(),
-    /** Um modo por vez (FM, D-STAR, DMR, C4FM); null = todos. */
-    val modo: String? = null,
-    val situacao: FiltroSituacao = FiltroSituacao.TODAS,
+    /** Item 51: bandas marcadas; todas por padrão. */
+    val bandas: Set<Banda> = BANDAS_FILTRO,
+    /** Item 51: modos marcados (FM, D-STAR, DMR, C4FM, APRS); todos por padrão. */
+    val modos: Set<String> = MODOS.toSet(),
+    /** Item 44: situações marcadas; todas por padrão. */
+    val situacoes: Set<FiltroSituacao> = FiltroSituacao.entries.toSet(),
     val uf: String? = null,
     val raioKm: Int? = null,
-    val soSatelite: Boolean = false,
+    /** Item 53: Todos, só repetidoras ou só hotspots. */
+    val tipo: FiltroTipo = FiltroTipo.TODOS,
     val soFavoritas: Boolean = false,
     /** Só as licenciadas pela Anatel nos últimos 7 dias (item 19). */
     val soNovas: Boolean = false,
 ) {
-    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modo != null || situacao != FiltroSituacao.TODAS || uf != null || raioKm != null || soSatelite || soFavoritas || soNovas
+    val todasBandas: Boolean get() = bandas.containsAll(BANDAS_FILTRO)
+    val todosModos: Boolean get() = modos.containsAll(MODOS)
+    val todasSituacoes: Boolean get() = situacoes.size == FiltroSituacao.entries.size
+
+    val ativo: Boolean get() = texto.isNotBlank() || !todasBandas || !todosModos || !todasSituacoes || uf != null || raioKm != null || tipo != FiltroTipo.TODOS || soFavoritas || soNovas
+}
+
+/** Item 53: filtro Tipo. */
+enum class FiltroTipo(val nome: String) { TODOS("Todos"), REPETIDORAS("Repetidoras"), HOTSPOTS("Hotspot") }
+
+/** Bandas oferecidas no filtro (sem "Outra"). */
+val BANDAS_FILTRO: Set<Banda> = Banda.entries.filter { it != Banda.OUTRA }.toSet()
+
+/** Item 50: o filtro guardado entre aberturas (o texto da busca não é guardado). */
+object FiltroSalvo {
+    fun paraJson(f: Filtro): org.json.JSONObject = org.json.JSONObject().apply {
+        put("bandas", org.json.JSONArray(f.bandas.map { it.name }))
+        put("modos", org.json.JSONArray(f.modos.toList()))
+        put("situacoes", org.json.JSONArray(f.situacoes.map { it.name }))
+        put("uf", f.uf ?: org.json.JSONObject.NULL)
+        put("raioKm", f.raioKm ?: org.json.JSONObject.NULL)
+        put("tipo", f.tipo.name)
+        put("soFavoritas", f.soFavoritas); put("soNovas", f.soNovas)
+    }
+
+    private fun lista(o: org.json.JSONObject, n: String): List<String>? =
+        o.optJSONArray(n)?.let { a -> (0 until a.length()).map { a.optString(it) } }
+
+    /** Lê o que foi guardado; o que faltar ou não for reconhecido fica no padrão. */
+    fun de(texto: String?): Filtro {
+        val o = runCatching { org.json.JSONObject(texto ?: return Filtro()) }.getOrNull() ?: return Filtro()
+        val p = Filtro()
+        return Filtro(
+            bandas = lista(o, "bandas")?.mapNotNull { n -> BANDAS_FILTRO.firstOrNull { it.name == n } }?.toSet() ?: p.bandas,
+            modos = lista(o, "modos")?.filter { it in MODOS }?.toSet() ?: p.modos,
+            situacoes = lista(o, "situacoes")?.mapNotNull { n -> FiltroSituacao.entries.firstOrNull { it.name == n } }?.toSet() ?: p.situacoes,
+            uf = if (o.isNull("uf")) null else o.optString("uf").ifBlank { null },
+            raioKm = if (o.isNull("raioKm") || !o.has("raioKm")) null else o.optInt("raioKm"),
+            tipo = FiltroTipo.entries.firstOrNull { it.name == o.optString("tipo") } ?: p.tipo,
+            soFavoritas = o.optBoolean("soFavoritas"), soNovas = o.optBoolean("soNovas"),
+        )
+    }
 }
 
 /**
- * Filtro "Situação" pelo selo de confiança (itens 13, 20 e 24): Não verificadas = nunca aferida ou sem confirmação
- * recente; No ar = confirmada; Desligada = provavelmente fora.
+ * Filtro "Situação" pelo selo de confiança (itens 13, 20, 24 e 44), com várias marcadas: Confirmada no ar,
+ * Confirmada desligada (provavelmente fora) e Não verificada (nunca aferida ou sem confirmação recente).
+ * "Todas" na tela marca ou desmarca as três.
  */
 enum class FiltroSituacao(val nome: String) {
-    TODAS("Todas"), NAO_VERIFICADAS("Não verificadas"), NO_AR("No ar"), DESLIGADAS("Desligada")
+    NO_AR("Confirmada no ar"), DESLIGADAS("Confirmada desligada"), NAO_VERIFICADAS("Não verificada");
+
+    companion object {
+        fun de(s: Selo): FiltroSituacao = when (s) {
+            Selo.CONFIRMADA -> NO_AR
+            Selo.PROVAVELMENTE_FORA -> DESLIGADAS
+            else -> NAO_VERIFICADAS
+        }
+    }
 }
 
 data class Resultado(
@@ -33,6 +86,8 @@ data class Resultado(
     val distanciaKm: Double?,
     val rumoGraus: Double?,
     val confianca: Confianca = Confianca(Selo.NUNCA_AFERIDA),
+    /** Item 32: de 1 a 5. */
+    val estrelas: Int = 2,
 )
 
 fun semAcento(s: String): String =
@@ -53,11 +108,17 @@ fun filtrar(
     val termo = semAcento(filtro.texto.trim())
     val freq = filtro.texto.trim().replace(',', '.').takeIf { it.toDoubleOrNull() != null }
     return base.asSequence()
-        .filter { filtro.bandas.isEmpty() || it.banda in filtro.bandas }
-        .filter { filtro.modo == null || filtro.modo in it.modosFiltro }
+        .filter { filtro.todasBandas || it.banda in filtro.bandas }
+        .filter { filtro.todosModos || it.modosFiltro.any { m -> m in filtro.modos } }
         .filter { !filtro.soNovas || Confiabilidade.nova(it, hoje) }
         .filter { filtro.uf == null || it.uf == filtro.uf }
-        .filter { !filtro.soSatelite || it.satelite }
+        .filter {
+            when (filtro.tipo) {
+                FiltroTipo.TODOS -> true
+                FiltroTipo.REPETIDORAS -> !it.hotspot
+                FiltroTipo.HOTSPOTS -> it.hotspot
+            }
+        }
         .filter { !filtro.soFavoritas || it.chave in favoritas }
         .filter { r ->
             termo.isEmpty() ||
@@ -66,21 +127,16 @@ fun filtrar(
                 (freq != null && (formatarMhz(r.escuta).startsWith(freq) || formatarMhz(r.transmite).startsWith(freq)))
         }
         .map { r -> r to Confiabilidade.calcular(r, agora) }
-        .filter { (_, c) ->
-            when (filtro.situacao) {
-                FiltroSituacao.TODAS -> true
-                FiltroSituacao.NAO_VERIFICADAS -> c.selo == Selo.NUNCA_AFERIDA || c.selo == Selo.SEM_RECENTE
-                FiltroSituacao.NO_AR -> c.selo == Selo.CONFIRMADA
-                FiltroSituacao.DESLIGADAS -> c.selo == Selo.PROVAVELMENTE_FORA
-            }
-        }
+        .filter { (_, c) -> FiltroSituacao.de(c.selo) in filtro.situacoes }
         .map { (r, c) ->
-            if (posicao == null) Resultado(r, null, null, c)
+            val estrelas = Estrelas.de(r, agora)
+            if (posicao == null) Resultado(r, null, null, c, estrelas)
             else Resultado(
                 r,
                 Geo.distanciaKm(posicao.lat, posicao.lon, r.lat, r.lon),
                 Geo.rumoGraus(posicao.lat, posicao.lon, r.lat, r.lon),
                 c,
+                estrelas,
             )
         }
         .filter { filtro.raioKm == null || it.distanciaKm == null || it.distanciaKm <= filtro.raioKm }

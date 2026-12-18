@@ -54,7 +54,6 @@ class CoreTest {
         assertEquals(listOf(brasilia, uhf, maceio), filtrar(base, Filtro(), aqui).map { it.repetidora })
         assertEquals(listOf(uhf), filtrar(base, Filtro(bandas = setOf(Banda.CM70)), aqui).map { it.repetidora })
         assertEquals(2, filtrar(base, Filtro(raioKm = 50), aqui).size)
-        assertEquals(listOf(brasilia), filtrar(base, Filtro(soSatelite = true), aqui).map { it.repetidora })
         assertEquals(listOf(maceio), filtrar(base, Filtro(texto = "maceio"), null).map { it.repetidora })
         assertEquals(listOf(uhf), filtrar(base, Filtro(texto = "439,1"), null).map { it.repetidora })
         // sem posição: ordem por UF
@@ -86,11 +85,11 @@ class CoreTest {
         val dstar = uhf.copy(modo = "FM + D-STAR")
         assertEquals(listOf("FM", "D-STAR"), dstar.modos)
         val base = listOf(maceio, dstar)
-        assertEquals(listOf(dstar), filtrar(base, Filtro(modo = "D-STAR"), null).map { it.repetidora })
+        assertEquals(listOf(dstar), filtrar(base, Filtro(modos = setOf("D-STAR")), null).map { it.repetidora })
         assertEquals(emptyList<String>(), maceio.modos)
         // Sem modo informado conta como FM; FM + D-STAR aparece nos dois.
-        assertEquals(listOf(maceio, dstar), filtrar(base, Filtro(modo = "FM"), null).map { it.repetidora })
-        assertEquals(emptyList<Repetidora>(), filtrar(base, Filtro(modo = "DMR"), null).map { it.repetidora })
+        assertEquals(listOf(maceio, dstar), filtrar(base, Filtro(modos = setOf("FM")), null).map { it.repetidora })
+        assertEquals(emptyList<Repetidora>(), filtrar(base, Filtro(modos = setOf("DMR")), null).map { it.repetidora })
         assertEquals(listOf("C4FM"), uhf.copy(modo = "YSF").modos)
     }
 
@@ -100,8 +99,8 @@ class CoreTest {
         val fora = brasilia.copy(situacao = "fora_do_ar", verificadaEm = "2026-12-14")
         val base = listOf(noAr, fora, uhf)
         assertEquals(3, filtrar(base, Filtro(), null, agora = agora).size)
-        assertEquals(listOf(noAr), filtrar(base, Filtro(situacao = FiltroSituacao.NO_AR), null, agora = agora).map { it.repetidora })
-        assertEquals(listOf(fora), filtrar(base, Filtro(situacao = FiltroSituacao.DESLIGADAS), null, agora = agora).map { it.repetidora })
+        assertEquals(listOf(noAr), filtrar(base, Filtro(situacoes = setOf(FiltroSituacao.NO_AR)), null, agora = agora).map { it.repetidora })
+        assertEquals(listOf(fora), filtrar(base, Filtro(situacoes = setOf(FiltroSituacao.DESLIGADAS)), null, agora = agora).map { it.repetidora })
     }
 
     @Test fun seloDeConfianca() {
@@ -226,7 +225,7 @@ class CoreTest {
         val agora = java.time.Instant.parse("2026-12-15T12:00:00Z")
         val antiga = maceio.copy(situacao = "no_ar", verificadaEm = "2026-01-01")
         val base = listOf(antiga, uhf, brasilia.copy(situacao = "no_ar", verificadaEm = "2026-12-14"))
-        assertEquals(2, filtrar(base, Filtro(situacao = FiltroSituacao.NAO_VERIFICADAS), null, agora = agora).size)
+        assertEquals(2, filtrar(base, Filtro(situacoes = setOf(FiltroSituacao.NAO_VERIFICADAS)), null, agora = agora).size)
     }
 
     @Test fun incluirRepetidora() {
@@ -273,5 +272,115 @@ class CoreTest {
         assertEquals(180.0, antigo, 0.5)
         // Tela girada 90° (paisagem): o topo da tela é o +X do aparelho.
         assertEquals(90.0, Geo.rumoTela(matriz(0.0, 0.0), 90)!!, 0.5)
+    }
+
+    @Test fun estrelas() {
+        val agora = java.time.Instant.parse("2026-12-17T12:00:00Z")
+        fun e(r: Repetidora) = Estrelas.de(r, agora)
+        val sim = { ind: String -> Afericao(ind, true, "2026-12-15T10:00:00Z") }
+        assertEquals(2, e(uhf)) // nunca aferida
+        assertEquals(4, e(uhf.copy(afericoes = listOf(sim("PT2AAA")))))
+        assertEquals(5, e(uhf.copy(afericoes = listOf(sim("PT2AAA"), sim("PT2BBB")))))
+        assertEquals(3, e(uhf.copy(afericoes = listOf(Afericao("PT2AAA", true, "2026-10-01T10:00:00Z"))))) // sem recente
+        assertEquals(1, e(uhf.copy(afericoes = listOf(Afericao("PT2AAA", false, "2026-12-15T10:00:00Z")))))
+        // Licença: vencida há até 30 dias perde 1; até 1 ano perde 2; mais de 1 ano fica com 1.
+        val cinco = uhf.copy(afericoes = listOf(sim("PT2AAA"), sim("PT2BBB")))
+        assertEquals(5, e(cinco.copy(licencaValidade = "2027-05-01")))
+        assertEquals(4, e(cinco.copy(licencaValidade = "2026-12-01")))
+        assertEquals(3, e(cinco.copy(licencaValidade = "2026-06-01")))
+        assertEquals(1, e(cinco.copy(licencaValidade = "2025-06-01")))
+    }
+
+    @Test fun shiftPadrao() {
+        assertEquals(-0.6, ShiftPadrao.de(146.73)!!, 1e-9)
+        assertEquals(0.6, ShiftPadrao.de(147.36)!!, 1e-9)
+        assertEquals(-5.0, ShiftPadrao.de(439.15)!!, 1e-9)
+        assertEquals(-0.1, ShiftPadrao.de(29.62)!!, 1e-9)
+        assertEquals(null, ShiftPadrao.aviso(146.73, 146.13))
+        assertTrue(ShiftPadrao.aviso(146.73, 147.33)!!.contains("−600 kHz"))
+        assertEquals(null, ShiftPadrao.aviso(915.5, 902.5)) // sem padrão
+    }
+
+    @Test fun dstarRptEContato() {
+        assertEquals("PT2AAA B", Dstar.rpt1("PT2AAA"))
+        assertEquals("PT2AAA G", Dstar.rpt2("pt2aaa"))
+        assertEquals("PY2KIC C", Dstar.rpt1("PY2KIC", "C"))
+        assertEquals("PP5AB  B", Dstar.rpt1("PP5AB"))
+        assertEquals("PT2AAA B", Dstar.normalizar("pt2aaa b"))
+        assertEquals("PT2AAA B", Dstar.normalizar("PT2AAA  B"))
+        assertEquals(null, Dstar.normalizar("PT2AAAAAB"))
+        assertEquals("a@b.com", Contato.validar(" a@b.com "))
+        assertEquals("(61) 99999-0000", Contato.validar("(61) 99999-0000"))
+        assertTrue(runCatching { Contato.validar("xyz") }.isFailure)
+        val corpo = Inclusao.corpo(
+            NovaRepetidora("PT2DST", "439.4", "434.4", modo = "D-STAR", cidade = "Brasília", uf = "DF", posicao = "GH64be",
+                tipo = "hotspot", contato = "pt2dst@exemplo.com"),
+        )
+        assertEquals("PT2DST B", corpo.getString("rpt1"))
+        assertEquals("PT2DST G", corpo.getString("rpt2"))
+        assertEquals("hotspot", corpo.getString("tipo"))
+        assertEquals("pt2dst@exemplo.com", corpo.getString("contato"))
+        val r = BaseRepetidoras.de(org.json.JSONObject(
+            "{\"num\":9,\"indicativo\":\"PT2DST\",\"rx\":434.4,\"tx\":439.4,\"lat\":-15.7,\"lon\":-47.8,\"cidade\":\"Brasília\",\"uf\":\"DF\"," +
+                "\"tipo\":\"hotspot\",\"rpt1\":\"PT2DST C\",\"contato\":\"61999990000\"}"))
+        assertTrue(r.hotspot); assertEquals("PT2DST C", r.rpt1); assertEquals("61999990000", r.contato)
+        assertEquals(null, r.moduloDstar) // sem modo D-STAR
+        assertEquals("C", r.copy(modo = "D-STAR").moduloDstar)
+        assertEquals("B", r.copy(modo = "D-STAR", rpt1 = null).moduloDstar)
+        assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
+        assertEquals(1, filtrar(listOf(r, maceio), Filtro(tipo = FiltroTipo.HOTSPOTS), null, emptySet()).size)
+        assertEquals(1, filtrar(listOf(r, maceio), Filtro(tipo = FiltroTipo.REPETIDORAS), null, emptySet()).size)
+    }
+
+    @Test fun regraDeFrequencias() {
+        assertEquals(null, FaixasAnatel.erro(146.85, 146.25, "repetidora", "FM"))
+        assertEquals(null, FaixasAnatel.erro(147.33, 147.93, null, null))
+        assertEquals(null, FaixasAnatel.erro(439.4, 434.4, null, "D-STAR"))
+        assertEquals(null, FaixasAnatel.erro(51.8, 51.3, null, null))
+        assertTrue(FaixasAnatel.erro(438.5, 433.5, null, null)!!.contains("fora das subfaixas"))
+        assertTrue(FaixasAnatel.erro(146.85, 147.45, null, null)!!.contains("146.000 e 146.390"))
+        // Simplex: só hotspot digital ou APRS.
+        assertTrue(FaixasAnatel.erro(145.57, 145.57, "repetidora", "FM")!!.startsWith("Simplex"))
+        assertTrue(FaixasAnatel.erro(145.57, 145.57, "hotspot", "FM") != null)
+        assertEquals(null, FaixasAnatel.erro(434.95, 434.95, "hotspot", "DMR"))
+        assertEquals(null, FaixasAnatel.erro(145.57, 145.57, "repetidora", "APRS"))
+        assertEquals(-0.5, ShiftPadrao.de(51.8)!!, 1e-9)
+        assertEquals(-25.0, ShiftPadrao.de(927.5)!!, 1e-9)
+        assertEquals(listOf("APRS"), uhf.copy(modo = "aprs").modos)
+        val n = NovaRepetidora("PY2XYZ", "438,5", "433,5", cidade = "X", uf = "SP", posicao = "GG66")
+        assertTrue(runCatching { Inclusao.corpo(n) }.isFailure)
+        // Correção: repetidora já fora da regra não bloqueia; dentro, bloqueia o que a tiraria da regra.
+        val ok = brasilia.copy(rxEstacao = 146.25, txEstacao = 146.85)
+        assertTrue(Historico.erroFrequencia(ok, CampoCorrecao.TRANSMITE, "147,45") != null)
+        assertEquals(null, Historico.erroFrequencia(ok, CampoCorrecao.TRANSMITE, "146,26"))
+        assertEquals(null, Historico.erroFrequencia(ok.copy(rxEstacao = 140.0), CampoCorrecao.TRANSMITE, "147,45"))
+        assertEquals(51, TONS_CTCSS.size)
+    }
+
+    @Test fun shiftDaBandaEResponsavel() {
+        assertEquals(listOf(-0.6, 0.6), FaixasAnatel.opcoesShift(147.18, false))
+        assertEquals(listOf(-0.6, 0.6, 0.0), FaixasAnatel.opcoesShift(null, true))
+        assertEquals(listOf(-5.0), FaixasAnatel.opcoesShift(439.5, false))
+        assertEquals("147.180", formatarMhz(147.18))
+        val n = NovaRepetidora("PP7TT", "147,18", "147,78", cidade = "Junqueiro", uf = "AL", posicao = "-9.9, -36.47", responsavel = "pp7abc")
+        assertEquals("PP7ABC", Inclusao.corpo(n).getString("responsavel"))
+        assertTrue(runCatching { Inclusao.corpo(n.copy(responsavel = "xx")) }.isFailure)
+        assertEquals("PY2XYZ", Historico.validar(CampoCorrecao.RESPONSAVEL, "py2xyz"))
+        val r = brasilia.copy(responsavel = "PT2ABC")
+        assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
+    }
+
+    @Test fun filtroSalvoEMarcavel() {
+        assertEquals(false, Filtro().ativo)
+        val f = Filtro(bandas = setOf(Banda.M2, Banda.CM70), modos = setOf("FM", "D-STAR"), situacoes = setOf(FiltroSituacao.NO_AR),
+            uf = "DF", raioKm = 50, tipo = FiltroTipo.HOTSPOTS, texto = "busca")
+        val lido = FiltroSalvo.de(FiltroSalvo.paraJson(f).toString())
+        assertEquals(f.copy(texto = ""), lido)
+        assertEquals(Filtro(), FiltroSalvo.de(null))
+        assertEquals(Filtro(), FiltroSalvo.de("lixo"))
+        assertEquals(emptySet<String>(), FiltroSalvo.de(FiltroSalvo.paraJson(Filtro(modos = emptySet())).toString()).modos)
+        // Vários modos: FM ou DMR.
+        val dmr = uhf.copy(modo = "DMR")
+        assertEquals(2, filtrar(listOf(maceio, dmr, uhf.copy(modo = "D-STAR")), Filtro(modos = setOf("FM", "DMR")), null).size)
     }
 }
