@@ -1,9 +1,8 @@
 // Carga da tabela anatel_radioamador pelo navegador (Claude in Chrome), sem passar dados pessoais pelo repositório.
 // 1) Abrir uma aba em https://www.anatel.gov.br/ e rodar este código (javascript_tool): baixa o zip dos dados abertos,
-//    extrai Estacoes_Radioamador.csv e monta window.__sql (anatel_radioamador + indicativos_anatel).
-// 2) O código põe um botão "ABRIR PMA"; um clique real nele abre o import do phpMyAdmin (já logado pelo hPanel).
-// 3) Na aba do phpMyAdmin, o mesmo ouvinte de sempre (origem https://www.anatel.gov.br) põe o arquivo no input;
-//    nesta aba: window.__w.postMessage(window.__sql, 'https://auth-db1844.hstgr.io'); depois clicar em Importar.
+//    extrai Estacoes_Radioamador.csv e monta window.__passos (lotes de INSERT e os passos finais).
+// 2) O código põe um botão "ABRIR PMA"; um clique real nele abre o phpMyAdmin (já logado pelo hPanel).
+// 3) Na aba do phpMyAdmin, rodar o executor do fim deste arquivo; nesta aba, mandar os passos (ver lá).
 (async () => {
   const URL = '/dadosabertos/paineis_de_dados/outorga_e_licenciamento/estacoes_licenciadas.zip';
   const buf = new Uint8Array(await (await fetch(URL, { cache: 'no-store' })).arrayBuffer());
@@ -76,30 +75,38 @@
   const cols = 'tipo_identificacao,cpf_cnpj_mascarado,nome_entidade,fistel,servico,indicativo,numero_estacao,uf_entidade,' +
     'coer,nome_estacao,tipo_estacao,frequencias,municipio_estacao,uf_estacao,primeiro_licenciamento,' +
     'ultimo_licenciamento,validade,status_validade,atualizado_em';
+  // Desde 18/12/2026 o import único do phpMyAdmin (15 MB numa transação) responde 500: a carga vai em passos pelo
+  // route=/sql. Os lotes entram em anatel_novo; no fim a tabela é trocada por RENAME (a antiga fica até a troca).
   // Radioamadores novos e baixas (banco/radioamadores_eventos.sql): retrato por indicativo pessoal antes e depois da
-  // carga. Só grava se havia carga anterior e se a nova não encolheu mais de 10% (arquivo truncado viraria baixa em massa).
-  const retrato = (t) => `CREATE TEMPORARY TABLE ${t} AS SELECT indicativo, ` +
+  // carga, em tabelas comuns com índice (sem índice o NOT EXISTS trava). Só grava se havia carga anterior e se a nova
+  // não encolheu mais de 10% (arquivo truncado viraria baixa em massa).
+  const retrato = (t, origem) => `CREATE TABLE ${t} (KEY (indicativo)) AS SELECT indicativo, ` +
     "MIN(CASE WHEN UPPER(RIGHT(TRIM(coer), 1)) IN ('A','B','C') THEN UPPER(RIGHT(TRIM(coer), 1)) END) AS classe, " +
     'MAX(nome_entidade) AS nome, ' +
     "SUBSTRING_INDEX(GROUP_CONCAT(municipio_estacao ORDER BY tipo_estacao = 'Fixa' DESC SEPARATOR '|'), '|', 1) AS cidade, " +
     "MAX(COALESCE(NULLIF(TRIM(uf_entidade), ''), NULLIF(TRIM(uf_estacao), ''))) AS uf " +
-    "FROM anatel_radioamador WHERE COALESCE(tipo_estacao, '') NOT LIKE '%epetidor%' " +
-    "AND indicativo REGEXP '^(P[P-Y]|Z[V-Z])[0-9][A-Z]{1,3}$' GROUP BY indicativo;";
-  const partes = ['SET NAMES utf8mb4;', EVENTOS_DDL, 'DROP TEMPORARY TABLE IF EXISTS ra_antes, ra_depois;',
-    'START TRANSACTION;', retrato('ra_antes'), 'DELETE FROM anatel_radioamador;'];
+    `FROM ${origem} WHERE COALESCE(tipo_estacao, '') NOT LIKE '%epetidor%' ` +
+    "AND indicativo REGEXP '^(P[P-Y]|Z[V-Z])[0-9][A-Z]{1,3}$' GROUP BY indicativo";
+  const okCarga = '(SELECT COUNT(*) FROM ra_antes) > 0 AND (SELECT COUNT(*) FROM ra_depois) >= 0.9 * (SELECT COUNT(*) FROM ra_antes)';
+  const lotes = [];
   for (let i = 0; i < vals.length; i += 1000)
-    partes.push(`INSERT INTO anatel_radioamador (${cols}) VALUES\n${vals.slice(i, i + 1000).join(',\n')};`);
-  partes.push(retrato('ra_depois'),
-    'SELECT COUNT(*) INTO @ra_antes FROM ra_antes;', 'SELECT COUNT(*) INTO @ra_depois FROM ra_depois;',
+    lotes.push(`INSERT INTO anatel_novo (${cols}) VALUES\n${vals.slice(i, i + 1000).join(',\n')}`);
+  const passos = [EVENTOS_DDL.replace(/;$/, ''), 'DROP TABLE IF EXISTS anatel_novo, ra_antes, ra_depois, tmp_resp',
+    'CREATE TABLE anatel_novo LIKE anatel_radioamador', ...lotes,
+    // conferência antes de trocar: a carga nova tem de ter ao menos 90% da atual
+    '/*conferir*/ SELECT (SELECT COUNT(*) FROM anatel_novo) >= 0.9 * (SELECT COUNT(*) FROM anatel_radioamador) AS ok',
+    retrato('ra_antes', 'anatel_radioamador'), retrato('ra_depois', 'anatel_novo'),
     'INSERT IGNORE INTO radioamadores_eventos (tipo, indicativo, classe, nome, cidade, uf, carga) ' +
     `SELECT 'novo', d.indicativo, d.classe, d.nome, d.cidade, d.uf, '${hoje}' FROM ra_depois d ` +
-    'WHERE @ra_antes > 0 AND @ra_depois >= 0.9 * @ra_antes AND NOT EXISTS (SELECT 1 FROM ra_antes a WHERE a.indicativo = d.indicativo);',
+    `WHERE ${okCarga} AND NOT EXISTS (SELECT 1 FROM ra_antes a WHERE a.indicativo = d.indicativo)`,
     'INSERT IGNORE INTO radioamadores_eventos (tipo, indicativo, classe, nome, cidade, uf, carga) ' +
     `SELECT 'baixa', a.indicativo, a.classe, a.nome, a.cidade, a.uf, '${hoje}' FROM ra_antes a ` +
-    'WHERE @ra_antes > 0 AND @ra_depois >= 0.9 * @ra_antes AND NOT EXISTS (SELECT 1 FROM ra_depois d WHERE d.indicativo = a.indicativo);',
-    'DELETE FROM indicativos_anatel;',
+    `WHERE ${okCarga} AND NOT EXISTS (SELECT 1 FROM ra_depois d WHERE d.indicativo = a.indicativo)`,
+    'RENAME TABLE anatel_radioamador TO anatel_velho, anatel_novo TO anatel_radioamador',
+    'DROP TABLE anatel_velho, ra_antes, ra_depois',
+    'DELETE FROM indicativos_anatel',
     "INSERT INTO indicativos_anatel (indicativo, atualizado_em) SELECT DISTINCT indicativo, atualizado_em FROM anatel_radioamador " +
-    "WHERE indicativo REGEXP '^(P[P-Y]|Z[V-Z])[0-9][A-Z]{1,3}$';",
+    "WHERE indicativo REGEXP '^(P[P-Y]|Z[V-Z])[0-9][A-Z]{1,3}$'",
     // validade e data da licença de cada repetidora: mesmo texto de banco/anatel_licencas.sql (itens 18 e 19)
     'UPDATE repetidoras r SET ' +
     '  r.licenca_validade = (SELECT a.validade FROM anatel_radioamador a WHERE a.tipo_estacao = \'Repetidora\' ' +
@@ -108,25 +115,44 @@
     '  r.licenciada_em = (SELECT a.primeiro_licenciamento FROM anatel_radioamador a WHERE a.tipo_estacao = \'Repetidora\' ' +
     '    AND a.indicativo = r.indicativo AND a.uf_estacao = r.uf ' +
     '    ORDER BY a.frequencias LIKE CONCAT(\'%\', FORMAT(r.tx_estacao, 3, \'de_DE\'), \' %\') DESC, a.validade IS NULL, a.validade DESC LIMIT 1) ' +
-    'WHERE r.removida = 0; ',
-    // responsável (nome do titular) e Fistel: mesmo texto de banco/anatel_responsavel.sql (Alex, 18/12/2026)
-    'DROP TEMPORARY TABLE IF EXISTS tmp_resp;',
-    'CREATE TEMPORARY TABLE tmp_resp AS SELECT r.id, (SELECT CONCAT(a.fistel, \'|\', a.nome_entidade) FROM anatel_radioamador a ' +
+    'WHERE r.removida = 0',
+    // responsável (nome do titular) e Fistel: mesma regra de banco/anatel_responsavel.sql (Alex, 18/12/2026)
+    'CREATE TABLE tmp_resp (PRIMARY KEY (id)) AS SELECT r.id, (SELECT CONCAT(a.fistel, \'|\', a.nome_entidade) FROM anatel_radioamador a ' +
     '  WHERE a.indicativo = r.indicativo ORDER BY a.tipo_estacao = \'Repetidora\' DESC, a.uf_estacao = r.uf DESC, ' +
     '  a.frequencias LIKE CONCAT(\'%\', FORMAT(r.tx_estacao, 3, \'de_DE\'), \' %\') DESC, a.validade IS NULL, a.validade DESC LIMIT 1) AS fn ' +
-    'FROM repetidoras r;',
+    'FROM repetidoras r',
     'UPDATE repetidoras r JOIN tmp_resp x ON x.id = r.id AND x.fn IS NOT NULL SET ' +
     '  r.responsavel = IF(r.responsavel IS NULL OR r.responsavel = \'\' OR NOT (r.fistel <=> SUBSTRING_INDEX(x.fn, \'|\', 1)), ' +
     '    SUBSTRING(x.fn, LOCATE(\'|\', x.fn) + 1), r.responsavel), ' +
-    '  r.fistel = SUBSTRING_INDEX(x.fn, \'|\', 1);',
-    'DROP TEMPORARY TABLE tmp_resp;',
-    'COMMIT;');
-  window.__sql = partes.join('\n') + '\n';
+    '  r.fistel = SUBSTRING_INDEX(x.fn, \'|\', 1)',
+    'DROP TABLE tmp_resp'];
+  window.__passos = passos;
   if (!document.getElementById('__abrir')) {
     const b = document.createElement('button'); b.id = '__abrir'; b.textContent = 'ABRIR PMA';
     b.style.cssText = 'position:fixed;top:10px;left:300px;z-index:99999;padding:20px;background:red;color:#fff';
-    b.onclick = () => { window.__w = window.open('https://auth-db1844.hstgr.io/index.php?route=/database/import&db=u425340634_repetidoras', '_blank'); };
+    b.onclick = () => { window.__w = window.open('https://auth-db1844.hstgr.io/index.php?db=u425340634_repetidoras', '_blank'); };
     document.body.appendChild(b);
   }
-  window.__resumo = { estacoes: vals.length, bytes: window.__sql.length };
+  window.__resumo = { estacoes: vals.length, passos: passos.length };
 })();
+
+// Na aba do phpMyAdmin (aberta pelo botão), antes de enviar: o executor abaixo recebe os passos e roda um por vez,
+// com 300 ms entre eles, parando no primeiro erro (window.__exec mostra o andamento). Depois, nesta aba:
+// window.__w.postMessage(window.__passos, 'https://auth-db1844.hstgr.io')
+//
+// window.__exec = {i: 0, erro: null};
+// window.addEventListener('message', async e => {
+//   if (e.origin !== 'https://www.anatel.gov.br' || !Array.isArray(e.data)) return;
+//   const tok = CommonParams.get('token');
+//   for (const [i, q] of e.data.entries()) {
+//     window.__exec.i = i; await new Promise(x => setTimeout(x, 300));
+//     const fd = new URLSearchParams({ db: 'u425340634_repetidoras', sql_query: q, token: tok, ajax_request: 'true' });
+//     const j = await (await fetch('index.php?route=/sql', { method: 'POST', body: fd })).json().catch(() => ({}));
+//     if (!j.success) { window.__exec.erro = i + ': ' + String(j.error || 'sem resposta').replace(/<[^>]+>/g, ' ').slice(0, 300); return; }
+//     if (q.startsWith('/*conferir*/')) {  // a carga nova encolheu mais de 10%: para antes de trocar a tabela
+//       const d = document.createElement('div'); d.innerHTML = j.message;
+//       if ((d.querySelector('table.table_results td.data') || {}).innerText !== '1') { window.__exec.erro = i + ': carga encolheu'; return; }
+//     }
+//   }
+//   window.__exec.fim = true;
+// });
