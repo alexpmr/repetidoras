@@ -172,3 +172,9 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     detalhe da PT2VHF)
 50. Salvar a configuração dos filtros (texto, bandas, modo, Hotspot, situações, UF, raio, favoritas, novas,
     satélite) e restaurar ao fechar e abrir o app de novo. (Alex, 18/12)
+51. Filtros em menus marcáveis, como o de Situação (item 44): "Banda" e "Modo" (FM, D-STAR, DMR, C4FM, APRS) viram
+    menus em que se marcam todas ou só algumas opções, todas marcadas por padrão. Ordem dos filtros: Situação,
+    Banda, Modo, UF, Distância e Favoritos. Todas as escolhas ficam memorizadas (item 50). Um filtro que não está
+    com tudo marcado muda de cor, para indicar que está filtrando. (Alex, 18/12)
+52. Detalhe: o shift ao lado da escuta com fonte menor (um valor grande como "+600 kHz" passa da largura); sem tom,
+    mostrar "Tom: Não" em vez de "sem tom"; tirar o texto abaixo da bússola ("Siga a agulha laranja…"). (Alex, 18/12)
