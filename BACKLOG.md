@@ -181,3 +181,4 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 53. [feito na 0.17.0] Filtros: quando não estão com tudo marcado, só o botão fica destacado, sem mostrar as opções
     marcadas (estava poluído). Tirar o botão "Via satélite". Novo filtro "Tipo" com Todos, Repetidoras e Hotspot.
     (Alex, 18/12)
+54. [feito na 0.17.0] Tela de abertura por 5 segundos antes de abrir o app. (Alex, 18/12)

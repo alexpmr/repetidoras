@@ -139,7 +139,7 @@ fun AppRepetidoras(
     var trocarIndicativo by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        delay(2_000)
+        delay(5_000) // abertura por 5 s (Alex, 18/12)
         abertura = false
     }
     if (abertura) {

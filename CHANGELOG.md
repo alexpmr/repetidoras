@@ -5,6 +5,7 @@
   quando está filtrando, sem listar as opções marcadas.
 - Novo filtro "Tipo": Todos, Repetidoras ou Hotspot (no lugar do botão Hotspot).
 - Sai o botão "Via satélite".
+- A tela de abertura fica 5 segundos antes de abrir o app.
 ## 0.16.0 (versionCode 19)
 - Filtros em menus, na ordem Situação, Banda, Modo, UF, Distância e Favoritas. Banda e Modo agora deixam marcar
   todas ou só algumas opções (todas marcadas de início), como a Situação. Um filtro que está filtrando fica amarelo.
