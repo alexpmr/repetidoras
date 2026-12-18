@@ -131,13 +131,24 @@ fun TelaDetalhe(
                 Column(Modifier.fillMaxWidth().padding(16.dp)) {
                     Text("Escuta (saída da repetidora)", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     // Item 49: shift à direita da escuta, na mesma fonte e cor (fica entre as duas frequências).
-                    Text(
-                        "${formatarMhz(r.escuta)} MHz ${formatarShift(r.shift)}",
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontFamily = FontFamily.Monospace,
-                        color = Amarelo,
-                        fontWeight = FontWeight.Bold,
-                    )
+                    // Item 52: o shift em fonte menor, para não passar da largura ("+600 kHz").
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        Text(
+                            "${formatarMhz(r.escuta)} MHz",
+                            style = MaterialTheme.typography.headlineMedium,
+                            fontFamily = FontFamily.Monospace,
+                            color = Amarelo,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            " " + formatarShift(r.shift),
+                            Modifier.padding(bottom = 4.dp),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontFamily = FontFamily.Monospace,
+                            color = Amarelo,
+                            fontWeight = FontWeight.Bold,
+                        )
+                    }
                     Text("Transmite (entrada)", color = MaterialTheme.colorScheme.onSurfaceVariant)
                     Text(
                         "${formatarMhz(r.transmite)} MHz",
@@ -145,7 +156,7 @@ fun TelaDetalhe(
                         fontFamily = FontFamily.Monospace,
                     )
                     Text(
-                        "Tom: " + (r.tomHz?.let { formatarTom(it) } ?: "sem tom") +
+                        "Tom: " + (r.tomHz?.let { formatarTom(it) } ?: "Não") +
                             "  ·  Modo " + (r.modo ?: "FM") + "  ·  Banda ${r.banda.nome}",
                         Modifier.padding(top = 4.dp),
                     )
@@ -210,17 +221,9 @@ fun TelaDetalhe(
                         Text("© OpenStreetMap", style = MaterialTheme.typography.labelSmall, color = TextoFraco)
                     }
                     Text("${r.cidade} – ${r.uf}", Modifier.padding(top = 2.dp), style = MaterialTheme.typography.bodyMedium, color = TextoFraco)
-                    Text(
-                        when {
-                            rumo == null -> "Ative a localização para a agulha apontar para a repetidora."
-                            rumoAparelho == null -> "Rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (aparelho sem bússola: norte para cima)"
-                            rumoGps != null -> "Siga a agulha laranja: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)} (direção pelo GPS, em movimento)"
-                            else -> "Siga a agulha laranja: rumo ${rumo.roundToInt()}° ${Geo.pontoCardeal(rumo)}"
-                        },
-                        Modifier.padding(top = 8.dp),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+                    if (rumo == null) {
+                        Text("Ative a localização para ver a direção e a distância.", Modifier.padding(top = 8.dp), style = MaterialTheme.typography.bodySmall, color = TextoFraco)
+                    }
                 }
             }
 

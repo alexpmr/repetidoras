@@ -6,9 +6,10 @@ data class Posicao(val lat: Double, val lon: Double)
 
 data class Filtro(
     val texto: String = "",
-    val bandas: Set<Banda> = emptySet(),
-    /** Um modo por vez (FM, D-STAR, DMR, C4FM, APRS); null = todos. */
-    val modo: String? = null,
+    /** Item 51: bandas marcadas; todas por padrão. */
+    val bandas: Set<Banda> = BANDAS_FILTRO,
+    /** Item 51: modos marcados (FM, D-STAR, DMR, C4FM, APRS); todos por padrão. */
+    val modos: Set<String> = MODOS.toSet(),
     /** Item 44: situações marcadas; todas por padrão. */
     val situacoes: Set<FiltroSituacao> = FiltroSituacao.entries.toSet(),
     val uf: String? = null,
@@ -20,7 +21,45 @@ data class Filtro(
     /** Só as licenciadas pela Anatel nos últimos 7 dias (item 19). */
     val soNovas: Boolean = false,
 ) {
-    val ativo: Boolean get() = texto.isNotBlank() || bandas.isNotEmpty() || modo != null || situacoes.size != FiltroSituacao.entries.size || uf != null || raioKm != null || soSatelite || soHotspots || soFavoritas || soNovas
+    val todasBandas: Boolean get() = bandas.containsAll(BANDAS_FILTRO)
+    val todosModos: Boolean get() = modos.containsAll(MODOS)
+    val todasSituacoes: Boolean get() = situacoes.size == FiltroSituacao.entries.size
+
+    val ativo: Boolean get() = texto.isNotBlank() || !todasBandas || !todosModos || !todasSituacoes || uf != null || raioKm != null || soSatelite || soHotspots || soFavoritas || soNovas
+}
+
+/** Bandas oferecidas no filtro (sem "Outra"). */
+val BANDAS_FILTRO: Set<Banda> = Banda.entries.filter { it != Banda.OUTRA }.toSet()
+
+/** Item 50: o filtro guardado entre aberturas (o texto da busca não é guardado). */
+object FiltroSalvo {
+    fun paraJson(f: Filtro): org.json.JSONObject = org.json.JSONObject().apply {
+        put("bandas", org.json.JSONArray(f.bandas.map { it.name }))
+        put("modos", org.json.JSONArray(f.modos.toList()))
+        put("situacoes", org.json.JSONArray(f.situacoes.map { it.name }))
+        put("uf", f.uf ?: org.json.JSONObject.NULL)
+        put("raioKm", f.raioKm ?: org.json.JSONObject.NULL)
+        put("soSatelite", f.soSatelite); put("soHotspots", f.soHotspots)
+        put("soFavoritas", f.soFavoritas); put("soNovas", f.soNovas)
+    }
+
+    private fun lista(o: org.json.JSONObject, n: String): List<String>? =
+        o.optJSONArray(n)?.let { a -> (0 until a.length()).map { a.optString(it) } }
+
+    /** Lê o que foi guardado; o que faltar ou não for reconhecido fica no padrão. */
+    fun de(texto: String?): Filtro {
+        val o = runCatching { org.json.JSONObject(texto ?: return Filtro()) }.getOrNull() ?: return Filtro()
+        val p = Filtro()
+        return Filtro(
+            bandas = lista(o, "bandas")?.mapNotNull { n -> BANDAS_FILTRO.firstOrNull { it.name == n } }?.toSet() ?: p.bandas,
+            modos = lista(o, "modos")?.filter { it in MODOS }?.toSet() ?: p.modos,
+            situacoes = lista(o, "situacoes")?.mapNotNull { n -> FiltroSituacao.entries.firstOrNull { it.name == n } }?.toSet() ?: p.situacoes,
+            uf = if (o.isNull("uf")) null else o.optString("uf").ifBlank { null },
+            raioKm = if (o.isNull("raioKm") || !o.has("raioKm")) null else o.optInt("raioKm"),
+            soSatelite = o.optBoolean("soSatelite"), soHotspots = o.optBoolean("soHotspots"),
+            soFavoritas = o.optBoolean("soFavoritas"), soNovas = o.optBoolean("soNovas"),
+        )
+    }
 }
 
 /**
@@ -67,8 +106,8 @@ fun filtrar(
     val termo = semAcento(filtro.texto.trim())
     val freq = filtro.texto.trim().replace(',', '.').takeIf { it.toDoubleOrNull() != null }
     return base.asSequence()
-        .filter { filtro.bandas.isEmpty() || it.banda in filtro.bandas }
-        .filter { filtro.modo == null || filtro.modo in it.modosFiltro }
+        .filter { filtro.todasBandas || it.banda in filtro.bandas }
+        .filter { filtro.todosModos || it.modosFiltro.any { m -> m in filtro.modos } }
         .filter { !filtro.soNovas || Confiabilidade.nova(it, hoje) }
         .filter { filtro.uf == null || it.uf == filtro.uf }
         .filter { !filtro.soSatelite || it.satelite }

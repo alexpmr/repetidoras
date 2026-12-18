@@ -86,11 +86,11 @@ class CoreTest {
         val dstar = uhf.copy(modo = "FM + D-STAR")
         assertEquals(listOf("FM", "D-STAR"), dstar.modos)
         val base = listOf(maceio, dstar)
-        assertEquals(listOf(dstar), filtrar(base, Filtro(modo = "D-STAR"), null).map { it.repetidora })
+        assertEquals(listOf(dstar), filtrar(base, Filtro(modos = setOf("D-STAR")), null).map { it.repetidora })
         assertEquals(emptyList<String>(), maceio.modos)
         // Sem modo informado conta como FM; FM + D-STAR aparece nos dois.
-        assertEquals(listOf(maceio, dstar), filtrar(base, Filtro(modo = "FM"), null).map { it.repetidora })
-        assertEquals(emptyList<Repetidora>(), filtrar(base, Filtro(modo = "DMR"), null).map { it.repetidora })
+        assertEquals(listOf(maceio, dstar), filtrar(base, Filtro(modos = setOf("FM")), null).map { it.repetidora })
+        assertEquals(emptyList<Repetidora>(), filtrar(base, Filtro(modos = setOf("DMR")), null).map { it.repetidora })
         assertEquals(listOf("C4FM"), uhf.copy(modo = "YSF").modos)
     }
 
@@ -368,5 +368,19 @@ class CoreTest {
         assertEquals("PY2XYZ", Historico.validar(CampoCorrecao.RESPONSAVEL, "py2xyz"))
         val r = brasilia.copy(responsavel = "PT2ABC")
         assertEquals(r, BaseRepetidoras.de(BaseRepetidoras.paraJson(r)))
+    }
+
+    @Test fun filtroSalvoEMarcavel() {
+        assertEquals(false, Filtro().ativo)
+        val f = Filtro(bandas = setOf(Banda.M2, Banda.CM70), modos = setOf("FM", "D-STAR"), situacoes = setOf(FiltroSituacao.NO_AR),
+            uf = "DF", raioKm = 50, soHotspots = true, texto = "busca")
+        val lido = FiltroSalvo.de(FiltroSalvo.paraJson(f).toString())
+        assertEquals(f.copy(texto = ""), lido)
+        assertEquals(Filtro(), FiltroSalvo.de(null))
+        assertEquals(Filtro(), FiltroSalvo.de("lixo"))
+        assertEquals(emptySet<String>(), FiltroSalvo.de(FiltroSalvo.paraJson(Filtro(modos = emptySet())).toString()).modos)
+        // Vários modos: FM ou DMR.
+        val dmr = uhf.copy(modo = "DMR")
+        assertEquals(2, filtrar(listOf(maceio, dmr, uhf.copy(modo = "D-STAR")), Filtro(modos = setOf("FM", "DMR")), null).size)
     }
 }

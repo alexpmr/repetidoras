@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.16.0 (versionCode 19)
+- Filtros em menus, na ordem Situação, Banda, Modo, UF, Distância e Favoritas. Banda e Modo agora deixam marcar
+  todas ou só algumas opções (todas marcadas de início), como a Situação. Um filtro que está filtrando fica amarelo.
+- Os filtros ficam guardados: ao fechar e abrir o app, voltam como estavam (o texto da busca não é guardado).
+- Detalhe: shift em fonte menor ao lado da escuta, "Tom: Não" quando não há tom, e sem o texto de instrução abaixo
+  da bússola.
 ## 0.15.0 (versionCode 18)
 - Frequências sempre completas, com 3 casas (147.180). Na inclusão, o campo se completa ao sair dele.
 - Shift da inclusão só com as opções que a banda permite pela Anatel (2 m: −600 kHz e +600 kHz; 70 cm: −5 MHz…),

@@ -124,7 +124,9 @@ fun AppRepetidoras(
         }
     }
     var aba by rememberSaveable { mutableIntStateOf(0) }
-    var filtro by remember { mutableStateOf(Filtro()) }
+    // Item 50: o filtro volta como estava na última vez (sem o texto da busca).
+    var filtro by remember { mutableStateOf(com.pt2vhf.repetidoras.core.FiltroSalvo.de(registro.filtroSalvo)) }
+    LaunchedEffect(filtro.copy(texto = "")) { registro.filtroSalvo = com.pt2vhf.repetidoras.core.FiltroSalvo.paraJson(filtro).toString() }
     var selecionada by remember { mutableStateOf<String?>(null) }
     var foco by remember { mutableStateOf<String?>(null) } // repetidora a mostrar no mapa
     var confirmarSaida by remember { mutableStateOf(false) }
