@@ -170,3 +170,5 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     linha: "Tom: 88.5 · Modo FM · Banda 2 m". O endereço do OSM sai do topo e vai para baixo da distância, na
     bússola, e abaixo do endereço fica a cidade onde a repetidora foi registrada. (Alex, 17/12, com print do
     detalhe da PT2VHF)
+50. Salvar a configuração dos filtros (texto, bandas, modo, Hotspot, situações, UF, raio, favoritas, novas,
+    satélite) e restaurar ao fechar e abrir o app de novo. (Alex, 18/12)
