@@ -108,73 +108,77 @@ site), 3, 4 (segredos ANDROID_* no repositório) e 5.
 31. [feito na 0.11.1] Mostrar a distância até a repetidora na tela da bússola (detalhe), não só na lista. (Alex, 16/12)
 Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a produção ser aprovada; depois pediu a
 0.11.0 com os itens 29 e 30 por causa da direção invertida.
-32. De 1 a 5 estrelas amarelas em cada repetidora (lista e detalhe), para ver a confiança de relance. (Alex, 17/12)
-    Proposta de cálculo, a confirmar com o Alex, a partir do selo do item 20: 1 = provavelmente fora ou licença
+32. [feito na 0.12.0] De 1 a 5 estrelas amarelas em cada repetidora (lista e detalhe), para ver a confiança de relance. (Alex, 17/12)
+    Cálculo aprovado pelo Alex (17/12), a partir do selo do item 20: 1 = provavelmente fora ou licença
     vencida; 2 = nunca aferida; 3 = sem confirmação recente; 4 = confirmada por 1 colega; 5 = confirmada por 2 ou
     mais colegas nos últimos 30 dias, sem divergência.
     - Considerar também a situação da licença na Anatel (licenca_validade): em dia soma; vencida tira estrelas
       conforme o atraso (ex.: vencida há até 30 dias perde 1, há mais de 1 ano fica com 1 estrela). (Alex, 17/12)
-33. Na inclusão (item 25) e na sugestão de correção de frequência, ao informar a escuta, já sugerir o shift padrão da
+33. [feito na 0.12.0] Na inclusão (item 25) e na sugestão de correção de frequência, ao informar a escuta, já sugerir o shift padrão da
     banda (ex.: 2 m −0,6 MHz, 70 cm +5 MHz, conforme o segmento) e preencher a transmissão. Se o usuário escolher ou
     digitar um shift diferente do padrão, mostrar um alerta de que pode estar errado (sem bloquear o envio).
     (Alex, 17/12)
 
 ### Sugestões do PP5PK na inclusão de repetidora (17/12/2026)
-34. Shift na inclusão: o "5" dos botões de shift parece alterar em kHz, não em MHz (relato do PP5PK). A intenção é
+34. [feito na 0.13.0] Shift na inclusão: o "5" dos botões de shift parece alterar em kHz, não em MHz (relato do PP5PK). A intenção é
     ±5 MHz (70 cm). Conferir no aparelho se a transmissão calculada sai errada; de todo jeito, rotular os botões com
     a unidade ("−600 kHz", "+600 kHz", "−5 MHz", "+5 MHz", "Simplex") e mostrar o shift resultante ao lado da
     transmissão. (Alex, 17/12)
-35. Inclusão de repetidora D-STAR: pedir também RPT1 e RPT2, necessários para configurar o rádio. RPT1 é o indicativo
+35. [feito na 0.13.0] Inclusão de repetidora D-STAR: pedir também RPT1 e RPT2, necessários para configurar o rádio. RPT1 é o indicativo
     com o módulo no 8º caractere (normalmente B, ex.: "PT2AAA B"); RPT2 é o indicativo com G no 8º caractere (gateway,
     ex.: "PT2AAA G"). Preencher automaticamente a partir do indicativo (módulo B e G), permitir alterar o módulo
     (A, B, C) e mostrar RPT1/RPT2 no detalhe das repetidoras D-STAR. Precisa de campo novo na base do site.
     (Alex, 17/12)
-36. Contato do responsável pela repetidora: campo de e-mail ou telefone, mais uma observação livre do responsável
+36. [feito na 0.13.0] Contato do responsável pela repetidora: campo de e-mail ou telefone, mais uma observação livre do responsável
     (ex.: horário, clube, como reportar problema). Pedir na inclusão e permitir sugerir por correção; mostrar no
     detalhe com toque para ligar ou mandar e-mail. Precisa de campos novos na base do site. Por ser dado pessoal,
     mostrar só para quem entrou no app (não no site público) e só o que o responsável ou quem incluiu informou.
     (Alex, 17/12)
-37. Tipo da estação na inclusão: "Repetidora" (padrão) ou "Hotspot" (ponto de acesso de pequeno alcance, ex.: MMDVM
+37. [feito na 0.13.0] Tipo da estação na inclusão: "Repetidora" (padrão) ou "Hotspot" (ponto de acesso de pequeno alcance, ex.: MMDVM
     pessoal, não uma repetidora propriamente dita). Mostrar um selo "Hotspot" na lista e no detalhe e um filtro para
     mostrar ou esconder hotspots. Precisa de campo novo na base do site. (Alex, 17/12)
     - O tipo é independente do modo: um hotspot pode ser D-STAR, DMR, C4FM etc. (e FM), com os mesmos campos de modo
       e o filtro de modo valendo para ele. (Alex, 17/12)
-38. D-STAR na lista de repetidoras: mostrar o módulo (sufixo do RPT1: A, B, C, D…) de cada repetidora D-STAR, por
+38. [feito na 0.13.0] D-STAR na lista de repetidoras: mostrar o módulo (sufixo do RPT1: A, B, C, D…) de cada repetidora D-STAR, por
     exemplo um selo "D-STAR B", já que o RPT2 é sempre G mas o módulo muda. Depende do RPT1 do item 35. (PP5PK, via
     Alex, 17/12)
-39. Tom (subtom CTCSS) na inclusão e na sugestão de correção: em vez de campo livre, uma lista com todos os tons CTCSS
+39. [feito na 0.14.0] Tom (subtom CTCSS) na inclusão e na sugestão de correção: em vez de campo livre, uma lista com todos os tons CTCSS
     padrão (67,0 a 254,1 Hz), sendo a primeira opção em branco (sem subtom). (Alex, 17/12)
-40. Ao incluir (ou corrigir) uma frequência, respeitar a regra de frequências de repetidoras (subfaixas de entrada e
+40. [feito na 0.14.0] Ao incluir (ou corrigir) uma frequência, respeitar a regra de frequências de repetidoras (subfaixas de entrada e
     saída do Ato Anatel 926/2024, as mesmas que o site já valida; ver faixas-repetidoras-anatel.md na memória do
     projeto): só aceitar shift + ou − compatível com a subfaixa, ou simplex. Simplex só como hotspot, com o modo
     digital obrigatório (D-STAR, DMR ou C4FM). Mostrar o motivo quando recusar. (Alex, 17/12)
-41. Estrelas (item 32): mostrar só as estrelas cheias, sem as vazias (3 estrelas = "★★★", não "★★★☆☆"). (Alex, 17/12)
-42. Bússola do detalhe igual à do app Sonde Finder (do Alex): mesma agulha e mesmo desenho do mostrador, com a
+41. [feito na 0.14.0] Estrelas (item 32): mostrar só as estrelas cheias, sem as vazias (3 estrelas = "★★★", não "★★★☆☆"). (Alex, 17/12)
+42. [feito na 0.14.0] Bússola do detalhe igual à do app Sonde Finder (do Alex): mesma agulha e mesmo desenho do mostrador, com a
     distância. Pegar o modelo no repositório do Sonde Finder. (Alex, 17/12)
-43. Filtro de hotspot (item 37): trocar o botão "Sem hotspots" por "Hotspot", ao lado do C4FM na linha dos modos;
+43. [feito na 0.14.0] Filtro de hotspot (item 37): trocar o botão "Sem hotspots" por "Hotspot", ao lado do C4FM na linha dos modos;
     ligado, mostra só os hotspots. Em cada repetidora que for hotspot, o selo "Hotspot" aparece junto dos selos de
     modo (D-STAR, DMR…), no mesmo estilo. (Alex, 17/12)
-44. Filtro "Situação" (item 24) com novos nomes: "Confirmada no ar", "Confirmada desligada", "Não verificada" e
+44. [feito na 0.14.0] Filtro "Situação" (item 24) com novos nomes: "Confirmada no ar", "Confirmada desligada", "Não verificada" e
     "Todas", com tudo ligado por padrão (leitura: as três situações viram opções marcáveis, todas marcadas de início,
     e "Todas" marca ou desmarca as três). Mesmos nomes no site. (Alex, 17/12)
-45. Modo APRS, como D-STAR, DMR e C4FM: filtro, selo, inclusão e correção. Digipeater APRS é simplex e passa na
-    regra do item 40. A base será populada depois com digipeaters. (Alex, 17/12; feito no PR #12, 0.14.0)
-46. Frequências sempre completas, com 3 casas decimais (147,180, não 147,18). Shift com as opções que a banda permite
+45. [feito na 0.14.0] Modo APRS, como D-STAR, DMR e C4FM: filtro, selo, inclusão e correção. Digipeater APRS é
+    simplex e passa na regra do item 40. A base será populada depois com digipeaters. (Alex, 17/12)
+46. [feito na 0.15.0] Frequências sempre completas, com 3 casas decimais (147,180, não 147,18). Shift com as opções que a banda permite
     pelas subfaixas da Anatel (2 m: −600 kHz, simplex, +600 kHz; 70 cm: −5 MHz…), com alarme quando o shift não bate
     com a regulamentação, e o shift mostrado entre as duas frequências. Igual ao que o site está fazendo. (Alex, 17/12)
-47. Campo "Responsável" (indicativo do radioamador responsável, opcional), antes do Contato (e-mail ou telefone), na
+47. [feito na 0.15.0] Campo "Responsável" (indicativo do radioamador responsável, opcional), antes do Contato (e-mail ou telefone), na
     inclusão, na correção e no detalhe. Nome do campo na API a combinar com o site (proposta: "responsavel"). (Alex, 17/12)
-48. Splash: o texto "versão 0.14.0" fica por cima de "Powered by PT2VHF" no rodapé; afastar os dois. (Alex, 17/12)
-49. Detalhe mais compacto, para a bússola caber na tela com a distância. A frequência fica como está, e o shift vai à
+48. [feito na 0.15.0] Splash: o texto "versão 0.14.0" fica por cima de "Powered by PT2VHF" no rodapé; afastar os dois. (Alex, 17/12)
+49. [feito na 0.15.0] Detalhe mais compacto, para a bússola caber na tela com a distância. A frequência fica como está, e o shift vai à
     direita dela, na mesma fonte e cor (ex.: "146.950 MHz −600"); não precisa da linha com a banda. Abaixo, numa
     linha: "Tom: 88.5 · Modo FM · Banda 2 m". O endereço do OSM sai do topo e vai para baixo da distância, na
     bússola, e abaixo do endereço fica a cidade onde a repetidora foi registrada. (Alex, 17/12, com print do
     detalhe da PT2VHF)
-50. Salvar a configuração dos filtros (texto, bandas, modo, Hotspot, situações, UF, raio, favoritas, novas,
+50. [feito na 0.16.0] Salvar a configuração dos filtros (texto, bandas, modo, Hotspot, situações, UF, raio, favoritas, novas,
     satélite) e restaurar ao fechar e abrir o app de novo. (Alex, 18/12)
-51. Filtros em menus marcáveis, como o de Situação (item 44): "Banda" e "Modo" (FM, D-STAR, DMR, C4FM, APRS) viram
+51. [feito na 0.16.0] Filtros em menus marcáveis, como o de Situação (item 44): "Banda" e "Modo" (FM, D-STAR, DMR, C4FM, APRS) viram
     menus em que se marcam todas ou só algumas opções, todas marcadas por padrão. Ordem dos filtros: Situação,
     Banda, Modo, UF, Distância e Favoritos. Todas as escolhas ficam memorizadas (item 50). Um filtro que não está
     com tudo marcado muda de cor, para indicar que está filtrando. (Alex, 18/12)
-52. Detalhe: o shift ao lado da escuta com fonte menor (um valor grande como "+600 kHz" passa da largura); sem tom,
+52. [feito na 0.16.0] Detalhe: o shift ao lado da escuta com fonte menor (um valor grande como "+600 kHz" passa da largura); sem tom,
     mostrar "Tom: Não" em vez de "sem tom"; tirar o texto abaixo da bússola ("Siga a agulha laranja…"). (Alex, 18/12)
+53. [feito na 0.17.0] Filtros: quando não estão com tudo marcado, só o botão fica destacado, sem mostrar as opções
+    marcadas (estava poluído). Tirar o botão "Via satélite". Novo filtro "Tipo" com Todos, Repetidoras e Hotspot.
+    (Alex, 18/12)
+54. [feito na 0.17.0] Tela de abertura por 5 segundos antes de abrir o app. (Alex, 18/12)

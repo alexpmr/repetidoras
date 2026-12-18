@@ -23,7 +23,9 @@ import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.AssistChip
+import androidx.compose.material3.AssistChipDefaults
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
@@ -32,6 +34,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -51,6 +54,8 @@ import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Selo as SeloConfianca
 import com.pt2vhf.repetidoras.core.Filtro
 import com.pt2vhf.repetidoras.core.FiltroSituacao
+import com.pt2vhf.repetidoras.core.BANDAS_FILTRO
+import com.pt2vhf.repetidoras.core.FiltroTipo
 import com.pt2vhf.repetidoras.core.MODOS
 import com.pt2vhf.repetidoras.core.Geo
 import com.pt2vhf.repetidoras.core.Posicao
@@ -79,62 +84,47 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
                 }
             },
         )
+        // Item 51: filtros em menus, na ordem Situação, Banda, Modo, UF, Distância e Favoritos. Um filtro que não
+        // está com tudo marcado fica colorido, para mostrar que está filtrando.
         Row(
             Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).padding(top = 4.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Banda.entries.filter { it != Banda.OUTRA }.forEach { b ->
-                FilterChip(
-                    selected = b in filtro.bandas,
-                    onClick = { onMudar(filtro.copy(bandas = if (b in filtro.bandas) filtro.bandas - b else filtro.bandas + b)) },
-                    label = { Text(b.nome) },
-                )
-            }
-        }
-        // Modos abaixo das bandas, um por vez (tocar de novo desmarca).
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            MODOS.forEach { m ->
-                FilterChip(
-                    selected = filtro.modo == m,
-                    onClick = { onMudar(filtro.copy(modo = if (filtro.modo == m) null else m)) },
-                    label = { Text(m) },
-                )
-            }
-        }
-        Row(
-            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+            SeletorMarcavel("Situação", "Todas", FiltroSituacao.entries, { it.nome }, filtro.situacoes) { onMudar(filtro.copy(situacoes = it)) }
+            SeletorMarcavel("Banda", "Todas", BANDAS_FILTRO.toList(), { it.nome }, filtro.bandas) { onMudar(filtro.copy(bandas = it)) }
+            SeletorMarcavel("Modo", "Todos", MODOS, { it }, filtro.modos) { onMudar(filtro.copy(modos = it)) }
+            // Item 53: Tipo (Todos, Repetidoras, Hotspot) no lugar do botão Hotspot.
             Seletor(
-                rotulo = "Situação: " + filtro.situacao.nome,
-                opcoes = FiltroSituacao.entries,
+                rotulo = "Tipo",
+                opcoes = FiltroTipo.entries,
                 nome = { it.nome },
-                onEscolher = { onMudar(filtro.copy(situacao = it)) },
+                filtrando = filtro.tipo != FiltroTipo.TODOS,
+                marcada = filtro.tipo,
+                onEscolher = { onMudar(filtro.copy(tipo = it)) },
             )
             Seletor(
-                rotulo = filtro.uf ?: "Todos os estados",
+                rotulo = "UF",
                 opcoes = listOf<String?>(null) + ufs,
                 nome = { it ?: "Todos os estados" },
+                filtrando = filtro.uf != null,
+                marcada = filtro.uf,
                 onEscolher = { onMudar(filtro.copy(uf = it)) },
             )
-            if (temPosicao) {
+            if (temPosicao || filtro.raioKm != null) {
                 Seletor(
-                    rotulo = filtro.raioKm?.let { "Até $it km" } ?: "Qualquer distância",
+                    rotulo = "Distância",
                     opcoes = RAIOS,
                     nome = { it?.let { km -> "Até $km km" } ?: "Qualquer distância" },
+                    filtrando = filtro.raioKm != null,
+                    marcada = filtro.raioKm,
                     onEscolher = { onMudar(filtro.copy(raioKm = it)) },
                 )
             }
             FilterChip(
                 selected = filtro.soFavoritas,
                 onClick = { onMudar(filtro.copy(soFavoritas = !filtro.soFavoritas)) },
-                label = { Text("★ Favoritas") },
+                label = { Text("♥ Favoritas") },
             )
             if (temNovas || filtro.soNovas) {
                 FilterChip(
@@ -143,28 +133,83 @@ fun PainelFiltros(filtro: Filtro, ufs: List<String>, temPosicao: Boolean, temNov
                     label = { Text("Novas") },
                 )
             }
-            FilterChip(
-                selected = filtro.soSatelite,
-                onClick = { onMudar(filtro.copy(soSatelite = !filtro.soSatelite)) },
-                label = { Text("Via satélite") },
+            if (filtro.ativo) TextButton(onClick = { onMudar(Filtro(texto = filtro.texto)) }) { Text("Limpar filtros") }
+        }
+    }
+}
+
+/** Cores de um menu de filtro: destacado quando está filtrando. */
+@Composable
+private fun coresFiltro(filtrando: Boolean) =
+    if (filtrando) AssistChipDefaults.assistChipColors(containerColor = Amarelo.copy(alpha = 0.22f), labelColor = Amarelo, trailingIconContentColor = Amarelo)
+    else AssistChipDefaults.assistChipColors()
+
+/**
+ * Itens 44 e 51: menu de opções marcáveis (Situação, Banda, Modo); "[todasNome]" marca ou desmarca tudo. O menu fica
+ * aberto para marcar várias.
+ */
+@Composable
+private fun <T> SeletorMarcavel(
+    titulo: String,
+    todasNome: String,
+    opcoes: List<T>,
+    nome: (T) -> String,
+    marcadas: Set<T>,
+    onMudar: (Set<T>) -> Unit,
+) {
+    var aberto by remember { mutableStateOf(false) }
+    val todas = opcoes.toSet()
+    val tudo = marcadas.containsAll(todas)
+    // Item 53: só o nome do filtro; o destaque mostra que está filtrando, sem listar as opções.
+    val rotulo = titulo
+    Box {
+        AssistChip(
+            onClick = { aberto = true },
+            label = { Text(rotulo) },
+            trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) },
+            colors = coresFiltro(!tudo),
+        )
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
+            DropdownMenuItem(
+                text = { Text(todasNome) },
+                leadingIcon = { Checkbox(checked = tudo, onCheckedChange = null) },
+                onClick = { onMudar(if (tudo) emptySet() else todas) },
             )
-            if (filtro.ativo) TextButton(onClick = { onMudar(Filtro()) }) { Text("Limpar filtros") }
+            opcoes.forEach { op ->
+                DropdownMenuItem(
+                    text = { Text(nome(op)) },
+                    leadingIcon = { Checkbox(checked = op in marcadas, onCheckedChange = null) },
+                    onClick = { onMudar(if (op in marcadas) marcadas - op else marcadas + op) },
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun <T> Seletor(rotulo: String, opcoes: List<T>, nome: (T) -> String, onEscolher: (T) -> Unit) {
+private fun <T> Seletor(
+    rotulo: String,
+    opcoes: List<T>,
+    nome: (T) -> String,
+    filtrando: Boolean = false,
+    marcada: T? = null,
+    onEscolher: (T) -> Unit,
+) {
     var aberto by remember { mutableStateOf(false) }
     Box {
         AssistChip(
             onClick = { aberto = true },
             label = { Text(rotulo) },
             trailingIcon = { Icon(Icons.Filled.ArrowDropDown, null) },
+            colors = coresFiltro(filtrando),
         )
         DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }) {
             opcoes.forEach { op ->
-                DropdownMenuItem(text = { Text(nome(op)) }, onClick = { aberto = false; onEscolher(op) })
+                DropdownMenuItem(
+                    text = { Text(nome(op)) },
+                    leadingIcon = { RadioButton(selected = op == marcada, onClick = null) },
+                    onClick = { aberto = false; onEscolher(op) },
+                )
             }
         }
     }
@@ -235,14 +280,20 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
         Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    if (favorita) Text("★ ", color = Amarelo, style = MaterialTheme.typography.titleMedium)
+                    if (favorita) Text("♥ ", color = Vermelho, style = MaterialTheme.typography.titleMedium)
                     SinalSelo(r.confianca.selo)
                     Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
                     Selo(rep.banda.nome)
                     rep.modos.filter { it != "FM" }.forEach {
                         Spacer(Modifier.width(4.dp))
-                        Selo(it)
+                        // Item 38: D-STAR com o módulo (ex.: "D-STAR B").
+                        Selo(if (it == "D-STAR") "D-STAR ${rep.moduloDstar ?: "B"}" else it)
+                    }
+                    // Item 43: selo Hotspot junto dos modos.
+                    if (rep.hotspot) {
+                        Spacer(Modifier.width(4.dp))
+                        Selo("Hotspot")
                     }
                     if (Confiabilidade.nova(rep, java.time.LocalDate.now())) {
                         Spacer(Modifier.width(4.dp))
@@ -260,13 +311,18 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
                     color = Amarelo,
                     style = MaterialTheme.typography.titleMedium,
                 )
-                Text(
-                    "${rep.cidade} – ${rep.uf}",
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    style = MaterialTheme.typography.bodySmall,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    // Item 32: estrelas de 1 a 5, para ver a confiança de relance.
+                    Estrelinhas(r.estrelas)
+                    Spacer(Modifier.width(6.dp))
+                    Text(
+                        "${rep.cidade} – ${rep.uf}",
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        style = MaterialTheme.typography.bodySmall,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
             }
             if (r.distanciaKm != null && r.rumoGraus != null) {
                 Column(horizontalAlignment = Alignment.End) {
@@ -280,6 +336,17 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
             }
         }
     }
+}
+
+/** Item 32: [n] estrelas amarelas cheias de 5. */
+@Composable
+fun Estrelinhas(n: Int, grande: Boolean = false) {
+    Text(
+        // Item 41: só as estrelas preenchidas.
+        "★".repeat(n.coerceIn(0, 5)),
+        color = Amarelo,
+        style = if (grande) MaterialTheme.typography.titleMedium else MaterialTheme.typography.labelMedium,
+    )
 }
 
 @Composable
