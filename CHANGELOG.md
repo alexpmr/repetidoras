@@ -1,5 +1,51 @@
 # Changelog
 
+## 0.16.0 (versionCode 19)
+- Filtros em menus, na ordem Situação, Banda, Modo, UF, Distância e Favoritas. Banda e Modo agora deixam marcar
+  todas ou só algumas opções (todas marcadas de início), como a Situação. Um filtro que está filtrando fica amarelo.
+- Os filtros ficam guardados: ao fechar e abrir o app, voltam como estavam (o texto da busca não é guardado).
+- Detalhe: shift em fonte menor ao lado da escuta, "Tom: Não" quando não há tom, e sem o texto de instrução abaixo
+  da bússola.
+## 0.15.0 (versionCode 18)
+- Frequências sempre completas, com 3 casas (147.180). Na inclusão, o campo se completa ao sair dele.
+- Shift da inclusão só com as opções que a banda permite pela Anatel (2 m: −600 kHz e +600 kHz; 70 cm: −5 MHz…),
+  e simplex só quando vale (hotspot digital ou APRS). Shift fora da regra mostra o alarme da regulamentação.
+- Campo "Responsável" (indicativo do radioamador responsável, opcional) antes do contato: na inclusão, na sugestão
+  de correção e no detalhe (toque abre a consulta do radioamador).
+- Detalhe mais compacto: o shift fica à direita da escuta, na mesma fonte e cor; abaixo, "Tom · Modo · Banda". O
+  endereço do OSM e a cidade passam para baixo da distância, na bússola.
+- Abertura: a versão vai para o canto de cima e não fica mais sobre "Powered by PT2VHF".
+## 0.14.0 (versionCode 17)
+- Tom CTCSS escolhido numa lista com os tons padrão (67,0 a 254,1 Hz), com "Sem tom" primeiro, na inclusão e na
+  sugestão de correção.
+- Frequências seguem as subfaixas de repetidoras da Anatel (Ato 926/2024): a escuta precisa estar numa saída e a
+  transmissão na entrada correspondente, com o motivo mostrado quando não confere. Simplex só para hotspot de modo
+  digital (D-STAR, DMR, C4FM, APRS) ou digipeater APRS. Shift sugerido pelas mesmas subfaixas (6 m −500 kHz,
+  33 cm −25 MHz).
+- Estrelas mostram só as cheias.
+- Bússola no modelo do PT2VHF Sonde Finder: mostrador escuro com graduação, N vermelho, agulha laranja de ADF e
+  movimento suave; distância grande abaixo dela. A seta da lista usa a mesma agulha.
+- Filtro "Hotspot" ao lado dos modos (mostra só hotspots), no lugar de "Sem hotspots"; selo "Hotspot" junto dos
+  selos de modo.
+- Filtro de situação com opções marcáveis: "Confirmada no ar", "Confirmada desligada" e "Não verificada", todas
+  marcadas por padrão, e "Todas" marca ou desmarca as três.
+- Modo APRS (filtro, selo, inclusão e correção), para os digipeaters.
+## 0.13.0 (versionCode 16)
+- Botões de shift da inclusão com a unidade ("−600 kHz", "−5 MHz"…) e o shift resultante mostrado abaixo da
+  transmissão (sugestão do PP5PK).
+- D-STAR: RPT1 e RPT2 na inclusão (preenchidos pelo indicativo, módulo B ou outro, e G) e no detalhe, para programar
+  o rádio. Também dá para sugerir correção deles.
+- Contato do responsável (e-mail ou telefone) e observação dele: na inclusão, por sugestão de correção e no detalhe,
+  com toque para ligar ou mandar e-mail.
+- Lista mostra o módulo das repetidoras D-STAR (ex.: "D-STAR B").
+- Tipo "Hotspot" (pequeno alcance, qualquer modo) na inclusão, com selo na lista e no detalhe e filtro "Sem hotspots".
+## 0.12.0 (versionCode 15)
+- Estrelas de 1 a 5 em cada repetidora (lista e detalhe): 5 = confirmada por 2 ou mais colegas sem divergência,
+  4 = confirmada, 3 = sem confirmação recente, 2 = nunca aferida, 1 = provavelmente fora. Licença vencida tira
+  estrelas conforme o atraso (até 30 dias: −1; até 1 ano: −2; mais de 1 ano: fica com 1).
+- Favoritas passam a ter um coração (♥), para não confundir com as estrelas.
+- Incluir repetidora: ao digitar a escuta, o app já sugere o shift comum da faixa e preenche a transmissão. Shift
+  diferente do comum mostra um aviso (sem impedir o envio). O mesmo aviso aparece ao sugerir correção de frequência.
 ## 0.11.1 (versionCode 14)
 - Distância até a repetidora em destaque acima da bússola, no detalhe.
 ## 0.11.0 (versionCode 13)

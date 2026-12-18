@@ -33,6 +33,11 @@ class Registro(contexto: Context) {
         get() = prefs.getStringSet("novas_avisadas", emptySet())?.toSet() ?: emptySet()
         set(valor) { prefs.edit().putStringSet("novas_avisadas", valor).apply() }
 
+    /** Item 50: filtros guardados entre aberturas (JSON de FiltroSalvo). */
+    var filtroSalvo: String?
+        get() = prefs.getString("filtro", null)
+        set(v) { prefs.edit().putString("filtro", v).apply() }
+
     /** Chaves (Repetidora.chave) das repetidoras favoritas. */
     var favoritas: Set<String>
         get() = prefs.getStringSet("favoritas", emptySet())?.toSet() ?: emptySet()

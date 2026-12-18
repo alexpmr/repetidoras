@@ -15,6 +15,12 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.ArrowDropDown
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
@@ -36,13 +42,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.pt2vhf.repetidoras.core.BaseRepetidoras
+import com.pt2vhf.repetidoras.core.Dstar
 import com.pt2vhf.repetidoras.core.Inclusao
 import com.pt2vhf.repetidoras.core.MODOS
 import com.pt2vhf.repetidoras.core.NovaRepetidora
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
-import com.pt2vhf.repetidoras.core.formatarData
+import com.pt2vhf.repetidoras.core.ShiftPadrao
+import com.pt2vhf.repetidoras.core.FaixasAnatel
+import com.pt2vhf.repetidoras.core.TONS_CTCSS
 import com.pt2vhf.repetidoras.core.formatarMhz
+import com.pt2vhf.repetidoras.core.formatarShift
+import androidx.compose.ui.focus.onFocusChanged
+import com.pt2vhf.repetidoras.core.formatarData
 import com.pt2vhf.repetidoras.data.Api
 import com.pt2vhf.repetidoras.data.ErroApi
 import com.pt2vhf.repetidoras.data.Registro
@@ -51,7 +63,7 @@ import kotlinx.coroutines.withContext
 import java.util.Locale
 
 /** Shifts mais comuns, em MHz (transmissão = escuta + shift). */
-private val SHIFTS = listOf(-0.6 to "−0,6", 0.6 to "+0,6", -5.0 to "−5", 5.0 to "+5", 0.0 to "Simplex")
+// Item 34: com a unidade, para não parecer kHz.
 
 /**
  * Item 25: incluir uma repetidora nova, com coordenadas ou grid. Ela fica pendente até 2 colegas confirmarem
@@ -70,6 +82,7 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
     var escuta by remember { mutableStateOf("") }
     var transmite by remember { mutableStateOf("") }
     var shift by remember { mutableStateOf<Double?>(null) }
+    var shiftManual by remember { mutableStateOf(false) } // escolhido pelo usuário (chip)
     var tom by remember { mutableStateOf("") }
     var modo by remember { mutableStateOf("FM") }
     var cidade by remember { mutableStateOf(modelo?.cidade ?: "") }
@@ -82,13 +95,40 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
     var altura by remember { mutableStateOf("") }
     var obs by remember { mutableStateOf("") }
     var comentario by remember { mutableStateOf("") }
+    var tipo by remember { mutableStateOf("repetidora") }
+    var modulo by remember { mutableStateOf("B") }
+    var rpt1 by remember { mutableStateOf("") } // vazio = calculado pelo indicativo e módulo
+    var rpt2 by remember { mutableStateOf("") }
+    var contato by remember { mutableStateOf("") }
+    var contatoObs by remember { mutableStateOf("") }
+    var responsavel by remember { mutableStateOf("") }
 
-    fun aplicarShift() { shift?.let { s -> Inclusao.comShift(escuta, s)?.let { transmite = it } } }
+    // Item 33: sem shift escolhido, usa o padrão da faixa; com shift escolhido, aplica-o.
+    fun aplicarShift() {
+        val e = escuta.trim().replace(',', '.').toDoubleOrNull() ?: return
+        val s = if (shiftManual) shift ?: return
+        // APRS (digipeater) é simplex.
+        else if (modo == "APRS") 0.0.also { shift = 0.0 }
+        else (ShiftPadrao.de(e) ?: return).also { p -> shift = p }
+        Inclusao.comShift(escuta, s)?.let { transmite = it }
+    }
+    val avisoShift = run {
+        val e = escuta.trim().replace(',', '.').toDoubleOrNull()
+        val t = transmite.trim().replace(',', '.').toDoubleOrNull()
+        if (e != null && t != null) ShiftPadrao.aviso(e, t) else null
+    }
+    // Item 40: subfaixas da Anatel; simplex só para hotspot digital ou APRS.
+    val erroRegra = run {
+        val e = escuta.trim().replace(',', '.').toDoubleOrNull()
+        val t = transmite.trim().replace(',', '.').toDoubleOrNull()
+        if (e != null && t != null) FaixasAnatel.erro(e, t, tipo, modo) else null
+    }
+    val simplexOk = FaixasAnatel.simplexPermitido(tipo, modo)
 
     comLogin.Dialogo()
     AlertDialog(
         onDismissRequest = { if (!enviando) onFechar() },
-        title = { Text("Incluir repetidora") },
+        title = { Text("Incluir repetidora ou hotspot") },
         text = {
             Column(
                 Modifier.heightIn(max = 520.dp).verticalScroll(rememberScrollState()),
@@ -99,32 +139,71 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                     style = MaterialTheme.typography.bodySmall,
                     color = TextoFraco,
                 )
-                OutlinedTextField(indicativo, { indicativo = it.uppercase() }, label = { Text("Indicativo da repetidora") }, singleLine = true)
+                // Item 37: repetidora ou hotspot (vale para qualquer modo).
+                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    FilterChip(selected = tipo == "repetidora", onClick = { tipo = "repetidora" }, label = { Text("Repetidora") })
+                    FilterChip(selected = tipo == "hotspot", onClick = { tipo = "hotspot" }, label = { Text("Hotspot (pequeno alcance)") })
+                }
+                OutlinedTextField(indicativo, { indicativo = it.uppercase() }, label = { Text("Indicativo") }, singleLine = true)
                 OutlinedTextField(
                     escuta, { escuta = it; aplicarShift() },
                     label = { Text("Escuta (MHz)") }, singleLine = true,
+                    // Item 46: ao sair do campo, a frequência fica completa, com 3 casas (147.180).
+                    modifier = Modifier.onFocusChanged { f -> if (!f.isFocused) completar(escuta)?.let { escuta = it } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
                 Text("Shift", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SHIFTS.forEach { (s, nome) ->
-                        FilterChip(selected = shift == s, onClick = { shift = s; aplicarShift() }, label = { Text(nome) })
+                    // Item 46: só os shifts que a banda permite pela Anatel (e simplex quando vale).
+                    FaixasAnatel.opcoesShift(escuta.trim().replace(',', '.').toDoubleOrNull(), simplexOk).forEach { s ->
+                        FilterChip(
+                            selected = shift == s, onClick = { shift = s; shiftManual = true; aplicarShift() },
+                            label = { Text(if (s == 0.0) "Simplex" else formatarShift(s)) },
+                        )
                     }
                 }
                 OutlinedTextField(
-                    transmite, { transmite = it; shift = null },
+                    transmite, { transmite = it; shift = null; shiftManual = true },
                     label = { Text("Transmissão (MHz)") }, singleLine = true,
+                    modifier = Modifier.onFocusChanged { f -> if (!f.isFocused) completar(transmite)?.let { transmite = it } },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
                 )
+                run {
+                    val e = escuta.trim().replace(',', '.').toDoubleOrNull()
+                    val t = transmite.trim().replace(',', '.').toDoubleOrNull()
+                    if (e != null && t != null) {
+                        Text("Shift: ${formatarShift(t - e)}", style = MaterialTheme.typography.bodySmall, color = TextoFraco)
+                    }
+                }
+                erroRegra?.let { Text(it, color = Vermelho, style = MaterialTheme.typography.bodySmall) }
+                    ?: avisoShift?.let { Text(it, color = Amarelo, style = MaterialTheme.typography.bodySmall) }
+                if (!simplexOk) {
+                    Text(
+                        "Simplex só para hotspot de modo digital (D-STAR, DMR, C4FM, APRS) ou digipeater APRS.",
+                        style = MaterialTheme.typography.bodySmall, color = TextoFraco,
+                    )
+                }
                 Text("Modo", style = MaterialTheme.typography.labelMedium)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                    MODOS.forEach { m -> FilterChip(selected = modo == m, onClick = { modo = m }, label = { Text(m) }) }
+                    MODOS.forEach { m -> FilterChip(selected = modo == m, onClick = { modo = m; aplicarShift() }, label = { Text(m) }) }
+                }
+                if (modo == "D-STAR") {
+                    // Item 35: RPT1 (módulo no 8º caractere) e RPT2 (G no 8º), calculados pelo indicativo.
+                    Text("Módulo D-STAR", style = MaterialTheme.typography.labelMedium)
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Dstar.MODULOS.forEach { m -> FilterChip(selected = modulo == m, onClick = { modulo = m; rpt1 = "" }, label = { Text(m) }) }
+                    }
+                    OutlinedTextField(
+                        rpt1.ifEmpty { Dstar.rpt1(indicativo, modulo) ?: "" }, { rpt1 = it.uppercase().take(8) },
+                        label = { Text("RPT1") }, singleLine = true,
+                    )
+                    OutlinedTextField(
+                        rpt2.ifEmpty { Dstar.rpt2(indicativo) ?: "" }, { rpt2 = it.uppercase().take(8) },
+                        label = { Text("RPT2") }, singleLine = true,
+                    )
                 }
                 if (modo == "FM") {
-                    OutlinedTextField(
-                        tom, { tom = it }, label = { Text("Tom CTCSS (Hz), se houver") }, singleLine = true,
-                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-                    )
+                    CampoTom(tom) { tom = it }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     OutlinedTextField(cidade, { cidade = it }, label = { Text("Cidade") }, singleLine = true, modifier = Modifier.weight(1f))
@@ -159,6 +238,11 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                     )
                 }
                 OutlinedTextField(obs, { obs = it }, label = { Text("Observação (aparece na repetidora)") })
+                // Item 47: indicativo do responsável (opcional), antes do contato.
+                OutlinedTextField(responsavel, { responsavel = it.uppercase().take(12) }, label = { Text("Responsável (indicativo, opcional)") }, singleLine = true)
+                // Item 36: contato do responsável.
+                OutlinedTextField(contato, { contato = it.take(120) }, label = { Text("Contato do responsável (e-mail ou telefone)") }, singleLine = true)
+                OutlinedTextField(contatoObs, { contatoObs = it.take(500) }, label = { Text("Observação do responsável") })
                 OutlinedTextField(comentario, { comentario = it }, label = { Text("Comentário para quem for confirmar") })
                 erro?.let { Text(it, color = Vermelho, style = MaterialTheme.typography.bodySmall) }
             }
@@ -170,6 +254,10 @@ fun DialogoIncluir(modelo: Repetidora?, posicao: Posicao?, onFechar: () -> Unit,
                         NovaRepetidora(
                             indicativo, escuta, transmite, if (modo == "FM") tom else "", modo, cidade, uf, local,
                             satelite, potencia, altura, obs, comentario,
+                            tipo = tipo,
+                            rpt1 = rpt1.ifEmpty { Dstar.rpt1(indicativo, modulo) ?: "" },
+                            rpt2 = rpt2,
+                            contato = contato, contatoObs = contatoObs, responsavel = responsavel,
                         ),
                     )
                 } catch (e: IllegalArgumentException) {
@@ -298,5 +386,30 @@ fun CartaoInclusoes(recarregar: Int, onAprovada: (Repetidora) -> Unit) {
             },
             confirmButton = { TextButton(onClick = { aberto = false }) { Text("Fechar") } },
         )
+    }
+}
+
+/** "147.18" → "147.180"; null se não for número. */
+private fun completar(f: String): String? = f.trim().replace(',', '.').toDoubleOrNull()?.let { formatarMhz(it) }
+
+/** Item 39: tom CTCSS escolhido na lista padrão; a primeira opção é "Sem tom" (valor vazio). */
+@Composable
+internal fun CampoTom(valor: String, onMudar: (String) -> Unit) {
+    var aberto by remember { mutableStateOf(false) }
+    val hz = valor.trim().replace(',', '.').toDoubleOrNull()
+    Box {
+        OutlinedButton(onClick = { aberto = true }) {
+            Text("Tom CTCSS: " + (hz?.let { String.format(Locale("pt", "BR"), "%.1f Hz", it) } ?: "sem tom"))
+            Icon(Icons.Filled.ArrowDropDown, null)
+        }
+        DropdownMenu(expanded = aberto, onDismissRequest = { aberto = false }, modifier = Modifier.heightIn(max = 360.dp)) {
+            DropdownMenuItem(text = { Text("Sem tom") }, onClick = { aberto = false; onMudar("") })
+            TONS_CTCSS.forEach { t ->
+                DropdownMenuItem(
+                    text = { Text(String.format(Locale("pt", "BR"), "%.1f", t)) },
+                    onClick = { aberto = false; onMudar(String.format(Locale.ROOT, "%.1f", t)) },
+                )
+            }
+        }
     }
 }
