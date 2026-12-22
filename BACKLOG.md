@@ -185,7 +185,7 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 55. [feito na 0.18.0] Responsável com o nome completo do titular na Anatel (sem CPF nem CNPJ) e campo Fistel,
     populados pelo site a partir da Anatel; no app, Responsável aceita nome ou indicativo e o Fistel aparece no
     detalhe. (Alex, 18/12)
-56. Modo APRS desmarcado por padrão no filtro de Modo, para não poluir a lista e o mapa (a base vai receber as
+56. [cancelado em 22/12: Alex prefere todos os modos habilitados por padrão, APRS incluído] Modo APRS desmarcado por padrão no filtro de Modo, para não poluir a lista e o mapa (a base vai receber as
     estações e os digipeaters APRS de um KML). Quem quiser ver, marca APRS no filtro. Filtros já salvos (item 50)
     também passam a vir sem APRS na primeira abertura da versão nova. (Alex, 22/12)
 57. Atualização do app a cada abertura: hoje ele já consulta a Play ao abrir ou voltar e mostra um aviso para tocar.
