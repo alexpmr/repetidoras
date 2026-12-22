@@ -188,10 +188,10 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 56. [cancelado em 22/12: Alex prefere todos os modos habilitados por padrão, APRS incluído] Modo APRS desmarcado por padrão no filtro de Modo, para não poluir a lista e o mapa (a base vai receber as
     estações e os digipeaters APRS de um KML). Quem quiser ver, marca APRS no filtro. Filtros já salvos (item 50)
     também passam a vir sem APRS na primeira abertura da versão nova. (Alex, 22/12)
-57. Atualização do app a cada abertura: hoje ele já consulta a Play ao abrir ou voltar e mostra um aviso para tocar.
+57. [feito na 0.19.0] Atualização do app a cada abertura: hoje ele já consulta a Play ao abrir ou voltar e mostra um aviso para tocar.
     Passar a iniciar a atualização imediata direto ao abrir, sem depender do toque no aviso, sempre que a Play
     tiver versão nova (e manter a checagem em toda abertura, inclusive a fria). Quem instalou fora da Play segue
     com o aviso do site. (Alex, 22/12)
-58. Lista principal: mostrar sempre o selo do modo em cada repetidora, inclusive FM (hoje o FM e as sem modo
+58. [feito na 0.19.0] Lista principal: mostrar sempre o selo do modo em cada repetidora, inclusive FM (hoje o FM e as sem modo
     informado ficam sem selo; aparecem só D-STAR, DMR, C4FM e APRS). Sem modo informado, mostrar "FM", como o
     filtro já considera. (Alex, 22/12)

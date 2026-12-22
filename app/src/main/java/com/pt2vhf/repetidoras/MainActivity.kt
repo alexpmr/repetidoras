@@ -37,8 +37,12 @@ class MainActivity : ComponentActivity() {
     private var urlLoja: String? = null // "url" do campo "play" do site
     private var adiada = false // "Depois": não pergunta de novo até reabrir o app
     private val atualizador by lazy { AppUpdateManagerFactory.create(this) }
+    // Item 57: se a pessoa cancelar a atualização imediata, não insiste até reabrir o app (o aviso continua).
+    private var tentouAutomatica = false
     private val abrirAtualizacao =
-        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { }
+        registerForActivityResult(ActivityResultContracts.StartIntentSenderForResult()) { r ->
+            if (r.resultCode != RESULT_OK) tentouAutomatica = true
+        }
     private val manipulador by lazy { android.os.Handler(mainLooper) }
     // Sem nova leitura do GPS em 12 s, deixa de usar o rumo dele (volta ao magnetômetro).
     private val expirarRumo = Runnable { rumoGps = null }
@@ -113,7 +117,12 @@ class MainActivity : ComponentActivity() {
                         iniciarAtualizacao()
                     }
                     info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE &&
-                        info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) -> if (!adiada) atualizacao = info
+                        info.isUpdateTypeAllowed(AppUpdateType.IMMEDIATE) -> {
+                            // Item 57: a cada abertura, com versão nova na Play, já começa a atualização imediata.
+                            atualizacao = info
+                            if (!tentouAutomatica) { tentouAutomatica = true; iniciarAtualizacao() }
+                            else if (adiada) atualizacao = null
+                        }
                     else -> atualizacao = null
                 }
             }
@@ -145,6 +154,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onStop() {
         super.onStop()
+        tentouAutomatica = false // ao reabrir o app, tenta a atualização de novo (item 57)
         gerenciador.removeUpdates(ouvinte)
         manipulador.removeCallbacks(expirarRumo)
         rumoGps = null
