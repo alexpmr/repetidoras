@@ -1,0 +1,227 @@
+indicativo;papel;freq_mhz;lat;lon;cidade;uf;evidencia
+PT7BCN-15;digi;145.570;-3.753667;-38.536833;Fortaleza;CE;repetiu pacotes de outras
+PT7NOR-15;digi;145.570;-3.606833;-40.4555;Meruoca;CE;se declara digi
+PT7RF-1;digi;145.570;-3.747667;-38.5005;Fortaleza;CE;se declara digi
+PT7RF-10;digi;145.570;-3.747667;-38.5005;Fortaleza;CE;se declara digi
+PT7RF-15;digi;145.570;-3.814333;-38.491833;Fortaleza;CE;se declara digi
+PU7OBR-10;digi;433.125;-3.733846;-38.559363;Fortaleza;CE;se declara digi
+PU7OBR-15;digi;145.570;-3.733833;-38.559167;Fortaleza;CE;provável (SSID -15 por rádio)
+PT2ON-15;digi;145.570;-15.584833;-48.1145;Brasília;DF;repetiu pacotes de outras
+PT2PAG-15;digi;145.570;-15.737;-47.870167;Brasília;DF;se declara digi
+PP1AP-15;digi;145.570;-20.3295;-40.286833;Vila Velha;ES;repetiu pacotes de outras
+PP1CG-15;digi;145.570;-20.010333;-40.749167;Santa Maria de Jetibá;ES;provável (SSID -15 por rádio)
+PP1FM-15;digi;145.570;-20.178167;-40.9245;Santa Maria de Jetibá;ES;provável (SSID -15 por rádio)
+PP1GEC-15;digi;145.570;-19.985333;-40.580667;Santa Teresa;ES;repetiu pacotes de outras
+PP1MSC-15;digi;145.570;-20.700333;-40.978667;Vargem Alta;ES;provável (SSID -15 por rádio)
+PP1RK-15;digi;145.570;-20.309167;-40.339667;Vitória;ES;repetiu pacotes de outras
+PP2AP-15;digi;145.570;-18.364833;-49.200167;Itumbiara;GO;se declara digi
+PP2BK-15;digi;145.570;-16.412833;-49.718;Araçu;GO;se declara digi
+PP2CAT-15;digi;145.570;-18.1565;-47.950333;Catalão;GO;se declara digi
+PP2CC-15;digi;145.570;-16.302333;-47.837833;Luziânia;GO;se declara digi
+PP2DX-15;digi;145.570;-15.407167;-47.519;Planaltina;GO;se declara digi
+PP2EC-15;digi;145.570;-16.997167;-48.951333;Bela Vista de Goiás;GO;repetiu pacotes de outras
+PP2ITG-15;digi;145.570;-18.3675;-49.197333;Itumbiara;GO;repetiu pacotes de outras
+PP2MD-15;digi;145.570;-17.256667;-49.240667;Professor Jamil;GO;se declara digi
+PP2MTM-15;digi;145.570;-15.056;-48.9985;Barro Alto;GO;repetiu pacotes de outras
+PP2OV-15;digi;145.570;-18.453333;-49.221833;Itumbiara;GO;provável (SSID -15 por rádio)
+PP2PM-15;digi;145.570;-16.403667;-48.977;Anápolis;GO;se declara digi
+PP2RDB-15;digi;145.570;-17.777;-48.677833;Caldas Novas;GO;repetiu pacotes de outras
+PP2REI-15;digi;145.570;-16.6635;-49.240167;Goiânia;GO;se declara digi
+PP2REI-2;digi;145.570;-16.663667;-49.240667;Goiânia;GO;se declara digi
+PP2REI-4;digi;145.570;-16.801167;-49.088167;Bela Vista de Goiás;GO;se declara digi
+PP2RJ-15;digi;145.570;-18.388;-49.278;Itumbiara;GO;se declara digi
+PP2RPP-15;digi;145.570;-15.801333;-48.822333;Cocalzinho de Goiás;GO;se declara digi
+PP2RX-15;digi;145.570;-16.684167;-49.1215;Senador Canedo;GO;se declara digi
+PU4ASL-15;digi;145.570;-18.832;-48.306833;Uberlândia;MG;se declara digi
+PU4ERB-15;digi;145.570;-19.128;-47.228667;Patrocínio;MG;se declara digi
+PU4ISA-15;digi;145.570;-20.673333;-43.308167;Piranga;MG;provável (SSID -15 por rádio)
+PU4RMN-15;digi;145.570;-21.658167;-43.416833;Juiz de Fora;MG;provável (SSID -15 por rádio)
+PU4TDC-15;digi;145.570;-20.678;-43.618667;Itaverava;MG;repetiu pacotes de outras
+PU4VBS;digi;145.570;-22.616833;-46.060667;Cambuí;MG;se declara digi
+PY4AC-15;digi;145.570;-19.9625;-43.831;Nova Lima;MG;provável (SSID -15 por rádio)
+PY4AW-15;digi;145.570;-18.9165;-47.006833;Patrocínio;MG;repetiu pacotes de outras
+PY4BR-10;digi;145.570;-19.9;-43.97;Belo Horizonte;MG;se declara digi
+PY4CH-15;digi;145.570;-19.749167;-43.845167;Santa Luzia;MG;provável (SSID -15 por rádio)
+PY4CPF-15;digi;145.570;-21.097;-43.079;Ubá;MG;provável (SSID -15 por rádio)
+PY4EH-15;digi;145.570;-21.413057;-45.957357;Alfenas;MG;se declara digi
+PY4EI-15;digi;145.570;-22.693167;-45.971;Camanducaia;MG;repetiu pacotes de outras
+PY4ER-15;digi;145.570;-19.891667;-47.423333;Sacramento;MG;se declara digi
+PY4IG-15;digi;145.570;-19.83;-43.9115;Belo Horizonte;MG;repetiu pacotes de outras
+PY4OD-15;digi;145.570;-18.855667;-48.8545;Monte Alegre de Minas;MG;repetiu pacotes de outras
+PY4RC-15;digi;145.570;-21.321833;-45.007167;Lavras;MG;repetiu pacotes de outras
+PY4RDG-15;digi;145.570;-19.850833;-44.036667;Contagem;MG;provável (SSID -15 por rádio)
+PY4TB-15;digi;145.570;-18.9885;-49.456333;Ituiutaba;MG;provável (SSID -15 por rádio)
+PY4VA-15;digi;145.570;-21.789167;-46.553167;Poços de Caldas;MG;repetiu pacotes de outras
+PY4XC-15;digi;915.000;-20.246489;-42.899545;Rio Doce;MG;provável (SSID -15 por rádio)
+PY4ZO-15;digi;145.570;-18.671;-48.1585;Araguari;MG;se declara digi
+PS8CW-1;digi;145.570;-4.999833;-42.7545;Teresina;PI;se declara digi
+PS8CW-15;digi;145.570;-4.999833;-42.7545;Teresina;PI;se declara digi
+PS8FR-15;digi;145.570;-5.047833;-42.7675;Teresina;PI;se declara digi
+PU5RIS-15;digi;145.570;-25.275333;-51.071833;Prudentópolis;PR;provável (SSID -15 por rádio)
+PU5SUP-15;digi;145.570;-25.564;-48.570167;Paranaguá;PR;provável (SSID -15 por rádio)
+PU5TOI-15;digi;145.570;-24.522;-51.228667;Cândido de Abreu;PR;provável (SSID -15 por rádio)
+PU5VEL-15;digi;145.570;-23.7895;-52.265667;Engenheiro Beltrão;PR;provável (SSID -15 por rádio)
+PU5YEC;digi;145.570;-23.756833;-53.2985;Umuarama;PR;se declara digi
+PY5AA-15;digi;145.570;-25.431833;-49.276;Curitiba;PR;provável (SSID -15 por rádio)
+PY5AA-2;digi;145.570;-25.890333;-48.957167;Guaratuba;PR;provável (SSID -15 por rádio)
+PY5AX-15;digi;145.570;-25.084667;-50.166167;Ponta Grossa;PR;provável (SSID -15 por rádio)
+PY5CRC-15;digi;145.570;-24.980167;-53.376667;Cascavel;PR;provável (SSID -15 por rádio)
+PY5CTV-13;digi;145.570;-25.241167;-48.8295;Campina Grande do Sul;PR;repetiu pacotes de outras
+PY5DCG-15;digi;145.570;-24.846333;-51.819167;Pitanga;PR;repetiu pacotes de outras
+PY5DMR-15;digi;145.570;-25.583167;-49.164333;São José dos Pinhais;PR;se declara digi
+PY5FNB-15;digi;145.570;-26.1325;-53.0585;Marmeleiro;PR;provável (SSID -15 por rádio)
+PY5HT-15;digi;145.570;-24.149;-49.826;Arapoti;PR;provável (SSID -15 por rádio)
+PY5KIP-15;digi;145.570;-25.062667;-50.579833;Ipiranga;PR;provável (SSID -15 por rádio)
+PY5LJS-15;digi;145.570;-25.34;-52.417667;Laranjeiras do Sul;PR;repetiu pacotes de outras
+PY5MOR-3;digi;145.570;-25.611667;-48.885;Morretes;PR;repetiu pacotes de outras
+PY5SG-15;digi;145.570;-25.493833;-54.555667;Foz do Iguaçu;PR;se declara digi
+PY5TSP-15;digi;145.570;-23.326333;-51.1545;Londrina;PR;se declara digi
+PY5UX-15;digi;145.570;-23.560833;-51.461;Apucarana;PR;repetiu pacotes de outras
+PY5VAN-15;digi;145.570;-26.085667;-53.057;Francisco Beltrão;PR;repetiu pacotes de outras
+PU1PCR-10;digi;145.570;-22.94;-43.406667;Rio de Janeiro;RJ;se declara digi
+PU1PCR-15;digi;145.570;-22.94;-43.404333;Rio de Janeiro;RJ;se declara digi
+PU1PZP-15;digi;145.570;-22.354833;-42.584833;Nova Friburgo;RJ;repetiu pacotes de outras
+PY1AG-15;digi;145.570;-22.7355;-43.425;Belford Roxo;RJ;provável (SSID -15 por rádio)
+PY1AYH-15;digi;145.570;-22.839167;-43.31;Rio de Janeiro;RJ;repetiu pacotes de outras
+PY1IBM-15;digi;145.570;-22.857667;-43.468;Rio de Janeiro;RJ;repetiu pacotes de outras
+PY1IP-15;digi;145.570;-22.92;-43.2325;Rio de Janeiro;RJ;se declara digi
+PY1LOI-15;digi;145.570;-22.918833;-42.941667;Maricá;RJ;provável (SSID -15 por rádio)
+PY1MOR-15;digi;145.570;-22.5415;-43.154;Magé;RJ;repetiu pacotes de outras
+PY1MRG-15;digi;145.570;-23.137167;-44.787167;Paraty;RJ;repetiu pacotes de outras
+PY1TCM-15;digi;145.570;-22.5345;-44.163667;Barra Mansa;RJ;repetiu pacotes de outras
+PU3LSA-15;digi;145.570;-29.1605;-51.2165;Caxias do Sul;RS;repetiu pacotes de outras
+PY3JRT-10;digi;145.570;-30.027333;-51.2205;Porto Alegre;RS;se declara digi
+PY3JRT-15;digi;145.570;-30.390333;-51.739833;Barão do Triunfo;RS;repetiu pacotes de outras
+PY3MU-15;digi;145.570;-29.626667;-49.939;Capão da Canoa;RS;se declara digi
+PP5BLU-14;digi;145.570;-26.904667;-49.058667;Blumenau;SC;se declara digi
+PP5CI-10;digi;145.570;-26.271667;-48.876667;Joinville;SC;se declara digi
+PP5JR-15;digi;145.570;-27.691;-49.148167;Rancho Queimado;SC;provável (SSID -15 por rádio)
+PP5PK-10;digi;145.570;-26.149333;-49.812333;Mafra;SC;se declara digi
+PR2KW-1;digi;145.570;-23.536667;-46.580833;São Paulo;SP;repetiu pacotes de outras
+PR2KW-14;digi;145.570;-24.877333;-48.261;Cajati;SP;repetiu pacotes de outras
+PR2KW-15;digi;145.570;-23.361667;-46.531333;Guarulhos;SP;repetiu pacotes de outras
+PR2TG-15;digi;145.570;-21.459333;-47.018667;Mococa;SP;provável (SSID -15 por rádio)
+PU2KON-15;digi;145.570;-22.772833;-47.162167;Paulínia;SP;provável (SSID -15 por rádio)
+PU2KUX-15;digi;145.570;-22.4015;-46.943833;Moji Mirim;SP;se declara digi
+PU2LFV-10;digi;145.570;-22.8795;-48.446167;Botucatu;SP;se declara digi
+PU2LYJ-15;digi;145.570;-22.797167;-47.227167;Sumaré;SP;repetiu pacotes de outras
+PU2MUS-15;digi;145.570;-23.981167;-46.3;Santos;SP;repetiu pacotes de outras
+PU2SPU-15;digi;145.570;-23.230167;-47.522167;Porto Feliz;SP;repetiu pacotes de outras
+PY2AA-14;digi;145.570;-23.5355;-46.562;São Paulo;SP;repetiu pacotes de outras
+PY2AA-15;digi;145.570;-23.405667;-46.638333;Mairiporã;SP;repetiu pacotes de outras
+PY2AMW-15;digi;145.570;-22.935;-47.110333;Campinas;SP;repetiu pacotes de outras
+PY2ARS-14;digi;145.570;-23.301167;-46.593167;Mairiporã;SP;repetiu pacotes de outras
+PY2CGE-15;digi;145.570;-23.601333;-46.712;São Paulo;SP;repetiu pacotes de outras
+PY2FGD-10;digi;145.570;-23.566667;-48.028667;Itapetininga;SP;se declara digi
+PY2GLA-15;digi;145.570;-22.869833;-48.454;Botucatu;SP;repetiu pacotes de outras
+PY2KAS-15;digi;145.570;-22.763333;-45.507;Pindamonhangaba;SP;repetiu pacotes de outras
+PY2KO-10;digi;145.570;-23.617;-46.641667;São Paulo;SP;repetiu pacotes de outras
+PY2LOC-15;digi;145.570;-22.969167;-46.9535;Valinhos;SP;repetiu pacotes de outras
+PY2NV-15;digi;145.570;-22.912167;-46.344667;Joanópolis;SP;repetiu pacotes de outras
+PY2OIA-10;digi;145.570;-23.0385;-49.194333;Cerqueira César;SP;se declara digi
+PY2OIA-15;digi;145.570;-23.063333;-49.623333;Ipaussu;SP;se declara digi
+PY2OMB-15;digi;145.570;-24.012333;-46.424;Praia Grande;SP;se declara digi
+PY2PHK-15;digi;145.570;-20.658833;-49.671667;Tanabi;SP;provável (SSID -15 por rádio)
+PY2RIC-15;digi;145.570;-21.194667;-47.705667;Ribeirão Preto;SP;repetiu pacotes de outras
+PY2RND-15;digi;145.570;-21.1445;-47.768667;Ribeirão Preto;SP;se declara digi
+PY2TB-15;digi;145.570;-23.492667;-45.671;Paraibuna;SP;repetiu pacotes de outras
+PY2WFG-15;digi;145.570;-23.857667;-46.456167;Cubatão;SP;repetiu pacotes de outras
+PQ2HX-15;digi;145.570;-10.729833;-48.3765;Porto Nacional;TO;se declara digi
+PT7RPC-10;igate;145.570;-4.208167;-38.974667;Guaramiranga;CE;porta de entrada
+PP2AP-1;igate;145.570;-15.940667;-48.226167;Brasília;DF;se declara iGate
+PT2AP-1;igate;145.570;-15.9235;-48.1015;Brasília;DF;porta de entrada
+PP1GEC-10;igate;145.570;-20.2005;-40.2655;Serra;ES;porta de entrada
+PP2AR-1;igate;145.570;-16.689;-49.387;Goiânia;GO;porta de entrada
+PP2BK-1;igate;145.570;-16.684167;-49.121667;Senador Canedo;GO;porta de entrada
+PP2BK-10;igate;145.570;-16.702833;-49.12;Senador Canedo;GO;se declara iGate
+PP2CAT-1;igate;145.570;-18.2215;-47.9395;Catalão;GO;porta de entrada
+PP2CC-1;igate;145.570;-16.302333;-47.837833;Luziânia;GO;se declara iGate
+PP2DX-1;igate;145.570;-15.407167;-47.519;Planaltina;GO;porta de entrada
+PP2ITG-1;igate;145.570;-18.455167;-49.285833;Itumbiara;GO;se declara iGate
+PP2MD-1;igate;145.570;-18.407;-49.191833;Itumbiara;GO;porta de entrada
+PP2REI-1;igate;145.570;-16.6635;-49.240167;Goiânia;GO;porta de entrada
+PP2RJ-1;igate;145.570;-18.3885;-49.278167;Itumbiara;GO;porta de entrada
+PP2RX-1;igate;145.570;-16.684167;-49.121667;Senador Canedo;GO;porta de entrada
+PP2SH;igate;145.570;-16.644333;-49.181333;Goiânia;GO;porta de entrada
+PU4ASL-1;igate;145.570;-18.831333;-48.307833;Uberlândia;MG;porta de entrada
+PU4DJD;igate;145.570;-16.748667;-43.886833;Montes Claros;MG;porta de entrada
+PU4DJD-10;igate;145.570;-16.747333;-43.888667;Montes Claros;MG;se declara iGate
+PY4AW-10;igate;145.570;-18.940833;-46.984333;Patrocínio;MG;porta de entrada
+PY4BN-10;igate;145.570;-20.481667;-43.727833;Ouro Branco;MG;porta de entrada
+PY4ER-1;igate;145.570;-19.891667;-47.423333;Sacramento;MG;porta de entrada
+PY4GG-10;igate;145.570;-18.929333;-48.208333;Uberlândia;MG;se declara iGate
+PY4MM-1;igate;145.570;-18.999833;-48.4435;Uberlândia;MG;se declara iGate
+PY4PF-1;igate;145.570;-19.5335;-42.604167;Timóteo;MG;se declara iGate
+PY4TB-1;igate;145.570;-18.988667;-49.4565;Ituiutaba;MG;porta de entrada
+PY4UF-1;igate;145.570;-21.778833;-43.3735;Juiz de Fora;MG;se declara iGate
+PY4WVZ;igate;145.570;-19.819167;-43.980167;Belo Horizonte;MG;porta de entrada
+PY4XC-1;igate;915.000;-20.239666;-42.905026;Rio Doce;MG;porta de entrada
+PY4XX-10;igate;145.570;-21.744167;-43.389;Juiz de Fora;MG;porta de entrada
+PY4ZO-1;igate;145.570;-18.671833;-48.169833;Araguari;MG;porta de entrada
+PT9TI-10;igate;145.570;-22.240333;-54.837667;Dourados;MS;porta de entrada
+PU8WPC-2;igate;145.570;-1.499667;-48.704;Barcarena;PA;porta de entrada
+PY7OD-10;igate;145.570;-8.046;-34.908667;Recife;PE;se declara iGate
+PY7RNV-1;igate;145.570;-8.623167;-37.156167;Buíque;PE;porta de entrada
+PS8FR-1;igate;145.570;-5.047833;-42.7675;Teresina;PI;porta de entrada
+PU5MFH;igate;145.570;-25.457167;-49.077167;Piraquara;PR;se declara iGate
+PU5RAF-1;igate;145.570;-25.211167;-49.113;Bocaiúva do Sul;PR;porta de entrada
+PU5TOI-10;igate;145.570;-24.5195;-51.6675;Manoel Ribas;PR;porta de entrada
+PU5ULA-10;igate;145.570;-23.415667;-51.430833;Arapongas;PR;porta de entrada
+PY5DF-10;igate;145.570;-23.409333;-51.871833;Maringá;PR;porta de entrada
+PY5DGL-10;igate;145.570;-23.324167;-51.167333;Londrina;PR;porta de entrada
+PY5EW-10;igate;145.570;-23.368333;-51.259833;Cambé;PR;porta de entrada
+PY5FBI-15;igate;145.570;-23.7885;-53.314167;Umuarama;PR;porta de entrada
+PY5FS-10;igate;145.570;-25.398333;-51.4845;Guarapuava;PR;se declara iGate
+PY5FUS-10;igate;145.570;-25.4615;-49.260833;Curitiba;PR;porta de entrada
+PY5HT-10;igate;145.570;-24.148;-49.825;Arapoti;PR;porta de entrada
+PY5LF-1;igate;145.570;-25.485333;-49.219;Curitiba;PR;porta de entrada
+PY5MO-10;igate;145.570;-25.258;-51.079333;Prudentópolis;PR;porta de entrada
+PY5NF-10;igate;145.570;-24.722667;-53.738667;Toledo;PR;porta de entrada
+PY5SG-1;igate;145.570;-25.493833;-54.555667;Foz do Iguaçu;PR;porta de entrada
+PY5SG-10;igate;145.570;-25.493833;-54.555667;Foz do Iguaçu;PR;porta de entrada
+PY5TJ-3;igate;145.570;-25.5355;-49.237;Curitiba;PR;se declara iGate
+PY5YAM-10;igate;145.570;-26.089333;-53.044333;Francisco Beltrão;PR;porta de entrada
+PY1EU-10;igate;145.570;-22.883667;-43.327833;Rio de Janeiro;RJ;porta de entrada
+PY1JO-10;igate;145.570;-22.916167;-42.515833;Saquarema;RJ;porta de entrada
+PV8DX-10;igate;145.570;2.8111;-60.680006;Boa Vista;RR;porta de entrada
+PU3LSA-10;igate;145.570;-29.1605;-51.2165;Caxias do Sul;RS;porta de entrada
+PU3MDN-10;igate;145.570;-28.393167;-53.911667;Ijuí;RS;porta de entrada
+PU3MDN-12;igate;433.550;-28.392833;-53.911;Ijuí;RS;se declara iGate
+PU3XGS-10;igate;145.570;-29.696;-51.089;Novo Hamburgo;RS;porta de entrada
+PY3GS-2;igate;145.570;-29.178901;-51.191791;Caxias do Sul;RS;porta de entrada
+PY3LJ-10;igate;145.570;-29.1605;-51.2165;Caxias do Sul;RS;porta de entrada
+PY3MO-1;igate;145.570;-29.380167;-50.876333;Gramado;RS;porta de entrada
+PP5AMP-10;igate;433.775;-27.4342;-48.402797;Florianópolis;SC;porta de entrada
+PP5APR-1;igate;433.775;-27.619404;-48.512105;Florianópolis;SC;porta de entrada
+PP5APR-10;igate;145.570;-27.627167;-48.513;Florianópolis;SC;porta de entrada
+PP5BM-10;igate;433.775;-27.685667;-48.553;Florianópolis;SC;se declara iGate
+PP5FMM-10;igate;433.775;-27.601597;-48.500596;Florianópolis;SC;porta de entrada
+PP5GRM-10;igate;145.570;-26.2825;-48.844167;Joinville;SC;porta de entrada
+PP5UF-1;igate;145.570;-27.600833;-48.5175;Florianópolis;SC;se declara iGate
+PP5WA-10;igate;145.570;-27.440667;-48.405167;Florianópolis;SC;se declara iGate
+PR2AA-10;igate;145.570;-22.654667;-44.886333;Silveiras;SP;porta de entrada
+PU2LVM-10;igate;145.570;-23.726167;-47.045167;Cotia;SP;se declara iGate
+PU2MUS-10;igate;145.570;-23.9835;-46.304333;Santos;SP;se declara iGate
+PU2OES-10;igate;145.570;-23.960833;-46.339333;Santos;SP;porta de entrada
+PU2ONU-15;igate;145.570;-22.6695;-46.968667;Jaguariúna;SP;porta de entrada
+PU2UTD-15;igate;433.350;-23.5345;-46.561;São Paulo;SP;se declara iGate
+PU2VWJ-10;igate;145.570;-22.903333;-47.103667;Campinas;SP;porta de entrada
+PY2AQN-10;igate;145.570;-22.947667;-47.157333;Campinas;SP;porta de entrada
+PY2CT-1;igate;145.570;-22.6365;-47.187167;Cosmópolis;SP;se declara iGate
+PY2FTE;igate;145.570;-22.908;-47.0875;Campinas;SP;se declara iGate
+PY2FTE-11;igate;145.570;-22.908;-47.0875;Campinas;SP;se declara iGate
+PY2LFM-10;igate;145.570;-20.583167;-47.384167;Franca;SP;porta de entrada
+PY2OAL-10;igate;145.570;-23.0065;-49.782833;Canitar;SP;porta de entrada
+PY2OIA-1;igate;145.570;-23.063333;-49.623333;Ipaussu;SP;se declara iGate
+PY2OMB-5;igate;145.570;-24.012333;-46.424;Praia Grande;SP;porta de entrada
+PY2PE-15;igate;145.570;-23.32;-47.053167;Cabreúva;SP;porta de entrada
+PY2PHK-1;igate;145.570;-20.674167;-49.672333;Monte Aprazível;SP;porta de entrada
+PY2RND-10;igate;145.570;-21.189333;-47.836833;Ribeirão Preto;SP;porta de entrada
+PY2RX-1;igate;145.570;-24.1655;-46.755667;Itanhaém;SP;se declara iGate
+PY2SDN-10;igate;145.570;-23.968833;-46.332333;Santos;SP;porta de entrada
+PY2TED-10;igate;145.570;-21.704333;-46.875333;São José do Rio Pardo;SP;porta de entrada
+PY2TGD-10;igate;145.570;-22.684333;-46.9875;Jaguariúna;SP;porta de entrada
+PY2UTU-10;igate;145.570;-23.593;-46.757333;São Paulo;SP;se declara iGate
+PY2VE-15;igate;145.570;-22.539833;-47.170667;Artur Nogueira;SP;porta de entrada
+PY2ZOT-1;igate;145.570;-23.213333;-46.878167;Jundiaí;SP;porta de entrada
+PQ2HX-1;igate;145.570;-10.729833;-48.3765;Porto Nacional;TO;se declara iGate
