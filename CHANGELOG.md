@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.19.0 (versionCode 23)
+- Ao abrir o app, se a Play tiver versão nova, a atualização já começa sozinha (sem precisar tocar no aviso). Se
+  for cancelada, o aviso continua e ela é oferecida de novo na próxima abertura.
+- Lista mostra o selo do modo em todas as repetidoras, inclusive FM (sem modo informado aparece como FM).
+## 0.18.1 (versionCode 22)
+- Ao atualizar, o app baixa a base completa uma vez, para trazer o responsável e o Fistel também nas repetidoras
+  que já tinham sido sincronizadas por uma versão anterior.
 ## 0.18.0 (versionCode 21)
 - Responsável passa a aceitar o nome completo (como o titular na Anatel) ou um indicativo, até 200 caracteres. No
   detalhe, indicativo abre a consulta do radioamador; nome aparece como texto.

@@ -285,7 +285,8 @@ private fun ItemRepetidora(r: Resultado, favorita: Boolean, rumoAparelho: Float?
                     Text(rep.indicativo, fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                     Spacer(Modifier.width(8.dp))
                     Selo(rep.banda.nome)
-                    rep.modos.filter { it != "FM" }.forEach {
+                    // Item 58: selo de todos os modos, inclusive FM (sem modo informado conta como FM).
+                    rep.modosFiltro.forEach {
                         Spacer(Modifier.width(4.dp))
                         // Item 38: D-STAR com o módulo (ex.: "D-STAR B").
                         Selo(if (it == "D-STAR") "D-STAR ${rep.moduloDstar ?: "B"}" else it)
