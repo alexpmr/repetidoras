@@ -192,3 +192,6 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     Passar a iniciar a atualização imediata direto ao abrir, sem depender do toque no aviso, sempre que a Play
     tiver versão nova (e manter a checagem em toda abertura, inclusive a fria). Quem instalou fora da Play segue
     com o aviso do site. (Alex, 22/12)
+58. Lista principal: mostrar sempre o selo do modo em cada repetidora, inclusive FM (hoje o FM e as sem modo
+    informado ficam sem selo; aparecem só D-STAR, DMR, C4FM e APRS). Sem modo informado, mostrar "FM", como o
+    filtro já considera. (Alex, 22/12)
