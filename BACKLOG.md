@@ -195,3 +195,10 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
 58. [feito na 0.19.0] Lista principal: mostrar sempre o selo do modo em cada repetidora, inclusive FM (hoje o FM e as sem modo
     informado ficam sem selo; aparecem só D-STAR, DMR, C4FM e APRS). Sem modo informado, mostrar "FM", como o
     filtro já considera. (Alex, 22/12)
+59. Upload do AAB para o Google Play automático, pela API Google Play Developer (Publishing API) com uma conta de
+    serviço, para não depender de arrastar o arquivo no navegador: o CI (ou o Claude) sobe o AAB assinado na faixa
+    de teste fechado e preenche as notas; o envio à revisão continua só com o ok do Alex. Precisa criar a conta de
+    serviço no Google Cloud, dar acesso a ela na Play Console e guardar a chave JSON como segredo do GitHub
+    (nunca no repositório). (Alex, 22/12)
+60. Lista: ao rolar, abrir uma repetidora e voltar, a lista deve continuar no ponto em que estava, e não voltar para
+    o início (guardar a posição de rolagem da lista ao abrir o detalhe). (Alex, 23/12)
