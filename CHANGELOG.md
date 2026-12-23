@@ -1,5 +1,7 @@
 # Changelog
 
+## 0.20.0 (versionCode 24)
+- Lista guarda a posição da rolagem: ao abrir uma repetidora (ou ir ao mapa) e voltar, continua no mesmo ponto.
 ## 0.19.0 (versionCode 23)
 - Ao abrir o app, se a Play tiver versão nova, a atualização já começa sozinha (sem precisar tocar no aviso). Se
   for cancelada, o aviso continua e ela é oferecida de novo na próxima abertura.

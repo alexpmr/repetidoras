@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -224,11 +226,14 @@ fun TelaLista(
     onPedirLocalizacao: () -> Unit,
     favoritas: Set<String>,
     onAbrir: (Repetidora) -> Unit,
+    // Item 60: o estado vem de fora para a lista voltar ao mesmo ponto depois do detalhe.
+    estado: LazyListState = rememberLazyListState(),
 ) {
     // Seta de cada repetidora em relação à direção do aparelho (GPS em movimento, bússola parado).
     val rumoAparelho by rememberRumoAparelho(posicao, rumoGps)
     LazyColumn(
         Modifier.fillMaxSize(),
+        state = estado,
         contentPadding = PaddingValues(12.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {

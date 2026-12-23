@@ -182,6 +182,8 @@ fun AppRepetidoras(
     }
 
     val lista = base
+    // Item 60: posição da rolagem da lista, mantida ao abrir o detalhe e ao trocar de aba.
+    val estadoLista = androidx.compose.foundation.lazy.rememberLazyListState()
     val resultados = remember(lista, filtro, posicao, favoritas) {
         lista?.let { filtrar(it, filtro, posicao, favoritas) } ?: emptyList()
     }
@@ -359,7 +361,7 @@ fun AppRepetidoras(
                         CartaoInclusoes(inclusoes) { aprovada -> base = base?.let { armazem.atualizar(it, aprovada) } }
                     }
                     if (aba == 0) {
-                        TelaLista(resultados, posicao, rumoGps, temPermissao, onPedirLocalizacao, favoritas, onAbrir = { selecionada = it.chave })
+                        TelaLista(resultados, posicao, rumoGps, temPermissao, onPedirLocalizacao, favoritas, onAbrir = { selecionada = it.chave }, estado = estadoLista)
                     } else {
                         val repFoco = foco?.let { chave -> lista.firstOrNull { it.chave == chave } }
                         TelaMapa(resultados, posicao, temPermissao, favoritas, repFoco, onAbrir = { selecionada = it.chave })

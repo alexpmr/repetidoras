@@ -200,5 +200,5 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     de teste fechado e preenche as notas; o envio à revisão continua só com o ok do Alex. Precisa criar a conta de
     serviço no Google Cloud, dar acesso a ela na Play Console e guardar a chave JSON como segredo do GitHub
     (nunca no repositório). (Alex, 22/12)
-60. Lista: ao rolar, abrir uma repetidora e voltar, a lista deve continuar no ponto em que estava, e não voltar para
+60. [feito na 0.20.0] Lista: ao rolar, abrir uma repetidora e voltar, a lista deve continuar no ponto em que estava, e não voltar para
     o início (guardar a posição de rolagem da lista ao abrir o detalhe). (Alex, 23/12)
