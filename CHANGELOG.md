@@ -1,6 +1,6 @@
 # Changelog
 
-## Próxima versão
+## 0.21.0 <sub>(25/12/2026)</sub> (versionCode 25)
 - A data em que a versão foi gerada aparece entre parênteses, em fonte menor, ao lado do número: na abertura e no
   aviso de nova versão.
 ## 0.20.0 <sub>(22/12/2026)</sub> (versionCode 24)
