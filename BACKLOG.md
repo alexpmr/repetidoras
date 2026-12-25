@@ -202,3 +202,5 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     (nunca no repositório). (Alex, 22/12)
 60. [feito na 0.20.0] Lista: ao rolar, abrir uma repetidora e voltar, a lista deve continuar no ponto em que estava, e não voltar para
     o início (guardar a posição de rolagem da lista ao abrir o detalhe). (Alex, 23/12)
+61. [feito, sai na próxima versão] Em todas as versões, mostrar ao lado do número a data em que a versão foi gerada,
+    entre parênteses e em fonte menor. (Alex, 25/12)

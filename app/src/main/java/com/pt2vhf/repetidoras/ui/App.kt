@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Filtro
@@ -223,8 +224,12 @@ fun AppRepetidoras(
             title = { Text("Nova versão disponível") },
             text = {
                 Text(
-                    "Há uma versão nova do PT2VHF Repetidoras" + (if (novaVersao.isNotEmpty()) " ($novaVersao)" else "") +
-                        " na Google Play. Você está com a ${com.pt2vhf.repetidoras.BuildConfig.VERSION_NAME}.",
+                    buildAnnotatedString {
+                        append("Há uma versão nova do PT2VHF Repetidoras" + (if (novaVersao.isNotEmpty()) " ($novaVersao)" else ""))
+                        append(" na Google Play. Você está com a ")
+                        versaoComData()
+                        append(".")
+                    },
                 )
             },
             confirmButton = { TextButton(onClick = onAtualizar) { Text("Ir para a Play Store") } },

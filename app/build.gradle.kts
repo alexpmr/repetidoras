@@ -1,3 +1,7 @@
+import java.time.LocalDate
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.android")
@@ -18,6 +22,9 @@ android {
         targetSdk = 36
         versionCode = appVersionCode
         versionName = appVersionName
+        // Item 61: dia em que esta versão foi gerada (horário de Brasília), mostrado ao lado da versão.
+        val dataVersao = LocalDate.now(ZoneId.of("America/Sao_Paulo")).format(DateTimeFormatter.ofPattern("dd/MM/yyyy"))
+        buildConfigField("String", "VERSION_DATE", "\"$dataVersao\"")
     }
 
     // Assinatura vinda dos segredos do GitHub Actions (nunca do repositório).
