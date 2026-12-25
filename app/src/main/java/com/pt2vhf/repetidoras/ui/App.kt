@@ -47,6 +47,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Filtro
@@ -182,6 +183,8 @@ fun AppRepetidoras(
     }
 
     val lista = base
+    // Item 60: posição da rolagem da lista, mantida ao abrir o detalhe e ao trocar de aba.
+    val estadoLista = androidx.compose.foundation.lazy.rememberLazyListState()
     val resultados = remember(lista, filtro, posicao, favoritas) {
         lista?.let { filtrar(it, filtro, posicao, favoritas) } ?: emptyList()
     }
@@ -221,8 +224,12 @@ fun AppRepetidoras(
             title = { Text("Nova versão disponível") },
             text = {
                 Text(
-                    "Há uma versão nova do PT2VHF Repetidoras" + (if (novaVersao.isNotEmpty()) " ($novaVersao)" else "") +
-                        " na Google Play. Você está com a ${com.pt2vhf.repetidoras.BuildConfig.VERSION_NAME}.",
+                    buildAnnotatedString {
+                        append("Há uma versão nova do PT2VHF Repetidoras" + (if (novaVersao.isNotEmpty()) " ($novaVersao)" else ""))
+                        append(" na Google Play. Você está com a ")
+                        versaoComData()
+                        append(".")
+                    },
                 )
             },
             confirmButton = { TextButton(onClick = onAtualizar) { Text("Ir para a Play Store") } },
@@ -359,7 +366,7 @@ fun AppRepetidoras(
                         CartaoInclusoes(inclusoes) { aprovada -> base = base?.let { armazem.atualizar(it, aprovada) } }
                     }
                     if (aba == 0) {
-                        TelaLista(resultados, posicao, rumoGps, temPermissao, onPedirLocalizacao, favoritas, onAbrir = { selecionada = it.chave })
+                        TelaLista(resultados, posicao, rumoGps, temPermissao, onPedirLocalizacao, favoritas, onAbrir = { selecionada = it.chave }, estado = estadoLista)
                     } else {
                         val repFoco = foco?.let { chave -> lista.firstOrNull { it.chave == chave } }
                         TelaMapa(resultados, posicao, temPermissao, favoritas, repFoco, onAbrir = { selecionada = it.chave })
