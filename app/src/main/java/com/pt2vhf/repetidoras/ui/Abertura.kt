@@ -30,15 +30,26 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.em
 import com.pt2vhf.repetidoras.BuildConfig
 import com.pt2vhf.repetidoras.R
 import com.pt2vhf.repetidoras.core.Indicativo
 
 val AzulAbertura = Color(0xFF023369)
+
+/** Versão do app com a data em que foi gerada entre parênteses, em fonte menor (item 61). */
+fun AnnotatedString.Builder.versaoComData() {
+    append(BuildConfig.VERSION_NAME)
+    withStyle(SpanStyle(fontSize = 0.8.em)) { append(" (${BuildConfig.VERSION_DATE})") }
+}
 
 /** Tela de abertura (item 7 do backlog). */
 @Composable
@@ -52,7 +63,10 @@ fun TelaAbertura() {
         )
         // Item 23: versão do app na abertura. Item 48: no canto de cima, longe do "Powered by PT2VHF" da imagem.
         Text(
-            "versão ${BuildConfig.VERSION_NAME}",
+            buildAnnotatedString {
+                append("versão ")
+                versaoComData()
+            },
             Modifier.align(Alignment.TopEnd).safeDrawingPadding().padding(top = 8.dp, end = 12.dp),
             color = Color.White,
             style = MaterialTheme.typography.labelLarge,
