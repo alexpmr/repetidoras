@@ -124,6 +124,18 @@ REMOVER = {("PT2RPT", 439.875), ("PT2RPT", 439.9),  # na banda de 70 cm a PT2RPT
 CORRECOES_DSTAR = {("PT2GPE", "DF"): "PT2GPF"}  # 147,21 em Brasília é a PT2GPF da Anatel (15/12)
 
 
+# Repetidoras que mudaram de indicativo na Anatel, confirmadas pelo Alex (25/12): (antigo, escuta em MHz) -> novo.
+# Vale para a base e para as fontes, que ainda podem trazer o antigo (dstar.com.br, planilha).
+INDICATIVO_NOVO = {("PP1MUQ", 145.37): "PP1MQI", ("PP1VHF", 146.69): "PP1ODD", ("PY2KKK", 147.0): "PR2FBI",
+                   ("PY2KKK", 439.5): "PR2FBI", ("PY2KGI", 146.97): "PY2KOV", ("PY2KGI", 439.975): "PY2KOM",
+                   ("PY2DPN", 146.69): "PY2PNA"}
+
+
+def aplicar_indicativo_novo(reps):
+    for r in reps:
+        r["indicativo"] = INDICATIVO_NOVO.get((r["indicativo"], round(r["tx"], 4)), r["indicativo"])
+
+
 def aplicar_dstar(saida, avisos):
     """Mescla data/dstar_rpt.csv (lista do dstar.com.br): completa tom e modo (FM / D-STAR) das repetidoras
     já existentes e inclui as que faltam. Casa pelo indicativo + frequência de escuta; sem indicativo,
@@ -636,12 +648,6 @@ def aplicar_decisoes(saida, avisos, silencioso=False, acoes=None):
 MUNICIPIOS = RAIZ / "data" / "municipios_ibge.csv"
 
 
-# Repetidoras da Anatel que parecem uma já existente com indicativo novo (mesma frequência e cidade; o antigo sumiu da
-# Anatel em 25/12): não entram sozinhas, esperam a decisão do Alex.
-ANATEL_ESPERA = {("PP1MQI", 145.37), ("PP1ODD", 146.69), ("PR2FBI", 147.0), ("PR2FBI", 439.5), ("PY2KOM", 439.975),
-                 ("PY2KOV", 146.97), ("PY2PNA", 146.69)}
-
-
 def anatel_novas(saida, avisos):
     """Repetidora da Anatel (qualquer situação: Alex, 16/12, "pode importar todas, mesmo as que não estão ativas.
     Nós faremos a validação") que não está na base entra, no centro da cidade (Alex, 16/12: "Se a labre, anatel
@@ -661,8 +667,6 @@ def anatel_novas(saida, avisos):
                 if not par or not c:
                     continue
                 tx, rx = par
-                if (l["indicativo"], round(tx, 4)) in ANATEL_ESPERA:
-                    continue
                 if any(r["indicativo"] == l["indicativo"] and (abs(r["tx"] - tx) < 0.0005 or (
                         banda(r["tx"]) == banda(tx) and sem_acento(r.get("cidade", "")) == sem_acento(l["municipio"])))
                        for r in saida):
@@ -733,12 +737,14 @@ def main():
         aplicar_labredf(saida, avisos)
     if DSTAR.exists():
         aplicar_dstar(saida, avisos)
+    aplicar_indicativo_novo(saida)
     remover_duplicatas(saida, avisos)
     if ANATEL.exists():
         aplicar_anatel(saida, avisos)
         if MUNICIPIOS.exists():
             anatel_novas(saida, avisos)
     base = [] if "--reconstruir" in sys.argv else base_anterior()
+    aplicar_indicativo_novo(base)
     if base:
         if DECISOES.exists():  # posição corrigida antes de comparar, senão o registro da fonte parece outra repetidora
             aplicar_decisoes(saida, avisos, silencioso=True, acoes={"posicao"})
