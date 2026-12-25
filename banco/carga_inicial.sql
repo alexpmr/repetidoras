@@ -1,6 +1,21 @@
 -- Gerado por scripts/json_para_sql.py; não editar à mão.
 SET NAMES utf8mb4;
 START TRANSACTION;
+INSERT IGNORE INTO repetidoras (indicativo,rx_estacao,tx_estacao,satelite,potencia_w,altura_m,altitude_m,lat,lon,cidade,uf,modo,tom_tx,observacao,situacao,verificada_por,verificada_em,rpt1,rpt2) VALUES
+('PP1ODD',146.09,146.69,0,35.0,30.0,784.0,-21.086972,-41.51125,'Mimoso do Sul','ES','FM',NULL,NULL,'desconhecida',NULL,NULL,NULL,NULL),
+('PP1MQI',144.77,145.37,0,35.0,20.0,623.0,-20.9541,-41.368867,'Muqui','ES','FM',NULL,NULL,'desconhecida',NULL,NULL,NULL,NULL),
+('PY2KOM',434.975,439.975,0,40.0,25.0,690.0,-22.211564,-49.653678,'Garça','SP','FM',77.0,NULL,'desconhecida',NULL,NULL,NULL,NULL),
+('PR2FBI',434.5,439.5,0,25.0,40.0,680.0,-22.895111,-47.056389,'Campinas','SP','FM',NULL,NULL,'desconhecida',NULL,NULL,NULL,NULL),
+('PR2FBI',147.6,147.0,0,30.0,40.0,680.0,-22.895111,-47.056389,'Campinas','SP','FM',NULL,NULL,'desconhecida',NULL,NULL,NULL,NULL),
+('PY2KOV',146.37,146.97,0,40.0,25.0,690.0,-22.211564,-49.653678,'Garça','SP','FM',NULL,NULL,'desconhecida',NULL,NULL,NULL,NULL),
+('PY2PNA',146.09,146.69,0,NULL,NULL,NULL,-21.4584,-49.9509,'Avanhandava','SP','FM',NULL,'Posição aproximada','desconhecida',NULL,NULL,NULL,NULL);
+INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' FROM repetidoras r WHERE r.indicativo='PP1ODD' AND r.tx_estacao=146.69 AND r.rx_estacao=146.09 AND r.uf='ES' AND r.cidade='Mimoso do Sul' AND NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);
+INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' FROM repetidoras r WHERE r.indicativo='PP1MQI' AND r.tx_estacao=145.37 AND r.rx_estacao=144.77 AND r.uf='ES' AND r.cidade='Muqui' AND NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);
+INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' FROM repetidoras r WHERE r.indicativo='PY2KOM' AND r.tx_estacao=439.975 AND r.rx_estacao=434.975 AND r.uf='SP' AND r.cidade='Garça' AND NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);
+INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' FROM repetidoras r WHERE r.indicativo='PR2FBI' AND r.tx_estacao=439.5 AND r.rx_estacao=434.5 AND r.uf='SP' AND r.cidade='Campinas' AND NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);
+INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' FROM repetidoras r WHERE r.indicativo='PR2FBI' AND r.tx_estacao=147.0 AND r.rx_estacao=147.6 AND r.uf='SP' AND r.cidade='Campinas' AND NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);
+INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' FROM repetidoras r WHERE r.indicativo='PY2KOV' AND r.tx_estacao=146.97 AND r.rx_estacao=146.37 AND r.uf='SP' AND r.cidade='Garça' AND NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);
+INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'importação da Anatel (sincronização)' FROM repetidoras r WHERE r.indicativo='PY2PNA' AND r.tx_estacao=146.69 AND r.rx_estacao=146.09 AND r.uf='SP' AND r.cidade='Avanhandava' AND NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);
 INSERT INTO historico (repetidora_id, acao, comentario) SELECT r.id, 'inclusao', 'carga inicial' FROM repetidoras r WHERE NOT EXISTS (SELECT 1 FROM historico h WHERE h.repetidora_id = r.id);
 SET @rid = (SELECT id FROM repetidoras WHERE removida = 0 AND uf = 'DF' AND ABS(tx_estacao - 145.29) < 0.0005 AND ('PT2GDX' = '' OR indicativo = 'PT2GDX') ORDER BY indicativo = 'PT2GDX' DESC, id LIMIT 1);
 INSERT IGNORE INTO usuarios (indicativo) VALUES ('PT2VHF');
@@ -50,4 +65,16 @@ UPDATE repetidoras r SET
     AND a.indicativo = r.indicativo AND a.uf_estacao = r.uf
     ORDER BY a.frequencias LIKE CONCAT('%', FORMAT(r.tx_estacao, 3, 'de_DE'), ' %') DESC, a.validade IS NULL, a.validade DESC LIMIT 1)
 WHERE r.removida = 0;
+DROP TEMPORARY TABLE IF EXISTS tmp_resp;
+CREATE TEMPORARY TABLE tmp_resp AS
+SELECT r.id, (SELECT CONCAT(a.fistel, '|', a.nome_entidade) FROM anatel_radioamador a WHERE a.indicativo = r.indicativo
+    ORDER BY a.tipo_estacao = 'Repetidora' DESC, a.uf_estacao = r.uf DESC,
+      a.frequencias LIKE CONCAT('%', FORMAT(r.tx_estacao, 3, 'de_DE'), ' %') DESC, a.validade IS NULL, a.validade DESC
+    LIMIT 1) AS fn
+FROM repetidoras r;
+UPDATE repetidoras r JOIN tmp_resp x ON x.id = r.id AND x.fn IS NOT NULL SET
+  r.responsavel = IF(r.responsavel IS NULL OR r.responsavel = '' OR NOT (r.fistel <=> SUBSTRING_INDEX(x.fn, '|', 1)),
+    SUBSTRING(x.fn, LOCATE('|', x.fn) + 1), r.responsavel),
+  r.fistel = SUBSTRING_INDEX(x.fn, '|', 1);
+DROP TEMPORARY TABLE tmp_resp;
 COMMIT;

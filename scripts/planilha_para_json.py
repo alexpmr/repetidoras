@@ -124,6 +124,18 @@ REMOVER = {("PT2RPT", 439.875), ("PT2RPT", 439.9),  # na banda de 70 cm a PT2RPT
 CORRECOES_DSTAR = {("PT2GPE", "DF"): "PT2GPF"}  # 147,21 em Brasília é a PT2GPF da Anatel (15/12)
 
 
+# Repetidoras que mudaram de indicativo na Anatel, confirmadas pelo Alex (25/12): (antigo, escuta em MHz) -> novo.
+# Vale para a base e para as fontes, que ainda podem trazer o antigo (dstar.com.br, planilha).
+INDICATIVO_NOVO = {("PP1MUQ", 145.37): "PP1MQI", ("PP1VHF", 146.69): "PP1ODD", ("PY2KKK", 147.0): "PR2FBI",
+                   ("PY2KKK", 439.5): "PR2FBI", ("PY2KGI", 146.97): "PY2KOV", ("PY2KGI", 439.975): "PY2KOM",
+                   ("PY2DPN", 146.69): "PY2PNA"}
+
+
+def aplicar_indicativo_novo(reps):
+    for r in reps:
+        r["indicativo"] = INDICATIVO_NOVO.get((r["indicativo"], round(r["tx"], 4)), r["indicativo"])
+
+
 def aplicar_dstar(saida, avisos):
     """Mescla data/dstar_rpt.csv (lista do dstar.com.br): completa tom e modo (FM / D-STAR) das repetidoras
     já existentes e inclui as que faltam. Casa pelo indicativo + frequência de escuta; sem indicativo,
@@ -665,7 +677,7 @@ def anatel_novas(saida, avisos):
                 r = {"id": l["indicativo"] + "-ANATEL", "indicativo": l["indicativo"], "rx": rx, "tx": tx,
                      "satelite": False, "potencia": None, "altura": None, "altitude": None, "lat": lat, "lon": lon,
                      "cidade": c[2], "uf": l["uf"].upper(),
-                     "fonte": "Anatel" + ("" if irma else "; posição aproximada (centro da cidade)")
+                     "fonte": "Anatel" + ("; posição aproximada (centro da cidade)" if not irma or "posição aproximada" in irma.get("fonte", "") else "")
                      + ("" if situacao == "Ativa" else f"; licença {situacao.lower()} na Anatel")}
                 saida.append(r)
                 novas.append(f"{r['indicativo']} {tx} {c[2]}/{r['uf']} ({situacao})")
@@ -725,12 +737,14 @@ def main():
         aplicar_labredf(saida, avisos)
     if DSTAR.exists():
         aplicar_dstar(saida, avisos)
+    aplicar_indicativo_novo(saida)
     remover_duplicatas(saida, avisos)
     if ANATEL.exists():
         aplicar_anatel(saida, avisos)
         if MUNICIPIOS.exists():
             anatel_novas(saida, avisos)
     base = [] if "--reconstruir" in sys.argv else base_anterior()
+    aplicar_indicativo_novo(base)
     if base:
         if DECISOES.exists():  # posição corrigida antes de comparar, senão o registro da fonte parece outra repetidora
             aplicar_decisoes(saida, avisos, silencioso=True, acoes={"posicao"})
