@@ -636,6 +636,12 @@ def aplicar_decisoes(saida, avisos, silencioso=False, acoes=None):
 MUNICIPIOS = RAIZ / "data" / "municipios_ibge.csv"
 
 
+# Repetidoras da Anatel que parecem uma já existente com indicativo novo (mesma frequência e cidade; o antigo sumiu da
+# Anatel em 25/12): não entram sozinhas, esperam a decisão do Alex.
+ANATEL_ESPERA = {("PP1MQI", 145.37), ("PP1ODD", 146.69), ("PR2FBI", 147.0), ("PR2FBI", 439.5), ("PY2KOM", 439.975),
+                 ("PY2KOV", 146.97), ("PY2PNA", 146.69)}
+
+
 def anatel_novas(saida, avisos):
     """Repetidora da Anatel (qualquer situação: Alex, 16/12, "pode importar todas, mesmo as que não estão ativas.
     Nós faremos a validação") que não está na base entra, no centro da cidade (Alex, 16/12: "Se a labre, anatel
@@ -655,6 +661,8 @@ def anatel_novas(saida, avisos):
                 if not par or not c:
                     continue
                 tx, rx = par
+                if (l["indicativo"], round(tx, 4)) in ANATEL_ESPERA:
+                    continue
                 if any(r["indicativo"] == l["indicativo"] and (abs(r["tx"] - tx) < 0.0005 or (
                         banda(r["tx"]) == banda(tx) and sem_acento(r.get("cidade", "")) == sem_acento(l["municipio"])))
                        for r in saida):
@@ -665,7 +673,7 @@ def anatel_novas(saida, avisos):
                 r = {"id": l["indicativo"] + "-ANATEL", "indicativo": l["indicativo"], "rx": rx, "tx": tx,
                      "satelite": False, "potencia": None, "altura": None, "altitude": None, "lat": lat, "lon": lon,
                      "cidade": c[2], "uf": l["uf"].upper(),
-                     "fonte": "Anatel" + ("" if irma else "; posição aproximada (centro da cidade)")
+                     "fonte": "Anatel" + ("; posição aproximada (centro da cidade)" if not irma or "posição aproximada" in irma.get("fonte", "") else "")
                      + ("" if situacao == "Ativa" else f"; licença {situacao.lower()} na Anatel")}
                 saida.append(r)
                 novas.append(f"{r['indicativo']} {tx} {c[2]}/{r['uf']} ({situacao})")
