@@ -33,6 +33,11 @@ class Registro(contexto: Context) {
         get() = prefs.getStringSet("novas_avisadas", emptySet())?.toSet() ?: emptySet()
         set(valor) { prefs.edit().putStringSet("novas_avisadas", valor).apply() }
 
+    /** Item 62: cargas de fontes já avisadas (CargaFonte.chave); null = nunca consultou. */
+    var fontesAvisadas: Set<String>?
+        get() = prefs.getStringSet("fontes_avisadas", null)?.toSet()
+        set(valor) { prefs.edit().putStringSet("fontes_avisadas", valor).apply() }
+
     /** Item 50: filtros guardados entre aberturas (JSON de FiltroSalvo). */
     var filtroSalvo: String?
         get() = prefs.getString("filtro", null)
