@@ -204,3 +204,5 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     o início (guardar a posição de rolagem da lista ao abrir o detalhe). (Alex, 23/12)
 61. [feito na 0.21.0] Em todas as versões, mostrar ao lado do número a data em que a versão foi gerada,
     entre parênteses e em fonte menor. (Alex, 25/12)
+62. [feito na 0.22.0] Sempre que houver carga de alguma fonte, mostrar um aviso depois da abertura, que fecha no OK e aparece uma
+    vez só para cada carga. (Alex, 27/12)
