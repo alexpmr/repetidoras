@@ -61,6 +61,9 @@ object Api {
     fun callbook(token: String, indicativo: String): JSONObject =
         pedir("callbook.php?indicativo=" + URLEncoder.encode(indicativo, "UTF-8"), null, token)
 
+    /** Cargas das fontes (Anatel, dstar.com.br, LABRE-DF...), da mais nova para a mais antiga (público, item 62). */
+    fun importacoes(): JSONObject = pedir("changelog.php?origem=importacao", null, null)
+
     /** Inclusão de repetidora nova (item 25): nasce pendente e aparece quando aprovada. */
     fun incluir(token: String, corpo: JSONObject): JSONObject = pedir("incluir.php", corpo, token)
 

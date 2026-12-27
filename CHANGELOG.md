@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.22.0 <sub>(27/12/2026)</sub> (versionCode 26)
+- Depois da abertura, um aviso mostra as fontes (Anatel, dstar.com.br, LABRE-DF...) que trouxeram novidades para a
+  base, com a data e a quantidade de repetidoras. Fecha no OK e cada atualização aparece uma vez só.
 ## 0.21.0 <sub>(25/12/2026)</sub> (versionCode 25)
 - A data em que a versão foi gerada aparece entre parênteses, em fonte menor, ao lado do número: na abertura e no
   aviso de nova versão.

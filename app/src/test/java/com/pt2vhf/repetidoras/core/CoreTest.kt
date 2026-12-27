@@ -386,4 +386,31 @@ class CoreTest {
         val dmr = uhf.copy(modo = "DMR")
         assertEquals(2, filtrar(listOf(maceio, dmr, uhf.copy(modo = "D-STAR")), Filtro(modos = setOf("FM", "DMR")), null).size)
     }
+
+    @Test fun avisoDeFontesAtualizadas() {
+        val itens = org.json.JSONArray(
+            """[
+            {"quando":"2026-12-25T18:50:46Z","tipo":"ajuste","n":7,"repetidoras":7,"fonte":"triagem do Alex (PT2VHF): indicativo novo na Anatel"},
+            {"quando":"2026-12-26T01:48:45Z","tipo":"inclusao","n":30,"repetidoras":30,"fonte":"importação da Anatel (sincronização)"},
+            {"quando":"2026-12-22T18:37:24Z","tipo":"inclusao","n":226,"repetidoras":226,"fonte":"importação do KML do PT2VHF APRS Client (22/12/2026)"},
+            {"quando":"2026-12-17T13:18:05Z","tipo":"ajuste","n":84,"repetidoras":42,"fonte":"importação do dstar.com.br (módulo D-STAR)"},
+            {"quando":"2026-12-15T00:00:00Z","tipo":"afericao","n":1,"repetidoras":1,"fonte":"LABRE-DF"},
+            {"quando":"2026-12-14T22:17:42Z","tipo":"inclusao","n":1301,"repetidoras":1301,"fonte":"carga inicial"}
+            ]""",
+        )
+        val hoje = java.time.LocalDate.of(2026, 12, 27)
+        val cargas = Fontes.ler(itens, java.time.ZoneId.of("America/Sao_Paulo"))
+        assertEquals(listOf("Anatel", "PT2VHF APRS Client", "dstar.com.br", "LABRE-DF"), cargas.map { it.fonte })
+        // Primeira vez: só os últimos 7 dias; a data é a do fuso local.
+        assertEquals(
+            listOf("Anatel (25/12/2026): 30 repetidoras novas", "PT2VHF APRS Client (22/12/2026): 226 repetidoras novas"),
+            Fontes.linhas(Fontes.aAvisar(cargas, null, hoje)),
+        )
+        assertEquals("dstar.com.br (17/12/2026): 42 repetidoras corrigidas", Fontes.linhas(cargas)[2])
+        assertEquals("LABRE-DF (15/12/2026): 1 repetidora aferida", Fontes.linhas(cargas)[3])
+        // Depois do OK não repete; uma carga nova, sim.
+        val vistas = cargas.map { it.chave }.toSet()
+        assertEquals(emptyList<CargaFonte>(), Fontes.aAvisar(cargas, vistas, hoje))
+        assertEquals(listOf(cargas[0]), Fontes.aAvisar(cargas, vistas - cargas[0].chave, hoje))
+    }
 }

@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.List
@@ -49,11 +50,14 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import com.pt2vhf.repetidoras.core.CargaFonte
 import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Filtro
+import com.pt2vhf.repetidoras.core.Fontes
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.filtrar
+import com.pt2vhf.repetidoras.data.Api
 import com.pt2vhf.repetidoras.data.Base
 import com.pt2vhf.repetidoras.data.ErroApi
 import com.pt2vhf.repetidoras.data.Registro
@@ -138,6 +142,20 @@ fun AppRepetidoras(
     var avisoInclusao by remember { mutableStateOf<String?>(null) }
     var abertura by rememberSaveable { mutableStateOf(true) }
     var trocarIndicativo by remember { mutableStateOf(false) }
+
+    // Item 62: consulta as cargas das fontes durante a abertura, para o aviso já aparecer em seguida.
+    var cargas by remember { mutableStateOf<List<CargaFonte>>(emptyList()) }
+    var avisoFontes by remember { mutableStateOf<List<CargaFonte>>(emptyList()) }
+    LaunchedEffect(Unit) {
+        // Sem internet, fica para a próxima abertura.
+        val lidas = withContext(Dispatchers.IO) { runCatching { Fontes.ler(Api.importacoes().getJSONArray("itens")) }.getOrNull() }
+            ?: return@LaunchedEffect
+        val vistas = registro.fontesAvisadas
+        cargas = lidas
+        avisoFontes = Fontes.aAvisar(lidas, vistas, java.time.LocalDate.now())
+        // Primeira vez sem carga recente: guarda as antigas como vistas, para avisar só das próximas.
+        if (vistas == null && avisoFontes.isEmpty()) registro.fontesAvisadas = lidas.map { it.chave }.toSet()
+    }
 
     LaunchedEffect(Unit) {
         delay(5_000) // abertura por 5 s (Alex, 18/12)
@@ -262,7 +280,27 @@ fun AppRepetidoras(
         )
     }
 
-    if (avisoNovas.isNotEmpty() && novaVersao == null) {
+    // Item 62: fecha só no OK, e cada carga aparece uma vez.
+    if (avisoFontes.isNotEmpty() && novaVersao == null) {
+        AlertDialog(
+            onDismissRequest = {},
+            title = { Text("Base atualizada") },
+            text = {
+                Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    Text("Novidades das fontes das repetidoras:")
+                    Fontes.linhas(avisoFontes).forEach { Text("• $it") }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = {
+                    registro.fontesAvisadas = cargas.map { it.chave }.toSet()
+                    avisoFontes = emptyList()
+                }) { Text("OK") }
+            },
+        )
+    }
+
+    if (avisoNovas.isNotEmpty() && novaVersao == null && avisoFontes.isEmpty()) {
         val n = avisoNovas.size
         fun marcar() { registro.novasAvisadas = registro.novasAvisadas + novas.map { it.chave }; avisoNovas = emptyList() }
         AlertDialog(
