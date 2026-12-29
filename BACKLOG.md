@@ -206,7 +206,11 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     entre parênteses e em fonte menor. (Alex, 25/12)
 62. [feito na 0.22.0] Sempre que houver carga de alguma fonte, mostrar um aviso depois da abertura, que fecha no OK e aparece uma
     vez só para cada carga. (Alex, 27/12)
-63. Boas-vindas aos novos radioamadores: quando um indicativo novo da Anatel, surgido em uma rodada de atualização da
-    base, entrar no app pela primeira vez, mostrar uma mensagem de boas-vindas, uma vez só. A resolver: o app precisa
-    saber que o indicativo é novo, então o site tem de guardar em qual rodada cada indicativo apareceu e informar isso
-    no cadastro; definir também o texto e por quanto tempo um indicativo conta como novo. (Alex, 29/12)
+63. Boas-vindas aos novos radioamadores: depois da tela de abertura, mostrar "Bem-vindo aos novos radioamadores do mês!"
+    e, abaixo, a relação de quem iniciou no mês corrente (indicativos novos na Anatel). A lista acumula a cada nova
+    rodada de atualização e recomeça na virada do mês. O app busca a lista em um arquivo no site, gerado a cada rodada.
+    (Alex, 29/12)
+    - A definir: quando a tela aparece (sugestão: uma vez a cada rodada com novatos, fechando no OK, como o aviso do
+      item 62); se a relação traz só o indicativo ou também nome e cidade/UF; e como separar quem é mesmo novato de
+      quem só trocou de indicativo.
+    - Depende do site: guardar a data em que cada indicativo apareceu na base da Anatel e publicar o arquivo do mês.
