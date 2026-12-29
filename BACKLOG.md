@@ -206,3 +206,7 @@ Obs. (Alex, 16/12): primeiro pediu para não alterar a versão na Play até a pr
     entre parênteses e em fonte menor. (Alex, 25/12)
 62. [feito na 0.22.0] Sempre que houver carga de alguma fonte, mostrar um aviso depois da abertura, que fecha no OK e aparece uma
     vez só para cada carga. (Alex, 27/12)
+63. Boas-vindas aos novos radioamadores: quando um indicativo novo da Anatel, surgido em uma rodada de atualização da
+    base, entrar no app pela primeira vez, mostrar uma mensagem de boas-vindas, uma vez só. A resolver: o app precisa
+    saber que o indicativo é novo, então o site tem de guardar em qual rodada cada indicativo apareceu e informar isso
+    no cadastro; definir também o texto e por quanto tempo um indicativo conta como novo. (Alex, 29/12)
