@@ -413,4 +413,15 @@ class CoreTest {
         assertEquals(emptyList<CargaFonte>(), Fontes.aAvisar(cargas, vistas, hoje))
         assertEquals(listOf(cargas[0]), Fontes.aAvisar(cargas, vistas - cargas[0].chave, hoje))
     }
+
+    @Test fun boasVindasAosNovatosUmaVezPorRodada() {
+        val n = Novatos.ler(org.json.JSONObject("""{"mes":"2026-12","rodada":"2026-12-25","total":2,"indicativos":["PU2AAA","PU5BBB"]}"""))!!
+        assertEquals(listOf("PU2AAA", "PU5BBB"), n.indicativos)
+        assertEquals("dezembro de 2026", n.nomeMes)
+        assertEquals(n, Novatos.aMostrar(n, null))
+        assertEquals(null, Novatos.aMostrar(n, "2026-12-25")) // já deu OK
+        assertEquals(n, Novatos.aMostrar(n, "2026-12-21")) // rodada nova
+        // Mês sem novatos: nada a mostrar.
+        assertEquals(null, Novatos.ler(org.json.JSONObject("""{"mes":"2027-01","rodada":null,"total":0,"indicativos":[]}""")))
+    }
 }
