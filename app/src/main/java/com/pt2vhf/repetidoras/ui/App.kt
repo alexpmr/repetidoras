@@ -54,6 +54,7 @@ import com.pt2vhf.repetidoras.core.CargaFonte
 import com.pt2vhf.repetidoras.core.Confiabilidade
 import com.pt2vhf.repetidoras.core.Filtro
 import com.pt2vhf.repetidoras.core.Fontes
+import com.pt2vhf.repetidoras.core.Novatos
 import com.pt2vhf.repetidoras.core.Posicao
 import com.pt2vhf.repetidoras.core.Repetidora
 import com.pt2vhf.repetidoras.core.filtrar
@@ -157,6 +158,14 @@ fun AppRepetidoras(
         if (vistas == null && avisoFontes.isEmpty()) registro.fontesAvisadas = lidas.map { it.chave }.toSet()
     }
 
+    // Item 63: novos radioamadores do mês, também lidos durante a abertura. Sem internet, fica para a próxima.
+    var novatos by remember { mutableStateOf<Novatos?>(null) }
+    LaunchedEffect(token) {
+        val t = token ?: return@LaunchedEffect
+        val lidos = withContext(Dispatchers.IO) { runCatching { Novatos.ler(Api.novatos(t)) }.getOrNull() }
+        novatos = Novatos.aMostrar(lidos, registro.novatosVistos)
+    }
+
     LaunchedEffect(Unit) {
         delay(5_000) // abertura por 5 s (Alex, 18/12)
         abertura = false
@@ -233,6 +242,14 @@ fun AppRepetidoras(
             onIncluir = { incluir = detalhe; incluirAberto = true; selecionada = null },
             onVoltar = { selecionada = null },
         )
+        return
+    }
+
+    // Item 63: antes da tela principal e dos avisos, uma vez a cada rodada com novatos.
+    novatos?.let { n ->
+        val ok = { registro.novatosVistos = n.rodada; novatos = null }
+        BackHandler(onBack = ok)
+        TelaNovatos(n, onOk = ok)
         return
     }
 
