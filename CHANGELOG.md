@@ -1,5 +1,8 @@
 # Changelog
 
+## 0.23.0 <sub>(29/12/2026)</sub> (versionCode 27)
+- Depois da abertura, "Bem-vindo aos novos radioamadores do mês!" mostra os indicativos novos na Anatel no mês
+  corrente. A lista cresce a cada rodada de atualização, recomeça na virada do mês e fecha no OK (uma vez por rodada).
 ## 0.22.0 <sub>(27/12/2026)</sub> (versionCode 26)
 - Depois da abertura, um aviso mostra as fontes (Anatel, dstar.com.br, LABRE-DF...) que trouxeram novidades para a
   base, com a data e a quantidade de repetidoras. Fecha no OK e cada atualização aparece uma vez só.

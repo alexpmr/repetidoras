@@ -38,6 +38,11 @@ class Registro(contexto: Context) {
         get() = prefs.getStringSet("fontes_avisadas", null)?.toSet()
         set(valor) { prefs.edit().putStringSet("fontes_avisadas", valor).apply() }
 
+    /** Item 63: rodada (AAAA-MM-DD) das boas-vindas aos novatos já vista. */
+    var novatosVistos: String?
+        get() = prefs.getString("novatos_vistos", null)
+        set(valor) { prefs.edit().putString("novatos_vistos", valor).apply() }
+
     /** Item 50: filtros guardados entre aberturas (JSON de FiltroSalvo). */
     var filtroSalvo: String?
         get() = prefs.getString("filtro", null)
